@@ -512,7 +512,7 @@ const lath = (pts, seg) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2
 const PG = {
   // torso shaped like a body: waist, ribcage, chest and shoulders (spine-local coordinates)
   torso: lath([[0.001, -0.06], [0.135, -0.06], [0.142, 0.02], [0.138, 0.12], [0.15, 0.22], [0.168, 0.32], [0.18, 0.4], [0.178, 0.45], [0.155, 0.5], [0.1, 0.54], [0.055, 0.555], [0.001, 0.556]], 32),
-  shorts: lath([[0.001, 0.07], [0.15, 0.07], [0.168, 0.0], [0.19, -0.1], [0.2, -0.16], [0.001, -0.16]], 24),
+  shorts: lath([[0.001, -0.2], [0.205, -0.2], [0.2, -0.1], [0.185, 0.0], [0.16, 0.08], [0.001, 0.08]], 24),
   collar: new T.TorusGeometry(0.058, 0.014, 8, 24),
   head: mergeGeo([
     [new T.SphereGeometry(0.112, 24, 18), mtx(0, 0.135, 0, 0.93, 1.06, 1)],                     // skull
@@ -535,7 +535,8 @@ const PG = {
     mergeGeo([[new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mtx(0, 0, 0)], [new T.SphereGeometry(0.045, 12, 10), mtx(0, 0.03, -0.12)]]), // bun
   ],
   boot: mergeGeo([[new T.CapsuleGeometry(0.046, 0.15, 4, 12), mtx(0, -0.03, 0.055, 1.05, 0.72, 1, Math.PI / 2, 0, 0)]]),
-  calf: lath([[0.001, 0.02], [0.062, 0.02], [0.07, -0.08], [0.064, -0.2], [0.048, -0.33], [0.045, -0.4], [0.001, -0.4]], 16),
+  knee: new T.SphereGeometry(0.068, 14, 10),
+  calf: lath([[0.001, -0.4], [0.045, -0.4], [0.048, -0.33], [0.064, -0.2], [0.07, -0.08], [0.062, 0.02], [0.001, 0.02]], 16),
 };
 function makePlayer(k) {
   const sh = k.shadow !== false;
@@ -544,7 +545,7 @@ function makePlayer(k) {
   M.kitCanvas = kc; M.kitTex = new T.CanvasTexture(kc); M.kitTex.encoding = T.sRGBEncoding; M.kitTex.anisotropy = ANISO;
   M.torso = std(0xffffff, { map: M.kitTex, roughness: 0.7 });
   const root = new T.Group(), tilt = joint(root, 0, 0, 0), face = joint(tilt, 0, 0, 0), pelvis = joint(face, 0, 0, 0);
-  const sm = new T.Mesh(PG.shorts, M.shorts); sm.scale.set(1.05, 1, 0.8); sm.position.y = 0.0; sm.castShadow = sh; pelvis.add(sm);
+  const sm = new T.Mesh(PG.shorts, M.shorts); sm.scale.set(1.05, 1, 0.9); sm.position.y = 0.0; sm.castShadow = sh; pelvis.add(sm);
   const spine = joint(pelvis, 0, 0.06, 0);
   const torso = new T.Mesh(PG.torso, M.torso); torso.scale.set(1.28, 1, 0.8); torso.rotation.y = Math.PI; torso.castShadow = sh; spine.add(torso);
   M.collar = std(k.shirt || '#ffffff'); const col = new T.Mesh(PG.collar, M.collar); col.position.set(0, 0.54, 0.005); col.rotation.x = Math.PI / 2; col.scale.set(1.15, 1, 1); spine.add(col);
@@ -570,8 +571,8 @@ function makePlayer(k) {
   };
   const leg = side => {
     const h = joint(pelvis, side * 0.1, -0.06, 0); limb(h, 0.085, 0.3, M.skin, sh);
-    const ts = new T.Mesh(capGeo(0.095, 0.1), M.shorts); ts.position.y = -0.08; h.add(ts);
-    const kn = joint(h, 0, -0.43, 0); const cf = new T.Mesh(PG.calf, M.socks); cf.castShadow = sh; kn.add(cf);
+    const ts = new T.Mesh(capGeo(0.1, 0.12), M.shorts); ts.position.y = -0.07; h.add(ts);
+    const kn = joint(h, 0, -0.43, 0); const cf = new T.Mesh(PG.calf, M.socks); cf.castShadow = sh; kn.add(cf); const kc = new T.Mesh(PG.knee, M.skin); kc.position.y = 0.02; kn.add(kc);
     const an = joint(kn, 0, -0.42, 0);
     const foot = new T.Mesh(PG.boot, M.boots); foot.castShadow = sh; an.add(foot);
     return { h, kn, an };
