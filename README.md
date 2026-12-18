@@ -8,7 +8,7 @@ Juego de penaltis en 3D en el que tú eres el portero en la tanda de penaltis de
 
 En el menú de inicio eliges:
 
-- **Tu equipo y el rival**, entre clubes de Primera División, Segunda División y Primera Federación (temporada 2025-26). Cada uno lleva una equipación parecida a la real y su afición viste sus colores. El rival puede ser aleatorio.
+- **Tu equipo y el rival**, entre los 82 clubes de Primera División, Segunda División y Primera Federación de la temporada 2026-27, con sus plantillas reales. Cada uno lleva una equipación parecida a la real y su afición viste sus colores. El rival puede ser aleatorio.
 - **El torneo de la final**: Copa del Rey, Supercopa de España, los playoffs de ascenso, Copa Federación y trofeos de verano como el Carranza, el Teresa Herrera, el Joan Gamper, el Santiago Bernabéu, el Colombino y otros. Cada uno tiene su propio trofeo.
 - **La dificultad**: Fácil, Normal o Leyenda.
 - **Tu camiseta**: el nombre que sale en la espalda y el dorsal.
@@ -29,7 +29,7 @@ Después de cada penalti hay una repetición a cámara lenta desde otra cámara.
 
 - `index.html`: la página y la interfaz (menú, marcador y controles táctiles).
 - `style.css`: los estilos.
-- `data.js`: equipos, equipaciones, torneos y plantillas.
+- `data.js`: equipos, equipaciones, torneos y plantillas reales.
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 
@@ -37,4 +37,4 @@ No necesita instalación ni compilación: basta con servir la carpeta como web e
 
 ## Aviso
 
-Es un juego no oficial, sin relación con los clubes ni con las competiciones. Los nombres de equipos y torneos solo sirven para identificarlos. Los escudos, el balón y los trofeos son diseños propios, no copias de los oficiales. Los jugadores de las plantillas son inventados.
+Es un juego no oficial, sin relación con los clubes ni con las competiciones. Los nombres de equipos y torneos solo sirven para identificarlos. Los escudos, el balón y los trofeos son diseños propios, no copias de los oficiales. Las plantillas son las reales de la temporada 2026-27, sacadas de Wikipedia en diciembre de 2026; los fichajes posteriores no están. La puntería de cada jugador en los penaltis es aproximada, según su categoría y su posición.
