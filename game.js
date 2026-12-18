@@ -631,6 +631,8 @@ const CELS = { siuu: '¡Siuuu! Salto con giro', cruzados: 'Brazos cruzados', abi
 const CEL_STAR = [['Mbappé', 'cruzados'], ['Vinícius', 'baile'], ['Bellingham', 'abiertos']];
 function pickCel(name) { for (const [k, c] of CEL_STAR) if (name && name.includes(k) && Math.random() < 0.75) return c; const ks = Object.keys(CELS); return ks[Math.floor(Math.random() * ks.length)]; }
 const CROUCH = pose({ y: 0.84, sp: [0.3, 0, 0], ls: [0.6, 0, 0.25], rs: [0.6, 0, -0.25], lh: [-0.55, 0, 0.05], lk: [0.95, 0, 0], la: [-0.35, 0, 0], rh: [-0.55, 0, -0.05], rk: [0.95, 0, 0], ra: [-0.35, 0, 0] });
+const KCELS = { puno: '¡Puño al aire!', rugido: '¡El rugido!', pecho: 'Se golpea el pecho', larguero: 'Colgado del larguero', siuu: '¡Siuuu! Salto con giro', abiertos: 'Brazos abiertos', silencio: '¡Silencio a la grada!', cielo: 'Mirando al cielo', escudo: 'Besa el escudo', baile: '¡A bailar!', rodillas: 'De rodillas', cruzados: 'Brazos cruzados', senala: '¡Aquí está el portero!' };
+function pickKCel(far) { const ks = Object.keys(KCELS); if (window.__paradaKCel) return window.__paradaKCel; return far && Math.random() < 0.4 ? ['rugido', 'larguero', 'siuu'][Math.floor(Math.random() * 3)] : ks[Math.floor(Math.random() * ks.length)]; }
 function celPose(c, t) {
   let p = STAND, dy = 0, spin = 0, flip = 0;
   const s1 = Math.sin(t * 7), bob = Math.abs(Math.sin(t * 3.5));
@@ -656,6 +658,11 @@ function celPose(c, t) {
     case 'bebe': { const w = Math.sin(t * 5) * 0.32; p = pose({ sp: [0.1, 0, w * 0.3], nk: [0.35, 0, 0], ls: [-0.95, -0.95, w], le: [-1.3, 0, 0], rs: [-0.95, 0.95, w], re: [-1.3, 0, 0] }); break; }
     case 'baile': { const a = Math.sin(t * 6.5), b = Math.sin(t * 13); p = pose({ y: 0.95 + Math.abs(b) * 0.04, sp: [0.08, 0, a * 0.22], nk: [0, 0, -a * 0.15], ls: [-0.7 - a * 0.5, 0, 0.6], le: [-1.4, 0, 0], rs: [-0.7 + a * 0.5, 0, -0.6], re: [-1.4, 0, 0], lh: [Math.min(0, -a) * 0.8, 0, 0.12], lk: [Math.max(0, -a) * 1.1, 0, 0], rh: [Math.min(0, a) * 0.8, 0, -0.12], rk: [Math.max(0, a) * 1.1, 0, 0] }); break; }
     case 'telefono': p = pose({ nk: [0, 0, -0.22], ls: [0.15, 0, 0.4], le: [-1.3, 0, 0], rs: [-1.0, 0.2, -0.25], re: [-2.25, 0, 0] }); break;
+    case 'puno': { const k = Math.max(0, Math.sin(t * 6)); p = pose({ y: 0.95, sp: [-0.15, 0, 0.1], nk: [-0.45, 0, 0], ls: [0.2, 0, 0.45], le: [-1.3, 0, 0], rs: [-2.1 - k * 0.7, 0, -0.35], re: [-1.2 + k * 1.0, 0, 0], lh: [0, 0, 0.15], rh: [0, 0, -0.15] }); dy = Math.max(0, Math.sin(t * 6)) * 0.08; break; }
+    case 'rugido': { const k = 0.5 + 0.5 * Math.sin(t * 4); p = pose({ y: 0.82, sp: [0.25, 0, 0], nk: [-0.55, 0, 0], ls: [0.15, 0, 1.0 + k * 0.2], le: [-1.7, 0, 0], rs: [0.15, 0, -1.0 - k * 0.2], re: [-1.7, 0, 0], lh: [-0.55, 0, 0.35], lk: [0.95, 0, 0], la: [-0.35, 0, 0], rh: [-0.55, 0, -0.35], rk: [0.95, 0, 0], ra: [-0.35, 0, 0] }); break; }
+    case 'pecho': { const a = Math.sin(t * 9), l = Math.max(0, a), r = Math.max(0, -a); p = pose({ sp: [-0.12, 0, 0], nk: [-0.3, 0, 0], ls: [-0.55 - l * 0.35, -0.9, 0], le: [-1.9, 0, 0], rs: [-0.55 - r * 0.35, 0.9, 0], re: [-1.9, 0, 0], lh: [0, 0, 0.14], rh: [0, 0, -0.14] }); break; }
+    case 'larguero': { const u = smooth(Math.min(1, t / 0.45)), sw = Math.sin(t * 3.2) * 0.35 * u; dy = 0.34 * u; p = pose({ sp: [-0.1 * u, 0, 0], nk: [-0.2, 0, 0], ls: [-3.05 * u, 0, 0.32], le: [-0.1, 0, 0], rs: [-3.05 * u, 0, -0.32], re: [-0.1, 0, 0], lh: [sw, 0, 0.05], lk: [0.3 * u, 0, 0], rh: [sw, 0, -0.05], rk: [0.3 * u, 0, 0] }); break; }
+    case 'senala': { const k = Math.sin(t * 5) * 0.12; p = pose({ sp: [-0.18, 0, 0], nk: [-0.25, 0, 0], ls: [-0.6, -1.15, 0], le: [-1.6, 0, 0], rs: [-0.6, 1.15, 0], re: [-1.6 + k, 0, 0] }); break; }
     case 'rodillas': { const u = smooth(Math.min(1, t / 0.35)); p = mix(STAND, KNEE, u); break; }
     default: { const j = bob; p = pose({ y: 0.975 + j * 0.22, ls: [-0.2, 0, 2.4], rs: [-0.2, 0, -2.4], lk: [j * 0.5, 0, 0], rk: [j * 0.5, 0, 0] }); }
   }
@@ -929,7 +936,7 @@ function requestDive(dx, dy, str) {
 function tryDive() {
   const b = K.buffered; if (!b) return;
   if (gt - b.t > 0.18) { K.buffered = null; return; }
-  if (K.st !== 'stand' || K.lock) return;
+  if (K.st !== 'stand' || K.lock || K.cel) return;
   K.buffered = null; keeperDive(b.dx, b.dy, b.str);
 }
 
@@ -960,6 +967,16 @@ function keeperBlock(shift, bp, dx, dy) {
 function updateKeeper(dt) {
   K.t += dt;
   const R = K.R; let p, x = K.x, y, tilt = 0;
+  if (K.cel && K.st === 'stand' && phase === 'result') {
+    K.ct += dt; const t = K.ct - 0.3;
+    if (B.held) { B.held = false; B.v.set(0, 0, -1.2); }
+    let c = t < 0 ? { p: READY, dy: 0, spin: 0, flip: 0 } : celPose(K.cel, t);
+    p = t < 0.25 ? mix(K.pose || READY, c.p, smooth(Math.max(0, t) / 0.25)) : c.p;
+    const cz = K.cel === 'larguero' ? lerp(KZ, -0.18, smooth(clamp(t / 0.45, 0, 1))) : KZ;
+    if (K.cel === 'larguero') K.x = lerp(K.x, clamp(K.x, -2.8, 2.8), 0.1);
+    apply(R, p); R.root.position.set(K.x, p.y + c.dy, cz); R.tilt.rotation.set(-c.flip, 0, 0); R.face.rotation.y = Math.PI + c.spin; R.neck.rotation.y = 0;
+    R.root.updateMatrixWorld(true); return;
+  }
   if (K.st === 'stand') {
     const [ax] = axes();
     if (K.lock) { K.vx = 0; K.x = lerp(K.x, 0, 1 - Math.exp(-dt * 3.5)); }
@@ -1057,6 +1074,7 @@ function chooseTarget(info) {
 function lookOf(team, p) { const r = D.rng(team.id + p.name); const skin = D.SKINS[Math.floor(r() * D.SKINS.length)], hair = D.HAIRS[Math.floor(r() * D.HAIRS.length)]; const q = r(); return { skin, hair, style: q < 0.42 ? 0 : q < 0.6 ? 3 : q < 0.76 ? 2 : q < 0.92 ? 1 : 4 }; }
 let awayOrder = [], homeOrder = [];
 function setupShooter() {
+  K.cel = null;
   const info = awayOrder[shotN % awayOrder.length]; S.info = info;
   dress(S.R, AT, null, info.num, info.name.split(' ').pop(), lookOf(AT, info));
   S.foot = Math.random() < 0.25 ? -1 : 1;
@@ -1261,6 +1279,8 @@ function finishShot(r) {
     const far = K.dived && K.d && !K.d.vertical && K.d.s > 0.8 && !K.d.block;
     show(r === 'catch' ? '¡ATRAPADA!' : (far ? '¡PARADÓN!' : '¡PARADA!'), 'save');
     CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.6, 2.6, 950); shake = Math.max(shake, 0.2);
+    K.cel = pickKCel(far); K.ct = 0;
+    setTimeout(() => { if (phase === 'result' && K.cel) ticker(`${esc(CFG.name || 'Portero')}: <b style="color:#fff">${KCELS[K.cel]}</b>`, 2600); }, 1300);
     S.react = 'sad';
   } else if (goal) {
     const kd = K.dived ? K.d : null, tg = B.target, wrong = kd && Math.sign(Math.sin(kd.th)) !== Math.sign(tg.x) && Math.abs(Math.sin(kd.th)) > 0.4 && Math.abs(tg.x) > 0.8;
@@ -1285,7 +1305,7 @@ function decided() {
   return null;
 }
 function homeKick() {
-  phase = 'home'; pt = 0;
+  phase = 'home'; pt = 0; K.cel = null; K.R.tilt.rotation.x = 0;
   const p = homeOrder[match.home.length % homeOrder.length], name = p.name;
   const scored = Math.random() < clamp(DIFF[diff].home + (p.skill - 77) * 0.008, 0.5, 0.95);
   ticker(`Lanza <b style="color:#fff">${esc(name)}</b> (${p.num}) por el ${esc(HT.short)}…`, 2600);
@@ -1593,7 +1613,7 @@ function applyTeams() {
 }
 function resetScene() {
   confetti.stop(); fireworks.stop(); actors = []; podium.visible = false; trophyHome();
-  lineup.forEach(lineupHome); K.R.tilt.rotation.set(0, 0, 0); K.st = 'stand'; K.x = 0; K.vx = 0;
+  lineup.forEach(lineupHome); K.R.tilt.rotation.set(0, 0, 0); K.st = 'stand'; K.x = 0; K.vx = 0; K.cel = null;
   S.R.tilt.rotation.set(0, 0, 0); cineUI(false); document.body.classList.remove('replay');
 }
 function startMatch() {
@@ -1759,6 +1779,11 @@ function updateCamera(dt) {
     celCam.p.lerp(lookTmp.set(fx, 1.55, fz), 1 - Math.exp(-dt * 4)); camera.position.copy(celCam.p);
     camera.lookAt(S.x, 1.15 + (S.cel === 'siuu' || S.cel === 'voltereta' ? 0.2 : 0), S.z); return;
   }
+  if (phase === 'result' && K.cel && K.st === 'stand' && K.ct > 0.15) { // close-up of the keeper from the pitch
+    setFov(36); const kp = K.R.root.position, fx = kp.x + 1.0, fz = KZ - 4.4, hy = K.cel === 'larguero' ? 1.75 : 1.2;
+    if (!celCam.on) { celCam.on = true; celCam.p.set(fx, 1.5, fz - 1.5); }
+    celCam.p.lerp(lookTmp.set(fx, 1.5, fz), 1 - Math.exp(-dt * 3)); camera.position.copy(celCam.p); camera.lookAt(kp.x, hy, KZ); return;
+  }
   celCam.on = false;
   setFov(0);
   camX = lerp(camX, K.x * 0.16, 1 - Math.exp(-dt * 3));
@@ -1792,7 +1817,7 @@ function frame() {
   }
   if (phase === 'run' && S.st === 'kick' && B.live) phase = 'flight';
   if (phase === 'result' && pt > 1.4) REC.on = false;
-  if (phase === 'result' && pt > (S.cel && B.result === 'goal' && !window.__paradaCam ? 5.2 : 2.4)) { if (!(CFG.replays && startReplay())) afterResult(); }
+  if (phase === 'result' && pt > (window.__paradaCam ? 2.4 : S.cel && B.result === 'goal' ? 5.2 : K.cel ? 5.4 : 2.4)) { if (!(CFG.replays && startReplay())) afterResult(); }
   if (phase === 'home' && pt > 3.3) { const w = decided(); if (w) endMatch(w); else prekick(); }
   // fans
   CU.uHome.value = Math.max(0, CU.uHome.value - dt * 0.28); CU.uAway.value = Math.max(0, CU.uAway.value - dt * 0.3); CU.uFlash.value = Math.max(0, CU.uFlash.value - dt * 0.35);
@@ -1837,5 +1862,5 @@ function boot() {
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (phase === 'menu') applyTeams(); drawBoard(false); renderScore(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
-window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu };
+window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot };
 })();

@@ -23,7 +23,7 @@ En el menú de inicio eliges:
 
 Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado. Si la tanda acaba en empate, hay muerte súbita.
 
-Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto con giro, voltereta, brazos cruzados, brazos abiertos, corazón con las manos, silencio a la grada, besar el escudo, mecer al bebé, baile y más. Después de cada penalti hay una repetición a cámara lenta desde otra cámara. Cuando un equipo gana, la celebración se ve desde varias cámaras de dron. Al final puedes ver el pasillo que hace el equipo perdedor y la entrega de la copa.
+Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto con giro, voltereta, brazos cruzados, brazos abiertos, corazón con las manos, silencio a la grada, besar el escudo, mecer al bebé, baile y más. Cuando paras un penalti, la cámara se acerca a ti y tu portero lo celebra: puño al aire, rugido, golpes en el pecho, colgarse del larguero, salto con giro y más. Después de cada penalti hay una repetición a cámara lenta desde otra cámara. Cuando un equipo gana, la celebración se ve desde varias cámaras de dron. Al final puedes ver el pasillo que hace el equipo perdedor y la entrega de la copa.
 
 ## Archivos
 
