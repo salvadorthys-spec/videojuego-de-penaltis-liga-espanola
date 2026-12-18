@@ -44,7 +44,7 @@ scene.fog = new T.Fog(0x070d16, 75, 200);
 const camera = new T.PerspectiveCamera(50, 1, 0.1, 600);
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 let W = 1, H = 1, camBase = { z: 5.8, y: 3.1 }, baseFov = 50;
-function resize() {
+let resize = function () {
   W = stage.clientWidth || innerWidth; H = stage.clientHeight || innerHeight;
   renderer.setSize(W, H, false);
   const asp = W / H; camera.aspect = asp;
@@ -53,8 +53,50 @@ function resize() {
   if (v > vmax) { v = vmax; z = 4.2 / (Math.tan(v / 2) * asp) + KZ; }
   camera.fov = baseFov = T.MathUtils.radToDeg(v); camera.updateProjectionMatrix();
   camBase = { z, y: 3.1 + (z - 5.8) * 0.13 };
-}
-const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+};
+// HDR render + bloom + filmic tone mapping (falls back to a direct render if the GPU can't)
+const POST = (() => {
+  const gl2 = renderer.capabilities.isWebGL2;
+  if (!gl2 && !renderer.extensions.get('OES_texture_half_float')) return null;
+  const low = matchMedia('(pointer: coarse)').matches;
+  const opt = { type: T.HalfFloatType, depthBuffer: true };
+  const rt = new T.WebGLRenderTarget(4, 4, Object.assign({ samples: gl2 && !low ? 4 : 0 }, opt));
+  const mk = () => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false });
+  const A = [mk(), mk(), mk(), mk()];
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)), sc = new T.Scene(); sc.add(quad); quad.frustumCulled = false;
+  const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+  const bright = new T.ShaderMaterial({ uniforms: { tSrc: { value: null }, uTh: { value: 2.4 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    fragmentShader: 'uniform sampler2D tSrc;uniform float uTh;varying vec2 vUv;void main(){vec3 c=texture2D(tSrc,vUv).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(uTh,uTh*1.8,l)*min(l,12.)/max(l,1e-4),1.);}' });
+  const blur = new T.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    fragmentShader: 'uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;void main(){vec3 c=texture2D(tSrc,vUv).rgb*.227;c+=(texture2D(tSrc,vUv+uDir*1.385).rgb+texture2D(tSrc,vUv-uDir*1.385).rgb)*.316;c+=(texture2D(tSrc,vUv+uDir*3.231).rgb+texture2D(tSrc,vUv-uDir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}' });
+  const comp = new T.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture }, tB1: { value: A[1].texture }, tB2: { value: A[3].texture }, uExp: { value: 1.2 }, uBloom: { value: 0.55 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tSrc,tB1,tB2;uniform float uExp,uBloom;varying vec2 vUv;
+      vec3 fit(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.432951)+.238081;return a/b;}
+      vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c*=uExp/.6;c=O*fit(I*c);return clamp(c,0.,1.);}
+      vec3 srgb(vec3 c){return mix(c*12.92,pow(c,vec3(1./2.4))*1.055-.055,step(.0031308,c));}
+      void main(){vec3 c=texture2D(tSrc,vUv).rgb+(texture2D(tB1,vUv).rgb*.6+texture2D(tB2,vUv).rgb*.9)*uBloom;
+        c=aces(c);vec2 d=vUv-.5;c*=1.-dot(d,d)*.42;c=srgb(c);
+        c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}` });
+  const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(sc, cam); };
+  return {
+    rt, comp,
+    size(w, h) { const pr = renderer.getPixelRatio(); rt.setSize(Math.round(w * pr), Math.round(h * pr)); const q = s => [Math.max(2, Math.round(w / s)), Math.max(2, Math.round(h / s))]; A[0].setSize(...q(4)); A[1].setSize(...q(4)); A[2].setSize(...q(10)); A[3].setSize(...q(10)); },
+    render(scn, camr) {
+      renderer.setRenderTarget(rt); renderer.render(scn, camr);
+      bright.uniforms.tSrc.value = rt.texture; pass(bright, A[0]);
+      const B = (src, dst, w, h, k) => { blur.uniforms.tSrc.value = src.texture; blur.uniforms.uDir.value.set(k / w, 0); pass(blur, dst); blur.uniforms.tSrc.value = dst.texture; blur.uniforms.uDir.value.set(0, k / h); pass(blur, src); };
+      B(A[0], A[1], A[0].width, A[0].height, 1); B(A[0], A[1], A[0].width, A[0].height, 2); // A[0] holds the blurred result
+      bright.uniforms.tSrc.value = A[0].texture; blur.uniforms.tSrc.value = A[0].texture; blur.uniforms.uDir.value.set(0, 0); pass(blur, A[2]);
+      B(A[2], A[3], A[2].width, A[2].height, 1.5); B(A[2], A[3], A[2].width, A[2].height, 2.5);
+      comp.uniforms.tB1.value = A[0].texture; comp.uniforms.tB2.value = A[2].texture;
+      pass(comp, null);
+    },
+  };
+})();
+if (POST) { renderer.toneMapping = T.NoToneMapping; }
+const _rs = resize; resize = function () { _rs(); if (POST) POST.size(W, H); };
+window.__paradaPost = POST;
+const ro = new ResizeObserver(() => resize()); ro.observe(stage); resize();
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -63,6 +105,7 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 }
+const EYEW = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.25 });
 const std = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75 }, o || {}));
 const lam = (c, o) => new T.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
 function tube(a, b, r, mat, cast) {
@@ -117,6 +160,7 @@ const rim = new T.DirectionalLight(0xfff1dc, 0.45); rim.position.set(18, 24, -30
       g.fillStyle = i % 2 ? '#1f6a33' : '#195a2b';
       g.fillRect(X(-24), Z(z - 4), X(24) - X(-24), Z(z) - Z(z - 4));
     }
+    for (let i = 0, x = -24; x < 24; x += 4, i++) { g.fillStyle = i % 2 ? 'rgba(255,255,240,.04)' : 'rgba(0,10,0,.05)'; g.fillRect(X(x), Z(0), X(x + 4) - X(x), Z(PZ0) - Z(0)); }
     g.fillStyle = '#134821'; g.fillRect(0, 0, X(-24.6), h); g.fillRect(X(24.6), 0, w - X(24.6), h);
     for (let i = 0; i < 90000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.06)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     const worn = (x, z, rx, rz, a) => { g.save(); g.translate(X(x), Z(z)); g.scale(rx / ry(), 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rz * h / PZ); gr.addColorStop(0, `rgba(120,95,55,${a})`); gr.addColorStop(1, 'rgba(120,95,55,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rz * h / PZ, 0, 7); g.fill(); g.restore(); };
@@ -242,7 +286,7 @@ function ledBoard(len, x, z, ry) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64;
   const tex = new T.CanvasTexture(c); tex.encoding = T.sRGBEncoding; tex.anisotropy = ANISO; tex.wrapS = tex.wrapT = T.RepeatWrapping;
   tex.repeat.set(len / 14, 1);
-  const m = new T.Mesh(new T.PlaneGeometry(len, 0.9), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  const m = new T.Mesh(new T.PlaneGeometry(len, 0.9), new T.MeshBasicMaterial({ map: tex, toneMapped: false, color: new T.Color(1, 1, 1).multiplyScalar(POST ? 1.7 : 1) }));
   m.position.set(x, 0.45, z); m.rotation.y = ry; scene.add(m);
   const back = new T.Mesh(new T.BoxGeometry(len, 0.95, 0.15), lam(0x0b0f14)); back.position.set(x, 0.47, z); back.rotation.y = ry; back.translateZ(-0.09); scene.add(back);
   const L = { tex, speed: rand(0.04, 0.07) * (Math.random() < 0.5 ? 1 : -1), draw(text, bg, fg) {
@@ -269,7 +313,7 @@ function stand(o) {
     const n = Math.floor(o.len / 0.62);
     for (let i = 0; i < n; i++) {
       const s = -o.len / 2 + (i + 0.5) * (o.len / n), team = o.team(s, r);
-      if (team < 0 || Math.random() < 0.05) continue;
+      if (team < 0 || Math.random() < 0.025) continue;
       const dd = r * o.depth + 0.4 + rand(-0.04, 0.04);
       fanData.push({ x: o.ox + o.ux * s + o.wx * dd + rand(-0.05, 0.05), y: top, z: o.oz + o.uz * s + o.wz * dd, ry: Math.atan2(-o.wx, -o.wz), team, w: o.wBase + s * o.wDir });
     }
@@ -290,7 +334,7 @@ stand({ ox: 26.6, oz: -17, ux: 0, uz: 1, wx: 1, wz: 0, len: 46, rows: 22, rise: 
 {
   const dark = lam(0x121922);
   const roof = new T.Mesh(new T.BoxGeometry(72, 0.6, 28), dark); roof.position.set(0, 19.5, -52); scene.add(roof);
-  const strip = new T.Mesh(new T.BoxGeometry(70, 0.35, 0.3), new T.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false })); strip.position.set(0, 19.05, -38.2); scene.add(strip);
+  const strip = new T.Mesh(new T.BoxGeometry(70, 0.35, 0.3), new T.MeshBasicMaterial({ color: new T.Color(1, 0.95, 0.82).multiplyScalar(4), toneMapped: false })); strip.position.set(0, 19.05, -38.2); scene.add(strip);
   for (const s of [-1, 1]) {
     const sr = new T.Mesh(new T.BoxGeometry(22, 0.5, 50), dark); sr.position.set(s * 38, 15, -17); scene.add(sr);
     const ss = new T.Mesh(new T.BoxGeometry(0.3, 0.3, 48), strip.material); ss.position.set(s * 27.2, 14.7, -17); scene.add(ss);
@@ -299,9 +343,9 @@ stand({ ox: 26.6, oz: -17, ux: 0, uz: 1, wx: 1, wz: 0, len: 46, rows: 22, rise: 
   const bank = (x, y, z) => {
     const grp = new T.Group(); grp.position.set(x, y, z); scene.add(grp); grp.lookAt(0, 0, -8);
     const frame = new T.Mesh(new T.BoxGeometry(6.4, 3.4, 0.4), dark); grp.add(frame);
-    const lm = new T.MeshBasicMaterial({ color: 0xfffbea, toneMapped: false });
+    const lm = new T.MeshBasicMaterial({ color: new T.Color(1, 0.98, 0.9).multiplyScalar(POST ? 9 : 1), toneMapped: false, fog: false });
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const l = new T.Mesh(new T.PlaneGeometry(1.2, 0.8), lm); l.position.set((i - 1.5) * 1.5, (j - 1) * 1, 0.22); grp.add(l); }
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); sp.scale.set(34, 34, 1); sp.position.z = 1; grp.add(sp);
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: POST ? 0.4 : 1 })); sp.scale.set(POST ? 24 : 34, POST ? 24 : 34, 1); sp.position.z = 1; grp.add(sp);
   };
   for (const s of [-1, 1]) { tube(new T.Vector3(s * 37, 0, -44), new T.Vector3(s * 37, 30, -44), 0.5, dark); bank(s * 37, 31.5, -44); bank(s * 30, 21, -38.5); }
   bank(-36, 17, 4); bank(36, 17, 4);
@@ -313,7 +357,7 @@ const boardTex = new T.CanvasTexture(boardCanvas); boardTex.encoding = T.sRGBEnc
 {
   const grp = new T.Group(); grp.position.set(27.5, 8.6, -37.5); grp.rotation.y = -0.45; scene.add(grp);
   const fr = new T.Mesh(new T.BoxGeometry(9.6, 3.95, 0.5), lam(0x0b0f14)); grp.add(fr);
-  const scr = new T.Mesh(new T.PlaneGeometry(9.2, 3.6), new T.MeshBasicMaterial({ map: boardTex, toneMapped: false })); scr.position.z = 0.26; grp.add(scr);
+  const scr = new T.Mesh(new T.PlaneGeometry(9.2, 3.6), new T.MeshBasicMaterial({ map: boardTex, toneMapped: false, color: new T.Color(1, 1, 1).multiplyScalar(POST ? 1.5 : 1) })); scr.position.z = 0.26; grp.add(scr);
   const leg = new T.Mesh(new T.BoxGeometry(0.6, 6.6, 0.6), lam(0x0b0f14)); leg.position.y = -5.1; grp.add(leg);
 }
 
@@ -322,12 +366,13 @@ const crowd = (() => {
   const n = fanData.length;
   const body = new T.CapsuleGeometry(0.19, 0.32, 3, 8); body.translate(0, 0.4, 0);
   const head = new T.SphereGeometry(0.11, 10, 8); head.translate(0, 0.86, 0);
-  const arms = new T.BoxGeometry(0.58, 0.09, 0.09); arms.translate(0, 1.06, 0);
+  const arms = new T.BoxGeometry(0.62, 0.1, 0.05); arms.translate(0, 1.06, 0); // raised arms holding a scarf
+  const hair = new T.SphereGeometry(0.118, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); hair.translate(0, 0.875, 0);
   const ph = new Float32Array(n), tm = new Float32Array(n), wv = new Float32Array(n);
   fanData.forEach((f, i) => { ph[i] = Math.random(); tm[i] = f.team; wv[i] = f.w; });
-  for (const g of [body, head, arms]) { g.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTeam', new T.InstancedBufferAttribute(tm, 1)); g.setAttribute('aW', new T.InstancedBufferAttribute(wv, 1)); }
+  for (const g of [body, head, arms, hair]) { g.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTeam', new T.InstancedBufferAttribute(tm, 1)); g.setAttribute('aW', new T.InstancedBufferAttribute(wv, 1)); }
   const mat = isArms => {
-    const m = new T.MeshLambertMaterial();
+    const m = new T.MeshLambertMaterial({ color: new T.Color(0.62, 0.62, 0.62) });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, CU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPh;attribute float aTeam;attribute float aW;uniform float uTime,uHome,uAway,uWave,uWaveAmp;')
@@ -341,16 +386,17 @@ const crowd = (() => {
     };
     return m;
   };
-  const meshes = [new T.InstancedMesh(body, mat(false), n), new T.InstancedMesh(head, mat(false), n), new T.InstancedMesh(arms, mat(true), n)];
+  const meshes = [new T.InstancedMesh(body, mat(false), n), new T.InstancedMesh(head, mat(false), n), new T.InstancedMesh(arms, mat(true), n), new T.InstancedMesh(hair, mat(false), n)];
   const skins = D.SKINS;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), c = new T.Color(), up = new T.Vector3(0, 1, 0);
   fanData.forEach((f, i) => {
-    q.setFromAxisAngle(up, f.ry); const s = rand(0.9, 1.08); sc.set(s, s, s);
+    q.setFromAxisAngle(up, f.ry + rand(-0.15, 0.15)); const s = rand(0.88, 1.06); sc.set(s * rand(0.9, 1.12), s * rand(0.88, 1.1), s);
     m4.compose(v.set(f.x, f.y, f.z), q, sc);
     for (const m of meshes) m.setMatrixAt(i, m4);
     meshes[0].setColorAt(i, c.set('#888')); meshes[2].setColorAt(i, c.set('#888'));
-    meshes[1].setColorAt(i, c.set(skins[(i * 5) % skins.length]));
+    meshes[1].setColorAt(i, c.set(skins[(i * 5) % skins.length])); meshes[3].setColorAt(i, c.set(D.HAIRS[(i * 3 + (i >> 2)) % D.HAIRS.length]));
   });
+  for (const m of meshes) { m.castShadow = false; m.receiveShadow = false; scene.add(m); }
   // phone camera flashes
   const fl = Math.min(n, 2200), fp = new Float32Array(fl * 3), fph = new Float32Array(fl);
   for (let i = 0; i < fl; i++) { const f = fanData[(Math.random() * n) | 0]; fp.set([f.x, f.y + 0.95, f.z], i * 3); fph[i] = Math.random(); }
@@ -369,7 +415,7 @@ const crowd = (() => {
       fanData.forEach((f, i) => {
         const r = (i * 2654435761 >>> 0) % 1000 / 1000, set = f.team ? Aw : H;
         const col = r < 0.1 ? neutral[i % 4] : set[(i * 7 + (i >> 3)) % set.length];
-        meshes[0].setColorAt(i, c.set(col)); meshes[2].setColorAt(i, c.set(col));
+        meshes[0].setColorAt(i, c.set(col)); meshes[2].setColorAt(i, c.set(r > 0.55 ? set[3] : col));
       });
       meshes[0].instanceColor.needsUpdate = true; meshes[2].instanceColor.needsUpdate = true;
     },
@@ -449,6 +495,48 @@ function printTex() {
   };
   return t;
 }
+// merge several indexed geometries (with their transforms) into one
+function mergeGeo(list) {
+  const pos = [], nor = [], uv = [], idx = []; let off = 0;
+  for (const [g0, m] of list) {
+    const g = g0.index ? g0 : g0; const c = g.clone(); if (m) c.applyMatrix4(m);
+    const p = c.attributes.position, n = c.attributes.normal, u = c.attributes.uv;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); uv.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
+    if (c.index) for (let i = 0; i < c.index.count; i++) idx.push(c.index.getX(i) + off); else for (let i = 0; i < p.count; i++) idx.push(i + off);
+    off += p.count;
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+const mtx = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+const lath = (pts, seg) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg || 28);
+const PG = {
+  // torso shaped like a body: waist, ribcage, chest and shoulders (spine-local coordinates)
+  torso: lath([[0.001, -0.06], [0.135, -0.06], [0.142, 0.02], [0.138, 0.12], [0.15, 0.22], [0.168, 0.32], [0.18, 0.4], [0.178, 0.45], [0.155, 0.5], [0.1, 0.54], [0.055, 0.555], [0.001, 0.556]], 32),
+  shorts: lath([[0.001, 0.07], [0.15, 0.07], [0.168, 0.0], [0.19, -0.1], [0.2, -0.16], [0.001, -0.16]], 24),
+  collar: new T.TorusGeometry(0.058, 0.014, 8, 24),
+  head: mergeGeo([
+    [new T.SphereGeometry(0.112, 24, 18), mtx(0, 0.135, 0, 0.93, 1.06, 1)],                     // skull
+    [new T.SphereGeometry(0.075, 18, 12), mtx(0, 0.085, 0.03, 1.05, 0.9, 1.05)],                  // jaw and chin
+    [new T.ConeGeometry(0.019, 0.05, 10), mtx(0, 0.122, 0.112, 1, 1, 0.9, 1.25, 0, 0)],           // nose
+    [new T.SphereGeometry(0.024, 10, 8), mtx(0.104, 0.13, 0.0, 0.45, 1, 0.8)],                    // ears
+    [new T.SphereGeometry(0.024, 10, 8), mtx(-0.104, 0.13, 0.0, 0.45, 1, 0.8)],
+  ]),
+  eyes: mergeGeo([[new T.SphereGeometry(0.016, 12, 10), mtx(0.036, 0.142, 0.094, 1, 0.8, 0.6)], [new T.SphereGeometry(0.016, 12, 10), mtx(-0.036, 0.142, 0.094, 1, 0.8, 0.6)]]),
+  features: mergeGeo([
+    [new T.SphereGeometry(0.0085, 8, 6), mtx(0.036, 0.142, 0.103)], [new T.SphereGeometry(0.0085, 8, 6), mtx(-0.036, 0.142, 0.103)], // pupils
+    [new T.BoxGeometry(0.04, 0.008, 0.01), mtx(0.037, 0.168, 0.099, 1, 1, 1, 0, 0, -0.12)], [new T.BoxGeometry(0.04, 0.008, 0.01), mtx(-0.037, 0.168, 0.099, 1, 1, 1, 0, 0, 0.12)], // brows
+    [new T.BoxGeometry(0.036, 0.006, 0.01), mtx(0, 0.083, 0.103)],                                 // mouth
+  ]),
+  hair: [
+    new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),                       // short
+    mergeGeo([[new T.SphereGeometry(0.121, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mtx(0, 0, 0)], [new T.CapsuleGeometry(0.085, 0.12, 4, 12), mtx(0, -0.1, -0.06, 1.2, 1, 0.7)]]), // long, to the neck
+    new T.IcosahedronGeometry(0.128, 2),                                                          // curly / afro
+    new T.SphereGeometry(0.117, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),                        // buzz cut
+    mergeGeo([[new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mtx(0, 0, 0)], [new T.SphereGeometry(0.045, 12, 10), mtx(0, 0.03, -0.12)]]), // bun
+  ],
+  boot: mergeGeo([[new T.CapsuleGeometry(0.046, 0.15, 4, 12), mtx(0, -0.03, 0.055, 1.05, 0.72, 1, Math.PI / 2, 0, 0)]]),
+  calf: lath([[0.001, 0.02], [0.062, 0.02], [0.07, -0.08], [0.064, -0.2], [0.048, -0.33], [0.045, -0.4], [0.001, -0.4]], 16),
+};
 function makePlayer(k) {
   const sh = k.shadow !== false;
   const M = { shirt: std(k.shirt || '#ffffff'), shorts: std(k.shorts || '#ffffff'), socks: std(k.socks || '#ffffff'), skin: std(k.skin, { roughness: 0.6 }), hair: std(k.hair, { roughness: 0.9 }), boots: std(k.boots || 0x111111, { roughness: 0.4 }), gloves: std(k.gloves || k.skin, { roughness: 0.5 }) };
@@ -456,20 +544,23 @@ function makePlayer(k) {
   M.kitCanvas = kc; M.kitTex = new T.CanvasTexture(kc); M.kitTex.encoding = T.sRGBEncoding; M.kitTex.anisotropy = ANISO;
   M.torso = std(0xffffff, { map: M.kitTex, roughness: 0.7 });
   const root = new T.Group(), tilt = joint(root, 0, 0, 0), face = joint(tilt, 0, 0, 0), pelvis = joint(face, 0, 0, 0);
-  const sm = new T.Mesh(new T.SphereGeometry(0.2, 16, 10), M.shorts); sm.scale.set(1.08, 0.72, 0.78); sm.position.y = -0.02; sm.castShadow = sh; pelvis.add(sm);
+  const sm = new T.Mesh(PG.shorts, M.shorts); sm.scale.set(1.05, 1, 0.8); sm.position.y = 0.0; sm.castShadow = sh; pelvis.add(sm);
   const spine = joint(pelvis, 0, 0.06, 0);
-  const torso = new T.Mesh(capGeo(0.17, 0.3), M.torso); torso.position.y = 0.27; torso.scale.set(1.28, 1, 0.8); torso.rotation.y = Math.PI; torso.castShadow = sh; spine.add(torso);
+  const torso = new T.Mesh(PG.torso, M.torso); torso.scale.set(1.28, 1, 0.8); torso.rotation.y = Math.PI; torso.castShadow = sh; spine.add(torso);
+  M.collar = std(k.shirt || '#ffffff'); const col = new T.Mesh(PG.collar, M.collar); col.position.set(0, 0.54, 0.005); col.rotation.x = Math.PI / 2; col.scale.set(1.15, 1, 1); spine.add(col);
   const chest = joint(spine, 0, 0.5, 0);
   const nk = new T.Mesh(capGeo(0.05, 0.06), M.skin); nk.position.y = 0.02; chest.add(nk);
   const neck = joint(chest, 0, 0.05, 0);
-  const head = new T.Mesh(new T.SphereGeometry(0.115, 20, 14), M.skin); head.position.y = 0.13; head.scale.set(0.95, 1.08, 1); head.castShadow = sh; neck.add(head);
-  const hair = new T.Mesh(new T.SphereGeometry(0.122, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), M.hair); hair.position.y = 0.145; hair.rotation.x = -0.35; neck.add(hair);
+  const head = new T.Mesh(PG.head, M.skin); head.castShadow = sh; neck.add(head);
+  head.add(new T.Mesh(PG.eyes, EYEW)); M.feat = std(0x241a14, { roughness: 0.6 }); head.add(new T.Mesh(PG.features, M.feat));
+  const hairs = PG.hair.map((g, i) => { const m = new T.Mesh(g, M.hair); m.position.y = i === 2 ? 0.15 : 0.145; m.rotation.x = i === 1 ? -0.15 : -0.35; if (i === 2) m.scale.set(0.93, 0.8, 0.96); m.visible = i === 0; m.castShadow = sh && i === 0; head.add(m); return m; });
+  M.hairs = hairs;
   M.num = printTex();
   const np = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), new T.MeshStandardMaterial({ map: M.num, transparent: true, roughness: 0.7, depthWrite: false }));
-  np.position.set(0, 0.3, -0.141); np.rotation.y = Math.PI; spine.add(np);
+  np.position.set(0, 0.3, -0.136); np.rotation.y = Math.PI; spine.add(np);
   M.crestTex = new T.CanvasTexture(document.createElement('canvas')); M.crestTex.encoding = T.sRGBEncoding;
   const cp = new T.Mesh(new T.PlaneGeometry(0.075, 0.075), new T.MeshStandardMaterial({ map: M.crestTex, transparent: true, roughness: 0.6, depthWrite: false }));
-  cp.position.set(0.07, 0.41, 0.131); cp.rotation.x = -0.25; spine.add(cp);
+  cp.position.set(0.075, 0.38, 0.137); cp.rotation.x = -0.12; spine.add(cp);
   const arm = side => {
     const s = joint(chest, side * 0.23, -0.03, 0); limb(s, 0.058, 0.22, M.shirt, sh);
     const el = joint(s, 0, -0.29, 0); limb(el, 0.048, 0.2, k.keeper ? M.shirt : M.skin, sh);
@@ -480,9 +571,9 @@ function makePlayer(k) {
   const leg = side => {
     const h = joint(pelvis, side * 0.1, -0.06, 0); limb(h, 0.085, 0.3, M.skin, sh);
     const ts = new T.Mesh(capGeo(0.095, 0.1), M.shorts); ts.position.y = -0.08; h.add(ts);
-    const kn = joint(h, 0, -0.43, 0); limb(kn, 0.066, 0.34, M.socks, sh);
+    const kn = joint(h, 0, -0.43, 0); const cf = new T.Mesh(PG.calf, M.socks); cf.castShadow = sh; kn.add(cf);
     const an = joint(kn, 0, -0.42, 0);
-    const foot = new T.Mesh(new T.BoxGeometry(0.1, 0.07, 0.25), M.boots); foot.position.set(0, -0.025, 0.06); foot.castShadow = sh; an.add(foot);
+    const foot = new T.Mesh(PG.boot, M.boots); foot.castShadow = sh; an.add(foot);
     return { h, kn, an };
   };
   const P = { root, tilt, face, pelvis, spine, chest, neck, head, L: arm(1), R: arm(-1), LL: leg(1), RL: leg(-1), M };
@@ -497,7 +588,8 @@ function dress(P, team, kit, num, name, look) {
   M.shorts.color.set(kit.shorts); M.socks.color.set(kit.socks);
   M.num.draw(num, kit.num, name);
   const cc = M.crestTex.image; cc.width = cc.height = 96; const g = cc.getContext('2d'); g.clearRect(0, 0, 96, 96); ART.drawCrest(g, team, 96); M.crestTex.needsUpdate = true;
-  if (look) { M.skin.color.set(look.skin); M.hair.color.set(look.hair); }
+  M.collar.color.set(kit.pat === 'plain' ? (kit.s !== kit.p ? kit.s : kit.num) : kit.s);
+  if (look) { M.skin.color.set(look.skin); M.hair.color.set(look.hair); M.hairs.forEach((m, i) => { m.visible = i === (look.style || 0); m.castShadow = m.visible; }); }
 }
 // keeper kit: a colour that stands out from both clubs' shirts
 function keeperKit(a, b) {
@@ -926,7 +1018,7 @@ function chooseTarget(info) {
   return { x: side * rand(1.5, 3.3), y: rand(0.6, 1.7) };
 }
 // looks (skin and hair) for a squad player, always the same for the same player
-function lookOf(team, p) { const r = D.rng(team.id + p.name); return { skin: D.SKINS[Math.floor(r() * D.SKINS.length)], hair: D.HAIRS[Math.floor(r() * D.HAIRS.length)] }; }
+function lookOf(team, p) { const r = D.rng(team.id + p.name); const skin = D.SKINS[Math.floor(r() * D.SKINS.length)], hair = D.HAIRS[Math.floor(r() * D.HAIRS.length)]; const q = r(); return { skin, hair, style: q < 0.42 ? 0 : q < 0.6 ? 3 : q < 0.76 ? 2 : q < 0.92 ? 1 : 4 }; }
 let awayOrder = [], homeOrder = [];
 function setupShooter() {
   const info = awayOrder[shotN % awayOrder.length]; S.info = info;
@@ -1672,7 +1764,7 @@ function frame() {
   confetti.update(dt, gt); fireworks.update(dt);
   if (trophy && trophy.parent === trophySpot) trophy.rotation.y += dt * 0.3;
   if (!window.__paradaCam) updateCamera(dt); else { camera.position.copy(window.__paradaCam.p); camera.lookAt(window.__paradaCam.l); }
-  renderer.render(scene, camera);
+  if (POST && !window.__paradaNoPost) POST.render(scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   requestAnimationFrame(frame);
 }
 
