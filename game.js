@@ -21,7 +21,7 @@ const DIFF = [
 const D = window.PARADA_DATA, ART = window.PARADA_ART;
 const TEAMS = D.teams, TEAM = id => TEAMS.find(t => t.id === id) || TEAMS[0];
 // partida configurada en el menú (se guarda en el navegador)
-const CFG = Object.assign({ my: 'bet', rival: 'rand', tour: 'rey', formation: '4-3-3', takers: null, name: 'PORTERO', num: 1, replays: true, cine: true }, (() => { try { return JSON.parse(store('parada-cfg') || '{}'); } catch (e) { return {}; } })());
+const CFG = Object.assign({ my: 'bet', rival: 'rand', tour: 'rey', formation: '4-3-3', takers: null, name: 'PORTERO', num: 1, replays: true, cine: true, music: true }, (() => { try { return JSON.parse(store('parada-cfg') || '{}'); } catch (e) { return {}; } })());
 let HT = TEAM(CFG.my), AT = TEAM(CFG.rival === 'rand' ? 'rma' : CFG.rival), TOUR = D.tournaments[0];
 let HSQ = D.squad(HT), ASQ = D.squad(AT);
 let diff = clamp(+(store('parada-diff') || 1) | 0, 0, 2);
@@ -790,12 +790,13 @@ function audioInit() {
   if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume().catch(() => {}); return; }
   try {
     const ctx = A.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    A.master = ctx.createGain(); A.master.gain.value = A.on ? 0.8 : 0; A.master.connect(ctx.destination);
+    A.master = ctx.createGain(); A.master.gain.value = A.on ? 0.8 : 0; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.25; A.master.connect(comp).connect(ctx.destination);
     A.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const d = A.noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = w * 0.6 + b * 2; }
     const src = ctx.createBufferSource(); src.buffer = A.noise; src.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = 0.6;
     A.bed = ctx.createGain(); A.bed.gain.value = 0.09; src.connect(bp).connect(A.bed).connect(A.master); src.start();
+    setTimeout(audioBuses, 0);
   } catch (e) { A.ctx = null; }
 }
 function nz(dur, f, q, gain, type, at, attack) {
@@ -819,7 +820,7 @@ const sfx = {
   dive() { nz(0.2, 400, 0.6, 0.25, 'lowpass'); },
   roar(level, dur, f) { nz(dur, f || 850, 0.5, level, 'bandpass', 0, 0.12); nz(dur * 0.8, (f || 850) * 2.2, 0.7, level * 0.4, 'bandpass', 0.05, 0.15); },
   groan() { nz(1.6, 320, 0.8, 0.35, 'bandpass', 0, 0.2); },
-  chant() { // "o-lé, o-lé" sung by the stands, with the bass drum
+  chant() { if (AU.crowd !== undefined && A.ctx) { fans.busy = 0; fans.idle(); return; }
     const v = [[520, 900], [460, 1850], [520, 900], [460, 1850], [520, 900], [460, 1850], [500, 1000]];
     const len = [0.36, 0.5, 0.36, 0.5, 0.36, 0.36, 0.7]; let at = 0;
     v.forEach((fs, i) => { fs.forEach((f, j) => nz(len[i], f, 6, j ? 0.07 : 0.11, 'bandpass', at, 0.05)); at += len[i] + 0.04; });
@@ -827,6 +828,158 @@ const sfx = {
   },
   claps() { for (let i = 0; i < 9; i++) nz(0.06, 1500, 0.8, i % 3 === 2 ? 0.0001 : 0.22, 'bandpass', i * 0.24); },
   pitos() { for (let i = 0; i < 6; i++) { const f = rand(2200, 3400); tn(f, rand(0.6, 1.1), 0.025, 'sine', f * rand(0.85, 1.1), rand(0, 0.4)); } },
+};
+
+// ---------------------------------------------------------------- crowd chants (synthesised choir) and music (original, sequenced live)
+const VOW = { a: [800, 1150, 2900], e: [420, 1750, 2600], i: [300, 2150, 2950], o: [460, 820, 2830], u: [330, 700, 2500] };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const AU = { rev: null, crowd: null, music: null, song: null, seq: null };
+function audioBuses() {
+  if (!A.ctx || AU.crowd) return;
+  const c = A.ctx;
+  // stadium reverb: long, dark decaying noise
+  const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  AU.rev = c.createConvolver(); AU.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.55; AU.rev.connect(rg).connect(A.master);
+  AU.crowd = c.createGain(); AU.crowd.gain.value = 1; AU.crowd.connect(A.master); const cs = c.createGain(); cs.gain.value = 0.7; AU.crowd.connect(cs).connect(AU.rev);
+  AU.music = c.createGain(); AU.music.gain.value = 0; AU.music.connect(A.master); const ms = c.createGain(); ms.gain.value = 0.18; AU.music.connect(ms).connect(AU.rev);
+}
+// a crowd singing: many detuned voices through vowel formants; notes = [[vowel, midi, beats], ...] (midi < 0 = rest, 'x' = clap)
+function sing(notes, o) {
+  if (!A.ctx || !A.on) return 0; audioBuses();
+  o = Object.assign({ bpm: 132, level: 0.5, pan: 0, at: 0, bombo: true, voices: 9 }, o || {});
+  const c = A.ctx, b = 60 / o.bpm, t0 = c.currentTime + 0.05 + o.at;
+  const pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (pan.pan) pan.pan.value = o.pan; pan.connect(AU.crowd);
+  const env = c.createGain(); env.gain.value = 0.0001; env.connect(pan);
+  const fs = [0, 1, 2].map(k => { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = [7, 9, 11][k]; const g = c.createGain(); g.gain.value = [1.6, 0.9, 0.36][k] * o.level; f.connect(g).connect(env); return f; });
+  const src = c.createGain(); src.gain.value = 1 / Math.sqrt(o.voices); fs.forEach(f => src.connect(f));
+  const oscs = [];
+  for (let v = 0; v < o.voices; v++) {
+    const os = c.createOscillator(); os.type = 'sawtooth'; os.detune.value = rand(-38, 38) + (v % 4 === 3 ? -1200 : 0);
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = rand(4, 6.5); lg.gain.value = rand(6, 14); lfo.connect(lg).connect(os.detune);
+    os.connect(src); oscs.push(os, lfo);
+  }
+  // breath: shouted noise through the same formants
+  const nzs = c.createBufferSource(); nzs.buffer = A.noise; nzs.loop = true; const ng = c.createGain(); ng.gain.value = 0.5; nzs.connect(ng); fs.forEach(f => ng.connect(f)); oscs.push(nzs);
+  let t = t0;
+  for (const [v, m, beats] of notes) {
+    const d = beats * b;
+    if (v === 'x') { // clap
+      for (let k = 0; k < 3; k++) nz(0.05, 1300 + k * 400, 0.9, 0.12 * o.level * 2, 'bandpass', t - c.currentTime + k * 0.008);
+    } else if (m >= 0) {
+      const f = mtof(m), F = VOW[v] || VOW.a;
+      oscs.forEach((os, i) => { if (os.frequency && os.type === 'sawtooth') os.frequency.setTargetAtTime(f, t - 0.01, 0.025); });
+      fs.forEach((fl, k) => fl.frequency.setTargetAtTime(F[k], t - 0.015, 0.02));
+      env.gain.setTargetAtTime(1, t, 0.03); env.gain.setTargetAtTime(0.25, t + d * 0.75, 0.04);
+      if (o.bombo && beats >= 1) tn(68, 0.28, 0.35 * o.level * 2, 'sine', 40, t - c.currentTime);
+    } else env.gain.setTargetAtTime(0.0001, t, 0.04);
+    t += d;
+  }
+  env.gain.setTargetAtTime(0.0001, t, 0.08);
+  oscs.forEach(os => { os.start(t0 - 0.02); os.stop(t + 0.6); });
+  return t - c.currentTime;
+}
+const deacc = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function teamWord(team) { // the word the fans shout: the most recognisable part of the club name
+  const skip = /^(real|club|cd|cf|fc|ud|sd|ca|rc|rcd|cp|ad|ud|sad|deportivo|atletico|de|del|la|el|b)$/i;
+  const w = team.name.split(/\s+/).filter(x => !skip.test(deacc(x)) && x.length > 2);
+  const map = { 'Atlético de Madrid': 'Atleti', 'FC Barcelona': 'Barça', 'Real Madrid': 'Madrid', 'Athletic Club': 'Athletic' };
+  return map[team.name] || w[0] || team.short;
+}
+function syllables(word) { const v = deacc(word).match(/[aeiou]+/g) || ['o']; return v.slice(0, 4).map(g => g[0] === 'u' && g.length > 1 ? g[1] : g[0]); }
+const CHANTS = {
+  team(team, o) { // "Be-tis! Be-tis!" + three claps, twice
+    const s = syllables(teamWord(team)), n = s.length;
+    const mel = n === 1 ? [62] : n === 2 ? [64, 60] : n === 3 ? [64, 64, 60] : [62, 64, 62, 59];
+    const dur = n === 1 ? [1] : n === 2 ? [0.75, 1.25] : n === 3 ? [0.5, 0.5, 1] : [0.5, 0.5, 0.5, 0.5];
+    const ph = s.map((v, i) => [v, mel[i], dur[i]]).concat([['x', 0, 0.5], ['x', 0, 0.5], ['x', 0, 1]]);
+    return sing(ph.concat(ph, ph), o);
+  },
+  oe(o) { // original tune on o-e
+    const m = [['o', 60, 0.5], ['e', 64, 1], ['o', 60, 0.5], ['e', 64, 1], ['o', 60, 0.5], ['e', 64, 0.5], ['e', 67, 0.5], ['e', 65, 1.5], [0, -1, 0.5],
+      ['o', 62, 0.5], ['e', 65, 1], ['o', 62, 0.5], ['e', 65, 1], ['o', 62, 0.5], ['e', 64, 0.5], ['o', 62, 0.5], ['e', 60, 1.5]];
+    return sing(m, o);
+  },
+  ole(o) { return sing([['o', 62, 0.5], ['e', 67, 1.5], [0, -1, 0.5], ['o', 62, 0.5], ['e', 67, 1.5]], Object.assign({ bpm: 120 }, o)); },
+  campeones(o) { // "cam-pe-o-nes, cam-pe-o-nes, o-e o-e o-e"
+    const c1 = [['a', 64, 0.5], ['e', 64, 0.5], ['o', 67, 0.5], ['e', 64, 1]], c2 = [['a', 65, 0.5], ['e', 65, 0.5], ['o', 69, 0.5], ['e', 65, 1]];
+    return sing(c1.concat([[0, -1, 0.5]], c2, [[0, -1, 0.5], ['o', 67, 0.5], ['e', 72, 0.5], ['o', 67, 0.5], ['e', 72, 0.5], ['o', 67, 0.5], ['e', 71, 1.5]]), Object.assign({ bpm: 126 }, o));
+  },
+  palmas(o) { // bombo + claps building up
+    if (!A.ctx || !A.on) return 0; let at = 0;
+    for (let i = 0; i < 12; i++) { const gap = Math.max(0.16, 0.5 - i * 0.03); nz(0.05, 1500, 0.8, 0.2, 'bandpass', at); tn(66, 0.25, 0.3, 'sine', 40, at); at += gap; }
+    return at;
+  },
+};
+// background music: original stadium anthem / victory / defeat themes
+const SONGS = {
+  menu: { bpm: 112, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bass: [45, 41, 48, 43], drums: 1,
+    lead: [[69, 2], [72, 2], [76, 3], [74, 1], [72, 4], [-1, 4], [65, 2], [69, 2], [72, 3], [71, 1], [67, 4], [-1, 4], [64, 2], [67, 2], [72, 3], [71, 1], [69, 2], [67, 2], [64, 4], [67, 2], [71, 2], [74, 4], [71, 2], [67, 2], [69, 8]] },
+  win: { bpm: 126, chords: [[62, 66, 69], [55, 59, 62], [59, 62, 66], [57, 61, 64]], bass: [38, 43, 47, 45], drums: 2, brass: true,
+    lead: [[74, 2], [74, 1], [76, 1], [78, 4], [74, 4], [79, 2], [78, 2], [76, 2], [74, 2], [71, 4], [-1, 4], [71, 2], [73, 2], [74, 2], [76, 2], [78, 3], [76, 1], [74, 4], [73, 2], [74, 2], [76, 4], [-1, 4]] },
+  lose: { bpm: 76, chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], bass: [38, 34, 41, 36], drums: 0,
+    lead: [[69, 4], [67, 2], [65, 2], [62, 8], [65, 4], [64, 2], [62, 2], [60, 8], [62, 4], [65, 4], [64, 4], [60, 4], [62, 16]] },
+};
+const music = {
+  cur: null, step: 0, next: 0, li: 0, lt: 0, timer: 0,
+  want(name) {
+    if (!A.ctx || !AU.music) { this.cur = null; return; }
+    if (!CFG.music) name = null;
+    if (name === this.cur) return;
+    const c = A.ctx; AU.music.gain.setTargetAtTime(0, c.currentTime, 0.4);
+    clearInterval(this.timer); this.cur = name;
+    if (!name) return;
+    const S0 = SONGS[name]; this.step = 0; this.li = 0; this.lt = 0; this.next = c.currentTime + 0.9;
+    setTimeout(() => { if (this.cur === name) AU.music.gain.setTargetAtTime(name === 'win' ? 1.1 : 0.95, c.currentTime, 0.5); }, 700);
+    this.timer = setInterval(() => this.tick(S0, name), 40);
+  },
+  tick(S0, name) {
+    const c = A.ctx; if (this.cur !== name) return; const sp = 60 / S0.bpm / 4;
+    while (this.next < c.currentTime + 0.25) {
+      const st = this.step, bar = Math.floor(st / 16) % 4, s16 = st % 16, t = this.next;
+      if (s16 === 0) S0.chords[bar].forEach(m => this.pad(mtof(m), t, sp * 16));
+      if (S0.drums && (s16 % 2 === 0)) this.bass(mtof(S0.bass[bar] + (s16 % 8 === 6 ? 12 : 0)), t, sp * 1.6);
+      if (!S0.drums && s16 % 8 === 0) this.bass(mtof(S0.bass[bar]), t, sp * 7);
+      if (S0.drums) {
+        if (s16 === 0 || s16 === 8 || (S0.drums > 1 && s16 === 10)) this.kick(t);
+        if (s16 === 4 || s16 === 12) this.snare(t);
+        if (s16 % 2 === 0) this.hat(t, s16 % 4 === 2 ? 0.05 : 0.03);
+      }
+      if (st >= this.lt) { const [m, d] = S0.lead[this.li % S0.lead.length]; if (m > 0) this.lead(mtof(m), t, d * sp, S0.brass); this.lt = st + d; this.li++; }
+      this.next += sp; this.step++;
+    }
+  },
+  out(node) { node.connect(AU.music); },
+  pad(f, t, d) { const c = A.ctx, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.35); g.gain.setValueAtTime(0.05, t + d - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.2); lp.connect(g); this.out(g); for (const dt of [-9, 0, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + d + 0.3); } },
+  bass(f, t, d) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 380; g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(lp).connect(g); this.out(g); o.start(t); o.stop(t + d + 0.05); },
+  kick(t) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); this.out(g); o.start(t); o.stop(t + 0.35); },
+  snare(t) { const c = A.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = A.noise; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.7; g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); s.connect(f).connect(g); this.out(g); s.start(t, Math.random()); s.stop(t + 0.22); },
+  hat(t, v) { const c = A.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = A.noise; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(v * 2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); s.connect(f).connect(g); this.out(g); s.start(t, Math.random()); s.stop(t + 0.06); },
+  lead(f, t, d, brass) {
+    const c = A.ctx, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(brass ? 900 : 2200, t); if (brass) lp.frequency.linearRampToValueAtTime(2600, t + 0.08);
+    const peak = brass ? 0.09 : 0.075; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + (brass ? 0.04 : 0.02)); g.gain.setValueAtTime(peak * 0.8, t + Math.max(0.05, d - 0.06)); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.08);
+    lp.connect(g); this.out(g);
+    const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.value = 7; vib.connect(vg);
+    for (const [type, dt] of brass ? [['sawtooth', -6], ['sawtooth', 6]] : [['square', 0], ['triangle', 1200]]) { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = dt; vg.connect(o.detune); o.connect(lp); o.start(t); o.stop(t + d + 0.1); }
+    vib.start(t); vib.stop(t + d + 0.1);
+  },
+};
+// the stands' repertoire, chosen by what is happening
+const fans = {
+  busy: 0,
+  now() { return A.ctx ? A.ctx.currentTime : 0; },
+  idle() { // between shots
+    if (fans.now() < this.busy) return; const r = Math.random(); let d;
+    if (r < 0.42) d = CHANTS.team(HT, { pan: -0.15, level: 0.55 });
+    else if (r < 0.62) d = CHANTS.oe({ pan: -0.1, level: 0.5 });
+    else if (r < 0.82) d = CHANTS.team(AT, { pan: 0.65, level: 0.32, voices: 7 });
+    else d = CHANTS.palmas();
+    this.busy = fans.now() + (d || 0) + rand(2, 5);
+  },
+  saved() { this.busy = fans.now() + 6; CHANTS.ole({ level: 0.6, at: 0.6 }); setTimeout(() => { if (phase === 'result' || phase === 'replay' || phase === 'home') CHANTS.team(HT, { level: 0.6, bpm: 140 }); }, 2600); },
+  conceded() { this.busy = fans.now() + 6; CHANTS.team(AT, { pan: 0.65, level: 0.45, at: 0.8, bpm: 140 }); },
+  won(team) { this.busy = fans.now() + 9; const home = team === HT; CHANTS.campeones({ pan: home ? -0.1 : 0.6, level: home ? 0.65 : 0.45 }); },
 };
 
 // ---------------------------------------------------------------- game state
@@ -1279,14 +1432,14 @@ function finishShot(r) {
     const far = K.dived && K.d && !K.d.vertical && K.d.s > 0.8 && !K.d.block;
     show(r === 'catch' ? '¡ATRAPADA!' : (far ? '¡PARADÓN!' : '¡PARADA!'), 'save');
     CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.6, 2.6, 950); shake = Math.max(shake, 0.2);
-    K.cel = pickKCel(far); K.ct = 0;
+    K.cel = pickKCel(far); K.ct = 0; fans.saved();
     setTimeout(() => { if (phase === 'result' && K.cel) ticker(`${esc(CFG.name || 'Portero')}: <b style="color:#fff">${KCELS[K.cel]}</b>`, 2600); }, 1300);
     S.react = 'sad';
   } else if (goal) {
     const kd = K.dived ? K.d : null, tg = B.target, wrong = kd && Math.sign(Math.sin(kd.th)) !== Math.sign(tg.x) && Math.abs(Math.sin(kd.th)) > 0.4 && Math.abs(tg.x) > 0.8;
     const sub = tg.type === 'panenka' ? 'A lo Panenka' : wrong && K.preKickDive ? 'Te adelantaste y te la cambió' : wrong ? 'Te tiraste al otro lado' : !K.dived ? 'Ni te moviste' : (Math.abs(tg.x) > 3 && tg.y > 1.9 ? 'Imparable, a la escuadra' : (K.minHand < 0.45 ? 'Por muy poco' : 'Ajustado al palo'));
     show('GOL', 'goal', `${sub} · ${S.info.name}`); CU.uAway.value = 1; CU.uHome.value = 0; sfx.groan(); sfx.roar(0.18, 1.6, 1300);
-    S.react = 'run'; S.cel = pickCel(S.info.name);
+    S.react = 'run'; S.cel = pickCel(S.info.name); fans.conceded();
     setTimeout(() => { if (phase === 'result') ticker(`${esc(S.info.name)}: <b style="color:#fff">${CELS[S.cel]}</b>`, 2600); }, 1400);
   } else if (r === 'post') { show('¡AL PALO!', 'out'); CU.uHome.value = 0.9; sfx.roar(0.5, 2.2, 800); S.react = 'sad'; }
   else { show('¡FUERA!', 'out'); CU.uHome.value = 0.8; sfx.roar(0.45, 2, 760); S.react = 'sad'; }
@@ -1559,8 +1712,9 @@ function endMatch(w) {
   const key = 'parada-titles-' + diff, titles = (+store(key) || 0) + (w === 'home' ? 1 : 0); if (w === 'home') store(key, titles);
   const bestK = 'parada-best-' + diff; store(bestK, Math.max(+store(bestK) || 0, match.saves));
   match.titles = titles;
-  if (w === 'home') { CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 4, 950); setTimeout(() => sfx.chant(), 1500); }
+  if (w === 'home') { CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 4, 950); }
   else { CU.uAway.value = 1; sfx.groan(); }
+  setTimeout(() => fans.won(w === 'home' ? HT : AT), 1500);
   if (CFG.cine) setTimeout(() => { if (phase === 'end') startCine(w); }, 900);
   else { show(w === 'home' ? '¡CAMPEONES!' : 'SUBCAMPEONES', w === 'home' ? 'win' : 'goal', w === 'home' ? `${HT.name} gana ${la()} ${TOUR.name}` : `${AT.name} se lleva ${la()} ${TOUR.name}`, 3200); if (w === 'home') confetti.burst([HT.kit.p, HT.kit.s, '#ffffff']); setTimeout(() => { if (phase === 'end') { castActors(); showEnd(); } }, 3000); }
 }
@@ -1634,6 +1788,8 @@ $('panel').addEventListener('click', e => {
   else if (id === 'cereBtn') startCeremony();
   else if (id === 'toMenu') toMenu();
 });
+$('optMusic').addEventListener('change', e => { CFG.music = e.target.checked; store('parada-cfg', JSON.stringify(CFG)); });
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => audioInit(), { once: true, capture: true }));
 $('snd').addEventListener('click', e => { A.on = !A.on; store('parada-sound', A.on ? '1' : '0'); e.currentTarget.textContent = 'Sonido: ' + (A.on ? 'sí' : 'no'); e.currentTarget.setAttribute('aria-pressed', A.on); if (A.master) A.master.gain.value = A.on ? 0.8 : 0; audioInit(); });
 $('snd').textContent = 'Sonido: ' + (A.on ? 'sí' : 'no');
 $('fs').addEventListener('click', () => {
@@ -1703,14 +1859,14 @@ const menu = (() => {
     selMy.value = TEAM(CFG.my).id; selRival.value = CFG.rival; if (!selRival.value) selRival.value = 'rand';
     selTour.value = CFG.tour; if (!selTour.value) selTour.value = D.tournaments[0].id;
     selForm.value = CFG.formation; $('inName').value = CFG.name; $('inNum').value = CFG.num;
-    $('optRep').checked = !!CFG.replays; $('optCine').checked = !!CFG.cine;
+    $('optRep').checked = !!CFG.replays; $('optCine').checked = !!CFG.cine; $('optMusic').checked = CFG.music !== false;
     document.querySelectorAll('#menuCard .seg button').forEach(x => x.setAttribute('aria-checked', +x.dataset.d === diff));
     selTour.onchange(); takers = null; teamChanged();
   }
   function save() {
     const name = ($('inName').value || 'PORTERO').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'PORTERO';
     const num = clamp(Math.round(+$('inNum').value || 1), 1, 99);
-    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked });
+    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked, music: $('optMusic').checked });
     store('parada-cfg', JSON.stringify(CFG));
   }
   return { refresh, save };
@@ -1823,7 +1979,12 @@ function frame() {
   CU.uHome.value = Math.max(0, CU.uHome.value - dt * 0.28); CU.uAway.value = Math.max(0, CU.uAway.value - dt * 0.3); CU.uFlash.value = Math.max(0, CU.uFlash.value - dt * 0.35);
   if (['end', 'cine', 'cere', 'post'].includes(phase)) { if (match.winner === 'home') CU.uHome.value = Math.max(CU.uHome.value, 0.8); else CU.uAway.value = Math.max(CU.uAway.value, 0.8); }
   waveT += dt; if (waveT < 9) { CU.uWave.value = -30 + waveT * 24; } else CU.uWaveAmp.value = Math.max(0, CU.uWaveAmp.value - dt);
-  chantT -= dt; if (chantT <= 0 && phase !== 'flight' && phase !== 'run') { chantT = rand(8, 13); if (phase !== 'menu') sfx.chant(); }
+  if (A.ctx && AU.crowd) {
+    if (phase === 'pre' || phase === 'home' || phase === 'intro' || phase === 'end') fans.idle();
+    else if ((phase === 'cere' || phase === 'post') && fans.now() > fans.busy) fans.won(match.winner === 'home' ? HT : AT);
+    AU.crowd.gain.setTargetAtTime(phase === 'run' || phase === 'flight' ? 0.12 : phase === 'menu' ? 0 : 1, A.ctx.currentTime, phase === 'run' ? 0.5 : 0.25);
+    music.want(phase === 'menu' ? 'menu' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
+  }
   if (A.bed && A.ctx) A.bed.gain.setTargetAtTime(phase === 'run' ? 0.06 : 0.09 + CU.uHome.value * 0.05, A.ctx.currentTime, 0.3);
   // actors
   if (phase === 'replay') updateReplay(dt);
@@ -1862,5 +2023,6 @@ function boot() {
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (phase === 'menu') applyTeams(); drawBoard(false); renderScore(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
+window.__paradaAudio = { A, AU, music, fans, CHANTS };
 window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot };
 })();
