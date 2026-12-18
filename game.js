@@ -529,7 +529,7 @@ const PG = {
   ]),
   hair: [
     new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),                       // short
-    mergeGeo([[new T.SphereGeometry(0.121, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mtx(0, 0, 0)], [new T.CapsuleGeometry(0.085, 0.12, 4, 12), mtx(0, -0.1, -0.06, 1.2, 1, 0.7)]]), // long, to the neck
+    mergeGeo([[new T.SphereGeometry(0.121, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), mtx(0, 0, 0, 1, 1, 1, -0.3, 0, 0)], [new T.CapsuleGeometry(0.085, 0.12, 4, 12), mtx(0, -0.1, -0.075, 1.2, 1, 0.6)]]), // long, to the neck
     new T.IcosahedronGeometry(0.128, 2),                                                          // curly / afro
     new T.SphereGeometry(0.117, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),                        // buzz cut
     mergeGeo([[new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mtx(0, 0, 0)], [new T.SphereGeometry(0.045, 12, 10), mtx(0, 0.03, -0.12)]]), // bun
@@ -554,7 +554,7 @@ function makePlayer(k) {
   const neck = joint(chest, 0, 0.05, 0);
   const head = new T.Mesh(PG.head, M.skin); head.castShadow = sh; neck.add(head);
   head.add(new T.Mesh(PG.eyes, EYEW)); M.feat = std(0x241a14, { roughness: 0.6 }); head.add(new T.Mesh(PG.features, M.feat));
-  const hairs = PG.hair.map((g, i) => { const m = new T.Mesh(g, M.hair); m.position.y = i === 2 ? 0.15 : 0.145; m.rotation.x = i === 1 ? -0.15 : -0.35; if (i === 2) m.scale.set(0.93, 0.8, 0.96); m.visible = i === 0; m.castShadow = sh && i === 0; head.add(m); return m; });
+  const hairs = PG.hair.map((g, i) => { const m = new T.Mesh(g, M.hair); m.position.y = i === 2 ? 0.15 : 0.145; m.rotation.x = i === 1 ? 0 : -0.35; if (i === 2) m.scale.set(0.93, 0.8, 0.96); m.visible = i === 0; m.castShadow = sh && i === 0; head.add(m); return m; });
   M.hairs = hairs;
   M.num = printTex();
   const np = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), new T.MeshStandardMaterial({ map: M.num, transparent: true, roughness: 0.7, depthWrite: false }));
@@ -626,6 +626,41 @@ const K2 = pose({ y: 0.96, sp: [-0.28, 0, 0], ls: [-0.9, 0, 1.1], le: [-0.3, 0, 
 const SAD = pose({ y: 0.975, sp: [0.25, 0, 0], nk: [0.45, 0, 0], ls: [-2.7, 0, 0.35], le: [-2.1, 0, 0], rs: [-2.7, 0, -0.35], re: [-2.1, 0, 0] });
 const KNEE = pose({ y: 0.52, sp: [-0.45, 0, 0], nk: [-0.4, 0, 0], ls: [-0.4, 0, 2.3], rs: [-0.4, 0, -2.3], le: [-0.2, 0, 0], re: [-0.2, 0, 0], lh: [0.05, 0, 0.12], lk: [1.6, 0, 0], la: [0.6, 0, 0], rh: [0.05, 0, -0.12], rk: [1.6, 0, 0], ra: [0.6, 0, 0] });
 const CHEER = pose({ y: 0.975, sp: [-0.1, 0, 0], ls: [-0.2, 0, 2.6], le: [-0.5, 0, 0], rs: [-0.2, 0, -2.6], re: [-0.5, 0, 0] });
+// ---- iconic goal celebrations: pose + jump height + spin + flip for time t since the move starts
+const CELS = { siuu: '¡Siuuu! Salto con giro', cruzados: 'Brazos cruzados', abiertos: 'Brazos abiertos', corazon: 'Corazón con las manos', silencio: '¡Silencio a la grada!', cielo: 'Mirando al cielo', escudo: 'Besa el escudo', bebe: 'Mece al bebé', baile: '¡A bailar!', voltereta: '¡Voltereta!', telefono: 'La llamada', rodillas: 'De rodillas', avion: 'El avión' };
+const CEL_STAR = [['Mbappé', 'cruzados'], ['Vinícius', 'baile'], ['Bellingham', 'abiertos']];
+function pickCel(name) { for (const [k, c] of CEL_STAR) if (name && name.includes(k) && Math.random() < 0.75) return c; const ks = Object.keys(CELS); return ks[Math.floor(Math.random() * ks.length)]; }
+const CROUCH = pose({ y: 0.84, sp: [0.3, 0, 0], ls: [0.6, 0, 0.25], rs: [0.6, 0, -0.25], lh: [-0.55, 0, 0.05], lk: [0.95, 0, 0], la: [-0.35, 0, 0], rh: [-0.55, 0, -0.05], rk: [0.95, 0, 0], ra: [-0.35, 0, 0] });
+function celPose(c, t) {
+  let p = STAND, dy = 0, spin = 0, flip = 0;
+  const s1 = Math.sin(t * 7), bob = Math.abs(Math.sin(t * 3.5));
+  switch (c) {
+    case 'siuu': {
+      if (t < 0.4) { p = mix(STAND, CROUCH, smooth(t / 0.4)); spin = Math.PI; }
+      else if (t < 1.0) { const u = (t - 0.4) / 0.6; dy = Math.sin(u * Math.PI) * 0.75; spin = Math.PI * (1 - smooth(u)); p = pose({ y: 0.975, sp: [0.05, 0, 0], ls: [-0.4, 0, 0.5], rs: [-0.4, 0, -0.5], le: [-0.6, 0, 0], re: [-0.6, 0, 0], lh: [-0.4, 0, 0.1], lk: [0.7, 0, 0], rh: [-0.4, 0, -0.1], rk: [0.7, 0, 0] }); }
+      else { const LAND = pose({ y: 0.86, sp: [-0.25, 0, 0], nk: [-0.35, 0, 0], ls: [0.3, 0, 0.8], rs: [0.3, 0, -0.8], lh: [-0.15, 0, 0.42], lk: [0.4, 0, 0], la: [-0.1, 0, -0.3], rh: [-0.15, 0, -0.42], rk: [0.4, 0, 0], ra: [-0.1, 0, 0.3] }); p = mix(CROUCH, LAND, smooth(Math.min(1, (t - 1.0) / 0.15))); }
+      break;
+    }
+    case 'voltereta': {
+      if (t < 0.35) p = mix(STAND, CROUCH, smooth(t / 0.35));
+      else if (t < 1.15) { const u = (t - 0.35) / 0.8; dy = Math.sin(u * Math.PI) * 1.0; flip = -Math.PI * 2 * smooth(u); p = pose({ y: 0.9, sp: [0.4, 0, 0], ls: [-1.6, 0, 0.3], rs: [-1.6, 0, -0.3], le: [-1.2, 0, 0], re: [-1.2, 0, 0], lh: [-1.7, 0, 0.1], lk: [2.0, 0, 0], rh: [-1.7, 0, -0.1], rk: [2.0, 0, 0] }); }
+      else { const u = smooth(Math.min(1, (t - 1.15) / 0.3)); p = mix(CROUCH, pose({ sp: [-0.2, 0, 0], nk: [-0.3, 0, 0], ls: [-0.2, 0, 2.5], rs: [-0.2, 0, -2.5] }), u); }
+      break;
+    }
+    case 'cruzados': p = pose({ sp: [-0.06, 0, 0], nk: [-0.18, 0, 0], ls: [-0.5, -1.25, 0.05], le: [-1.8, 0, 0], rs: [-0.42, 1.25, -0.05], re: [-1.8, 0, 0], lh: [0, 0, 0.12], rh: [0, 0, -0.12] }); break;
+    case 'abiertos': p = pose({ sp: [-0.22, 0, 0], nk: [-0.3, 0, 0], ls: [0.05, 0, 1.3], rs: [0.05, 0, -1.3], le: [-0.1, 0, 0], re: [-0.1, 0, 0], lh: [0, 0, 0.12], rh: [0, 0, -0.12] }); break;
+    case 'corazon': p = pose({ nk: [0.1, 0, 0], ls: [-0.75, -0.85, 0], le: [-1.55, 0, 0], rs: [-0.75, 0.85, 0], re: [-1.55, 0, 0] }); break;
+    case 'silencio': p = pose({ sp: [0.05, 0, 0], ls: [0.1, 0, 0.55], le: [-0.2, 0, 0], rs: [-1.0, 0.95, 0], re: [-2.15, 0, 0], nk: [0.18, 0, 0] }); break;
+    case 'cielo': p = pose({ sp: [-0.18, 0, 0], nk: [-0.75, 0, 0], ls: [-2.85, 0, 0.3], rs: [-2.85, 0, -0.3] }); break;
+    case 'escudo': { const u = smooth(Math.min(1, t / 0.4)); p = mix(STAND, pose({ sp: [0.12, 0, 0], nk: [0.6, 0, 0], ls: [0.1, 0, 0.3], rs: [-0.75, 1.05, 0], re: [-1.75, 0, 0] }), u); if (t > 1.6) p = mix(p, pose({ nk: [-0.2, 0, 0], sp: [-0.1, 0, 0], ls: [0, 0, 0.4], rs: [-1.2, 0.6, 0], re: [-1.9, 0, 0] }), smooth(Math.min(1, (t - 1.6) / 0.3))); break; }
+    case 'bebe': { const w = Math.sin(t * 5) * 0.32; p = pose({ sp: [0.1, 0, w * 0.3], nk: [0.35, 0, 0], ls: [-0.95, -0.95, w], le: [-1.3, 0, 0], rs: [-0.95, 0.95, w], re: [-1.3, 0, 0] }); break; }
+    case 'baile': { const a = Math.sin(t * 6.5), b = Math.sin(t * 13); p = pose({ y: 0.95 + Math.abs(b) * 0.04, sp: [0.08, 0, a * 0.22], nk: [0, 0, -a * 0.15], ls: [-0.7 - a * 0.5, 0, 0.6], le: [-1.4, 0, 0], rs: [-0.7 + a * 0.5, 0, -0.6], re: [-1.4, 0, 0], lh: [Math.min(0, -a) * 0.8, 0, 0.12], lk: [Math.max(0, -a) * 1.1, 0, 0], rh: [Math.min(0, a) * 0.8, 0, -0.12], rk: [Math.max(0, a) * 1.1, 0, 0] }); break; }
+    case 'telefono': p = pose({ nk: [0, 0, -0.22], ls: [0.15, 0, 0.4], le: [-1.3, 0, 0], rs: [-1.0, 0.2, -0.25], re: [-2.25, 0, 0] }); break;
+    case 'rodillas': { const u = smooth(Math.min(1, t / 0.35)); p = mix(STAND, KNEE, u); break; }
+    default: { const j = bob; p = pose({ y: 0.975 + j * 0.22, ls: [-0.2, 0, 2.4], rs: [-0.2, 0, -2.4], lk: [j * 0.5, 0, 0], rk: [j * 0.5, 0, 0] }); }
+  }
+  return { p, dy, spin, flip };
+}
 function gait(ph, k, back) {
   const s = Math.sin(ph), c = Math.cos(ph), b = back ? -1 : 1;
   return pose({
@@ -1027,7 +1062,7 @@ function setupShooter() {
   S.foot = Math.random() < 0.25 ? -1 : 1;
   S.C = { x: SPOT.x + 0.1 * S.foot, z: SPOT.z - 0.55 };
   S.S0 = { x: S.C.x + S.foot * rand(1.2, 2.3), z: S.C.z - rand(3.6, 5.2) };
-  S.x = S.C.x; S.z = S.C.z - 0.6; S.head = 0; S.st = 'back'; S.t = 0; S.ph = 0; S.spd = 0;
+  S.cel = null; S.R.tilt.rotation.x = 0; S.x = S.C.x; S.z = S.C.z - 0.6; S.head = 0; S.st = 'back'; S.t = 0; S.ph = 0; S.spd = 0;
   S.vmax = rand(4, 5.4); S.stutter = Math.random() < 0.22; S.stutDone = false; S.plan = null; S.react = null; S.wait = rand(0.5, 1.3);
 }
 function kickPose(kt) {
@@ -1076,6 +1111,19 @@ function updateShooter(dt) {
   } else if (S.st === 'watch') { p = STAND; }
   else if (S.st === 'celebrate') {
     const dir = S.cdir;
+    if (S.cel) {
+      const RUN = 1.25;
+      if (S.t < RUN + 0.35) {
+        const v = S.t < RUN ? 5.2 : Math.max(0, 5.2 * (1 - (S.t - RUN) / 0.35)); S.x += dir.x * v * dt; S.z += dir.z * v * dt; S.ph += dt * Math.max(v, 1.5) * 3.6;
+        p = gait(S.ph, clamp(v / 5, 0.3, 1)); p.ls = [-0.1, 0, 1.45]; p.rs = [-0.1, 0, -1.45]; p.le = [-0.1, 0, 0]; p.re = [-0.1, 0, 0];
+        S.head = lerpAng(S.head, S.t < RUN ? Math.atan2(dir.x, dir.z) : (S.cel === 'siuu' ? Math.PI : 0), S.t < RUN ? 0.1 : 0.2);
+        S.R.tilt.rotation.x = 0;
+      } else {
+        const c = celPose(S.cel, S.t - RUN - 0.35); p = c.p; S.head = c.spin; S.dy = c.dy; S.R.tilt.rotation.x = c.flip;
+      }
+      apply(S.R, p); S.R.root.position.set(S.x, p.y + (S.dy || 0), S.z); S.R.face.rotation.y = S.head; S.dy = 0;
+      return;
+    }
     if (S.react === 'knee') {
       if (S.t < 0.9) { const v = 5.5; S.x += dir.x * v * dt; S.z += dir.z * v * dt; S.ph += dt * 20; p = mix(gait(S.ph, 1), pose({ ls: [0, 0, 1.4], rs: [0, 0, -1.4] }), 0.4); }
       else { const u = Math.min(1, (S.t - 0.9) / 0.3), v = Math.max(0, 5 - (S.t - 0.9) * 4.5); S.x += dir.x * v * dt; S.z += dir.z * v * dt; p = mix(gait(S.ph, 1), KNEE, smooth(u)); }
@@ -1218,7 +1266,8 @@ function finishShot(r) {
     const kd = K.dived ? K.d : null, tg = B.target, wrong = kd && Math.sign(Math.sin(kd.th)) !== Math.sign(tg.x) && Math.abs(Math.sin(kd.th)) > 0.4 && Math.abs(tg.x) > 0.8;
     const sub = tg.type === 'panenka' ? 'A lo Panenka' : wrong && K.preKickDive ? 'Te adelantaste y te la cambió' : wrong ? 'Te tiraste al otro lado' : !K.dived ? 'Ni te moviste' : (Math.abs(tg.x) > 3 && tg.y > 1.9 ? 'Imparable, a la escuadra' : (K.minHand < 0.45 ? 'Por muy poco' : 'Ajustado al palo'));
     show('GOL', 'goal', `${sub} · ${S.info.name}`); CU.uAway.value = 1; CU.uHome.value = 0; sfx.groan(); sfx.roar(0.18, 1.6, 1300);
-    S.react = Math.random() < 0.5 ? 'knee' : 'run';
+    S.react = 'run'; S.cel = pickCel(S.info.name);
+    setTimeout(() => { if (phase === 'result') ticker(`${esc(S.info.name)}: <b style="color:#fff">${CELS[S.cel]}</b>`, 2600); }, 1400);
   } else if (r === 'post') { show('¡AL PALO!', 'out'); CU.uHome.value = 0.9; sfx.roar(0.5, 2.2, 800); S.react = 'sad'; }
   else { show('¡FUERA!', 'out'); CU.uHome.value = 0.8; sfx.roar(0.45, 2, 760); S.react = 'sad'; }
   if (S.react === 'sad') { S.st = 'sad'; S.t = 0; }
@@ -1326,7 +1375,8 @@ function updateActor(a, dt) {
   }
   if (a.mode !== 'move' || a.delay > 0) {
     const m = a.mode === 'move' ? 'idle' : a.mode;
-    if (m === 'cheer') { p = mix(CHEER, STAND, 0); p = pose(Object.assign({}, CHEER)); const j = Math.abs(Math.sin(a.t * 7 + a.ph)); p.y = 0.975 + j * 0.28; p.lk = [j * 0.6, 0, 0]; p.rk = [j * 0.6, 0, 0]; p.ls = [-0.2, 0, 2.3 + Math.sin(a.t * 9 + a.ph) * 0.4]; p.rs = [-0.2, 0, -2.3 - Math.sin(a.t * 9 + a.ph + 1) * 0.4]; }
+    if (m === 'cheer' && a.cel) { const c = celPose(a.cel, (a.t + a.ph) % 3.4); p = c.p; a.yo = c.dy; a.P.face.rotation.y = a.head; a.spin = c.spin; a.flip = c.flip; }
+    else if (m === 'cheer') { p = mix(CHEER, STAND, 0); p = pose(Object.assign({}, CHEER)); const j = Math.abs(Math.sin(a.t * 7 + a.ph)); p.y = 0.975 + j * 0.28; p.lk = [j * 0.6, 0, 0]; p.rk = [j * 0.6, 0, 0]; p.ls = [-0.2, 0, 2.3 + Math.sin(a.t * 9 + a.ph) * 0.4]; p.rs = [-0.2, 0, -2.3 - Math.sin(a.t * 9 + a.ph + 1) * 0.4]; }
     else if (m === 'kneel') p = KNEE;
     else if (m === 'sad') p = SAD;
     else if (m === 'sit') p = SIT;
@@ -1339,7 +1389,8 @@ function updateActor(a, dt) {
   }
   apply(a.P, p);
   a.P.root.position.set(a.x, p.y + a.yo, a.z); a.P.face.rotation.y = a.head;
-  a.P.tilt.rotation.set(a.mode === 'lie' ? -Math.PI / 2 : 0, 0, 0);
+  a.P.tilt.rotation.set(a.mode === 'lie' ? -Math.PI / 2 : (a.mode === 'cheer' && a.cel ? a.flip || 0 : 0), 0, 0);
+  if (a.mode === 'cheer' && a.cel) { a.P.face.rotation.y = a.head + (a.spin || 0); a.yo = 0; }
 }
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * t; }
 function castActors() {
@@ -1375,7 +1426,7 @@ function startCine(w) {
   }
   ls.forEach((a, i) => {
     const mine = (a.team === 'home') === win;
-    if (mine) { const ang = (i % 8) / 8 * Math.PI * 2, r = 1.2 + (i % 3) * 0.45; goTo(a, CINE.cp.x + Math.cos(ang) * r, CINE.cp.z + Math.sin(ang) * r, rand(6, 7.5), 'cheer', rand(0, 0.5)); a.look = CINE.cp; }
+    if (mine) { const ang = (i % 8) / 8 * Math.PI * 2, r = 1.2 + (i % 3) * 0.45; goTo(a, CINE.cp.x + Math.cos(ang) * r, CINE.cp.z + Math.sin(ang) * r, rand(6, 7.5), 'cheer', rand(0, 0.5)); a.look = CINE.cp; a.cel = i % 2 ? pickCel() : null; }
     else { a.mode = i % 3 === 0 ? 'sit' : 'sad'; a.t = rand(0, 3); a.head = rand(-0.6, 0.6); if (i % 3 === 1) goTo(a, a.x + rand(-1.5, 1.5), a.z + rand(0.5, 2.5), 1.0, 'sad'); }
   });
   const H = win ? HT : AT;
@@ -1684,6 +1735,7 @@ function drawBoard(sd) {
 const introFrom = new T.Vector3(), camLook = new T.Vector3(0, 1.25, -8);
 let camX = 0;
 function setFov(f) { const v = f || baseFov; if (Math.abs(camera.fov - v) > 0.01) { camera.fov = v; camera.updateProjectionMatrix(); } }
+const celCam = { on: false, p: new T.Vector3() };
 function updateCamera(dt) {
   const t = performance.now() / 1000;
   if (phase === 'cine' || phase === 'cere') { setFov(0); return; }
@@ -1701,6 +1753,13 @@ function updateCamera(dt) {
     else { setFov(52); camera.position.set(RP.side * -0.6, 1.25, ND + 1.4); lookTmp.set(bp.x * 0.3, 0.9, -9); camera.lookAt(lookTmp); }
     return;
   }
+  if (phase === 'result' && S.cel && B.result === 'goal' && pt > 1.5) { // TV close-up of the scorer
+    setFov(34); const fx = S.x + 0.9, fz = S.z + 5.2;
+    if (!celCam.on) { celCam.on = true; celCam.p.set(fx, 1.55, fz); }
+    celCam.p.lerp(lookTmp.set(fx, 1.55, fz), 1 - Math.exp(-dt * 4)); camera.position.copy(celCam.p);
+    camera.lookAt(S.x, 1.15 + (S.cel === 'siuu' || S.cel === 'voltereta' ? 0.2 : 0), S.z); return;
+  }
+  celCam.on = false;
   setFov(0);
   camX = lerp(camX, K.x * 0.16, 1 - Math.exp(-dt * 3));
   const target = new T.Vector3(camX, camBase.y, camBase.z);
@@ -1733,7 +1792,7 @@ function frame() {
   }
   if (phase === 'run' && S.st === 'kick' && B.live) phase = 'flight';
   if (phase === 'result' && pt > 1.4) REC.on = false;
-  if (phase === 'result' && pt > 2.4) { if (!(CFG.replays && startReplay())) afterResult(); }
+  if (phase === 'result' && pt > (S.cel && B.result === 'goal' && !window.__paradaCam ? 5.2 : 2.4)) { if (!(CFG.replays && startReplay())) afterResult(); }
   if (phase === 'home' && pt > 3.3) { const w = decided(); if (w) endMatch(w); else prekick(); }
   // fans
   CU.uHome.value = Math.max(0, CU.uHome.value - dt * 0.28); CU.uAway.value = Math.max(0, CU.uAway.value - dt * 0.3); CU.uFlash.value = Math.max(0, CU.uFlash.value - dt * 0.35);
