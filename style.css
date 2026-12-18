@@ -15,9 +15,7 @@ header>*{pointer-events:auto}
 .team.away .dots{justify-content:flex-end}
 .nm,.sn{font-weight:800;font-size:15px;white-space:nowrap}
 .sn{display:none;font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.5px}
-.crest{width:26px;height:30px;border-radius:5px 5px 13px 13px;display:block;flex:none}
-.crest.home{background:linear-gradient(90deg,#f4f4f0 50%,var(--home) 50%)}
-.crest.away{background:linear-gradient(#18a058 55%,#f5d33a 55%)}
+.crest{width:34px;height:34px;display:block;flex:none;background:center/contain no-repeat}
 .dots{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap;max-width:150px}
 .dots i{width:12px;height:12px;border-radius:50%;border:2px solid #ffffff44;display:block}
 .dots i.g{background:var(--lime);border-color:var(--lime)}
@@ -26,6 +24,7 @@ header>*{pointer-events:auto}
 .sc{display:grid;grid-template-columns:auto auto auto;align-items:center;column-gap:8px;text-align:center}
 .sc b{font:400 36px/1 Anton,Impact,sans-serif;min-width:24px}
 .sc span{font:400 26px/1 Anton,Impact,sans-serif;color:#ffffff88}
+.sc em{grid-column:1/-1;font:800 11px/1.2 Barlow,sans-serif;font-style:normal;color:var(--lime);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;justify-self:center}
 .sc small{grid-column:1/-1;font-size:12px;font-weight:700;color:#a9b6c6;white-space:nowrap}
 .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 button{font:700 15px Barlow,system-ui,sans-serif;min-height:44px;border-radius:10px;border:2px solid #ffffff2a;background:#0d1622d9;color:var(--ink);padding:0 14px;cursor:pointer}
@@ -71,14 +70,65 @@ button.go:hover{filter:brightness(1.08)}
 .stats b{display:block;font:400 34px/1 Anton,Impact,sans-serif}
 .stats span{font-size:13px;color:#a9b6c6}
 
+/* menu */
+.card.menu{max-width:980px}
+#panel{place-items:start center}
+.card{margin:auto 0}
+.mhead{display:flex;gap:16px;align-items:center;margin-bottom:6px}
+.mhead img{flex:none;width:64px;height:64px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.box{background:#ffffff08;border:1px solid #ffffff17;border-radius:14px;padding:12px 14px}
+.box.wide{grid-column:1/-1}
+.box h3,.card details h3{margin:10px 0 6px;font-size:13px;letter-spacing:.7px;text-transform:uppercase;color:var(--lime)}
+.box h3:first-child{margin-top:0}
+.pick{display:flex;gap:12px;align-items:center}
+.pick canvas{flex:none;width:72px;height:84px}
+select,input{font:700 16px Barlow,system-ui,sans-serif;color:var(--ink);background:#0a1018;border:2px solid #ffffff2a;border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+select:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+input{-webkit-user-select:text;user-select:text}
+optgroup{color:var(--lime);background:#0a1018}option{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+.two label,.inline{display:grid;gap:4px;font-size:13px;font-weight:700;color:#a9b6c6}
+.inline{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px}
+.lu{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+#formCv{width:100%;height:auto;border-radius:10px;display:block}
+#takers{margin:0;padding-left:26px;display:grid;gap:6px}
+#takers li::marker{font:400 18px Anton,Impact,sans-serif;color:var(--lime)}
+.hint{font-size:13px;color:#a9b6c6;margin:4px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:4px 0 8px}
+.opts label{display:flex;gap:8px;align-items:center;font-weight:700;min-height:36px;cursor:pointer}
+.opts input{width:22px;height:22px;min-height:0;accent-color:var(--lime)}
+.opts .hint{margin:0}
+details{margin:4px 0;border:1px solid #ffffff17;border-radius:12px;padding:6px 12px}
+summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
+.legal{font-size:12.5px;color:#8b98a8;margin:0;max-width:52ch}
+.row.end{justify-content:flex-end}
+.row.end button:not(.go){background:#ffffff10}
+/* replay and drone overlay */
+#cineui{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;display:flex;gap:10px;align-items:center;background:#000a;border:1px solid #ffffff33;border-radius:12px;padding:6px 6px 6px 14px;font:400 18px Anton,Impact,sans-serif;letter-spacing:1px}
+#cineui[hidden]{display:none}
+#cineui .rec{width:12px;height:12px;border-radius:50%;background:#ff3b3b;animation:rec 1s steps(2) infinite}
+#skip{min-height:44px;background:#fff;color:#0b1018;border-color:#fff;font:800 16px Barlow,sans-serif}
+@keyframes rec{50%{opacity:.2}}
+body.cine::before,body.cine::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:1;pointer-events:none}
+body.cine::before{top:0}body.cine::after{bottom:0}
+body.cine header,body.replay header{opacity:0;pointer-events:none}
+body.cine #joy,body.cine #diveBtn,body.replay #joy,body.replay #diveBtn{display:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:3}
+#fade.on{opacity:1;transition:none}
+
 @media(max-width:760px){
+  .mgrid{grid-template-columns:minmax(0,1fr)}
+  .lu{grid-template-columns:minmax(0,1fr)}
+  .mhead img{width:48px;height:48px}
+  .sc em{max-width:150px}
   .ctl{grid-template-columns:minmax(0,1fr)}
   header{flex-direction:column;align-items:center;padding-bottom:14px}
   #sb{gap:8px;padding:6px 10px}
   .nm{display:none}.sn{display:block}
   .card{padding:18px}
   .card .row{position:sticky;bottom:-18px;background:var(--card);padding:12px 0 16px;margin-bottom:-18px}
-  .crest{width:20px;height:24px}
+  .crest{width:26px;height:26px}
   .sc b{font-size:28px}
   .dots{max-width:92px}
   .dots i{width:10px;height:10px}
@@ -91,4 +141,4 @@ button.go:hover{filter:brightness(1.08)}
   #joy{width:124px;height:124px}
   #diveBtn{width:104px;height:104px;font-size:19px}
 }
-@media(prefers-reduced-motion:reduce){#msg,#ticker{transition:none}}
+@media(prefers-reduced-motion:reduce){#msg,#ticker,#fade{transition:none}#cineui .rec{animation:none}}

@@ -1,8 +1,19 @@
-# Parada: penaltis de portero
+# Parada: final de penaltis
 
-Juego de penaltis en 3D en el que tú eres el portero. Es la tanda de penaltis de una final de copa entre el Unión Atlántica (tu equipo) y el Deportivo Sierra.
+Juego de penaltis en 3D en el que tú eres el portero en la tanda de penaltis de una final.
 
 **Jugar:** https://parada-penaltis-portero.netlify.app
+
+## Antes de empezar
+
+En el menú de inicio eliges:
+
+- **Tu equipo y el rival**, entre clubes de Primera División, Segunda División y Primera Federación (temporada 2025-26). Cada uno lleva una equipación parecida a la real y su afición viste sus colores. El rival puede ser aleatorio.
+- **El torneo de la final**: Copa del Rey, Supercopa de España, los playoffs de ascenso, Copa Federación y trofeos de verano como el Carranza, el Teresa Herrera, el Joan Gamper, el Santiago Bernabéu, el Colombino y otros. Cada uno tiene su propio trofeo.
+- **La dificultad**: Fácil, Normal o Leyenda.
+- **Tu camiseta**: el nombre que sale en la espalda y el dorsal.
+- **La alineación**: el sistema de juego y el orden de los cinco lanzadores de penalti de tu equipo.
+- **Repeticiones y celebraciones**: se pueden quitar, y todas se pueden saltar con el botón *Saltar*, `Esc` o `Enter`.
 
 ## Cómo se juega
 
@@ -10,12 +21,20 @@ Juego de penaltis en 3D en el que tú eres el portero. Es la tanda de penaltis d
 - **Mando:** el stick izquierdo sirve para moverte y apuntar, y **A** (o cualquier botón) para estirarte. Con el stick derecho te lanzas al instante en esa dirección.
 - **Teclado y ratón:** con `A`/`D` o `←`/`→` te deslizas, con `W`/`S` o `↑`/`↓` apuntas arriba o abajo y con `Espacio` te estiras. Si haces clic en la portería, te lanzas a ese punto.
 
-Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado. Hay tres niveles de dificultad (Fácil, Normal y Leyenda) y muerte súbita si la tanda acaba en empate.
+Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado. Si la tanda acaba en empate, hay muerte súbita.
+
+Después de cada penalti hay una repetición a cámara lenta desde otra cámara. Cuando un equipo gana, la celebración se ve desde varias cámaras de dron. Al final puedes ver el pasillo que hace el equipo perdedor y la entrega de la copa.
 
 ## Archivos
 
-- `index.html`: la página y la interfaz (marcador, menús y controles táctiles).
+- `index.html`: la página y la interfaz (menú, marcador y controles táctiles).
 - `style.css`: los estilos.
-- `game.js`: el juego (estadio, afición, jugadores, física del balón, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
+- `data.js`: equipos, equipaciones, torneos y plantillas.
+- `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
+- `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 
 No necesita instalación ni compilación: basta con servir la carpeta como web estática.
+
+## Aviso
+
+Es un juego no oficial, sin relación con los clubes ni con las competiciones. Los nombres de equipos y torneos solo sirven para identificarlos. Los escudos, el balón y los trofeos son diseños propios, no copias de los oficiales. Los jugadores de las plantillas son inventados.

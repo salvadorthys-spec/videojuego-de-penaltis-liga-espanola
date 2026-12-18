@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Parada: penaltis de portero</title>
-<meta name="claude:search" content="Juego de penaltis en 3D en el que tú eres el portero en una tanda de penaltis de una final. Te deslizas por la línea con joystick, mando o teclado y te estiras en cualquier dirección, tantas veces como quieras, para parar los disparos del delantero. Estadio nocturno con focos, afición que salta, ondea banderas y hace la ola, y videomarcador con el resultado de la tanda. Tres niveles de dificultad y muerte súbita.">
+<title>Parada: final de penaltis</title>
+<meta name="claude:search" content="Juego de penaltis en 3D en el que tú eres el portero en una tanda de penaltis de una final. Te deslizas por la línea con joystick, mando o teclado y te estiras en cualquier dirección, tantas veces como quieras, para parar los disparos del delantero. Eliges tu club entre equipos de Primera, Segunda y Primera Federación, el rival, el torneo español de la final, la dificultad, la alineación con el orden de lanzadores y tu nombre y dorsal. Aficiones con los colores de cada club, red que se hunde y rebota, repeticiones a cámara lenta, celebración con cámaras de dron, pasillo y entrega de la copa. Juego no oficial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el delantero y la afición al fondo"></div>
+<div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
 <div id="loading">Cargando el estadio…</div>
 
 <header>
   <div id="sb" aria-live="polite">
     <div class="team">
       <i class="crest home"></i>
-      <div><span class="nm">Unión Atlántica</span><span class="sn">UNI</span><div class="dots" id="dh"></div></div>
+      <div><span class="nm">Local</span><span class="sn">LOC</span><div class="dots" id="dh"></div></div>
     </div>
-    <div class="sc"><b id="sh">0</b><span>–</span><b id="sa">0</b><small id="rnd">Tanda de penaltis</small></div>
+    <div class="sc"><em id="tour">Final</em><b id="sh">0</b><span>–</span><b id="sa">0</b><small id="rnd">Tanda de penaltis</small></div>
     <div class="team away">
-      <div><span class="nm">Deportivo Sierra</span><span class="sn">SIE</span><div class="dots" id="da"></div></div>
+      <div><span class="nm">Rival</span><span class="sn">RIV</span><div class="dots" id="da"></div></div>
       <i class="crest away"></i>
     </div>
   </div>
@@ -40,27 +40,79 @@
 <button id="diveBtn">Estirarse</button>
 
 <div id="panel">
-  <div class="card" id="card">
-    <h2>Final de copa. <b>Tú eres el portero.</b></h2>
-    <p>1–1 tras la prórroga. Defiendes la portería del Unión Atlántica en la tanda de penaltis contra el Deportivo Sierra. Deslízate por la línea y estírate para sacar los disparos.</p>
-    <div class="ctl">
-      <div><h3>Móvil</h3><p>Joystick a la izquierda para deslizarte. Botón <b>Estirarse</b> para lanzarte hacia donde apunta el joystick. También puedes deslizar el dedo en cualquier dirección o tocar la portería.</p></div>
-      <div><h3>Mando</h3><p>Stick izquierdo para moverte y apuntar. <b>A</b> (o cualquier botón) para estirarte. Con el stick derecho te lanzas al instante hacia ese lado.</p></div>
-      <div><h3>Teclado y ratón</h3><p><kbd>A</kbd> <kbd>D</kbd> o <kbd>←</kbd> <kbd>→</kbd> para deslizarte, <kbd>W</kbd> <kbd>S</kbd> o <kbd>↑</kbd> <kbd>↓</kbd> para apuntar arriba o abajo y <kbd>Espacio</kbd> para estirarte. Haz clic en la portería para lanzarte a ese punto.</p></div>
+  <div class="card menu" id="menuCard">
+    <div class="mhead">
+      <img id="myCrest" alt="" width="64" height="64">
+      <div><h2>Final · <b id="mTour">Copa del Rey</b></h2>
+      <p>Tanda de penaltis. Tú eres el portero: elige tu club, el rival, el torneo y quién tira los penaltis.</p></div>
     </div>
-    <p class="note">Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado.</p>
-    <div class="row">
-      <div class="seg" role="radiogroup" aria-label="Dificultad">
-        <button data-d="0" role="radio">Fácil</button>
-        <button data-d="1" role="radio">Normal</button>
-        <button data-d="2" role="radio">Leyenda</button>
+    <div class="mgrid">
+      <section class="box">
+        <h3>Tu equipo</h3>
+        <div class="pick"><canvas id="kitMine" width="84" height="98" aria-hidden="true"></canvas><select id="selMy" aria-label="Tu equipo"></select></div>
+        <h3>Rival</h3>
+        <div class="pick"><canvas id="kitRival" width="84" height="98" aria-hidden="true"></canvas><select id="selRival" aria-label="Equipo rival"></select></div>
+      </section>
+      <section class="box">
+        <h3>Torneo</h3>
+        <select id="selTour" aria-label="Torneo"></select>
+        <p class="hint" id="tourMetal"></p>
+        <h3>Dificultad</h3>
+        <div class="seg" role="radiogroup" aria-label="Dificultad">
+          <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
+        </div>
+        <h3>Tu camiseta</h3>
+        <div class="two">
+          <label>Nombre a la espalda<input id="inName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+          <label>Dorsal<input id="inNum" type="number" min="1" max="99" inputmode="numeric"></label>
+        </div>
+      </section>
+      <section class="box wide">
+        <h3>Alineación</h3>
+        <div class="lu">
+          <div><label class="inline">Sistema <select id="selForm" aria-label="Sistema de juego"></select></label>
+            <canvas id="formCv" width="300" height="230" aria-label="Alineación del equipo en el campo"></canvas></div>
+          <div><p class="hint">Orden de lanzadores de penalti</p><ol id="takers"></ol></div>
+        </div>
+      </section>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optRep"> Repeticiones a cámara lenta</label>
+      <label><input type="checkbox" id="optCine"> Celebración con cámaras de dron</label>
+      <span class="hint">Todo se puede saltar con el botón Saltar, Esc o Enter.</span>
+    </div>
+    <details>
+      <summary>Controles</summary>
+      <div class="ctl">
+        <div><h3>Móvil</h3><p>Joystick a la izquierda para deslizarte. Botón <b>Estirarse</b> para lanzarte hacia donde apunta el joystick. También puedes deslizar el dedo en cualquier dirección o tocar la portería.</p></div>
+        <div><h3>Mando</h3><p>Stick izquierdo para moverte y apuntar. <b>A</b> (o cualquier botón) para estirarte. Con el stick derecho te lanzas al instante hacia ese lado.</p></div>
+        <div><h3>Teclado y ratón</h3><p><kbd>A</kbd> <kbd>D</kbd> o <kbd>←</kbd> <kbd>→</kbd> para deslizarte, <kbd>W</kbd> <kbd>S</kbd> o <kbd>↑</kbd> <kbd>↓</kbd> para apuntar arriba o abajo y <kbd>Espacio</kbd> para estirarte. Haz clic en la portería para lanzarte a ese punto.</p></div>
       </div>
-      <button class="go" id="start">Empezar la tanda</button>
+      <p class="note">Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado.</p>
+    </details>
+    <div class="row">
+      <p class="legal">Juego no oficial, sin relación con los clubes ni las competiciones. Escudos, balón y trofeos son diseños propios.</p>
+      <button class="go" id="start">Jugar la final</button>
+    </div>
+  </div>
+  <div class="card" id="endCard" hidden>
+    <div class="mhead"><img id="endCrest" alt="" width="72" height="72"><h2 id="endTitle"></h2></div>
+    <p id="endText"></p>
+    <div class="stats" id="endStats"></div>
+    <div class="row end">
+      <button id="cereBtn">Ver el pasillo y la entrega de la copa</button>
+      <button id="toMenu">Cambiar equipo o torneo</button>
+      <button class="go" id="again">Jugar otra final</button>
     </div>
   </div>
 </div>
 
+<div id="cineui" hidden><span class="rec"></span><span id="cinelbl">REPETICIÓN</span><button id="skip">Saltar ⏭</button></div>
+<div id="fade"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="data.js"></script>
+<script src="art.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
