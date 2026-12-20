@@ -1054,7 +1054,7 @@ function finish() {
   st = 'end'; C.sfx.whistle(); setTimeout(() => C.sfx.whistle(), 350); setTimeout(() => C.sfx.whistle(), 700);
   C.show('FINAL DEL PARTIDO', score[0] > score[1] ? 'win' : 'out', `${M.HT.name} ${score[0]}–${score[1]} ${M.AT.name}`, 2600);
   const tot = posT[0] + posT[1] || 1, res = { reds: M.reds.slice(), ga: score[0], gb: score[1], scorers: scorers.slice(), shots: shots.slice(), pos: Math.round(posT[0] / tot * 100) };
-  if (NET.role) { if (NET.role === 'host') NET.send({ t: 'end', sc: score }); setTimeout(() => { stop(); NET.close(); C.toMenu(); }, 3200); return; }
+  if (NET.role) { if (window.CUENTA) { const me = NET.role === 'host' ? 0 : 1; CUENTA.record({ mode: 'online', gf: score[me], ga: score[1 - me], vs: NET.opp }); } if (NET.role === 'host') NET.send({ t: 'end', sc: score }); setTimeout(() => { stop(); NET.close(); C.toMenu(); }, 3200); return; }
   setTimeout(() => { stop(); C.onEnd(res); }, 2900);
 }
 function stop() { M.active = false; H2 = null; $('cineui').hidden = true; $('pvar').hidden = true; $('pcard').hidden = true; V = null; pend = null; if (REF.card) REF.card.visible = false; OFFL.forEach(l => { l.visible = false; }); RP = null; document.body.classList.remove('partido'); $('psb').hidden = true; $('pbtns').hidden = true; $('pPause').hidden = true; $('ppause').hidden = true; paused = false; $('pow').classList.remove('on'); charging = false; btn.sprint = false; }
@@ -1153,6 +1153,7 @@ function hostTick(dt) {
 }
 function onNet(d) {
   if (!d || !d.t) return;
+  if (d.t === 'hello') { NET.opp = d.p && d.p.id || null; if (window.CUENTA) CUENTA.met(d.p); return; }
   if (NET.role === 'host') {
     if (!H2) return;
     if (d.t === 'in') useHuman(H2, () => press(d.k, d.d));
@@ -1252,17 +1253,18 @@ function netFail(what, e) {
 function netTimer(peer, what) { const id = setTimeout(() => { if (NET.peer === peer && !peer.open) { netFail(what, { type: 'timeout' }); peer.destroy(); } }, 12000); peer.on('open', () => clearTimeout(id)); peer.on('error', () => clearTimeout(id)); }
 function netUI(msg, hide) { const el = $('netMsg'); if (!el || hide) return; el.textContent = msg || ''; }
 function netWire(conn) {
-  NET.conn = conn;
+  NET.conn = conn; NET.opp = null;
+  if (window.CUENTA && CUENTA.pub) try { conn.send({ t: 'hello', p: CUENTA.pub() }); } catch (e) { }
   conn.on('data', onNet);
   conn.on('close', () => { if (!NET.role) return; const was = NET.role; if (M.active && was === 'host') { H2 = null; NET.unhook(); NET.role = null; C.toast('Tu amigo se ha desconectado. Sigues contra la máquina.'); } else if (M.active) { stop(); NET.close(); C.toMenu(); C.toast('Se ha perdido la conexión con tu amigo.'); } else { NET.close(); netUI('Se ha cortado la conexión. Vuelve a intentarlo.'); } });
   conn.on('error', () => {});
 }
-async function netHost() {
+async function netHost(onCode) {
   NET.close(); netUI('Preparando la sala…'); $('netCode').textContent = '····'; $('netHostBox').hidden = false;
   try { await loadPeer(); } catch (e) { return netUI(e.message + (inFrame ? ' Ábrelo en Safari: ' + NET_SITE : '')); }
   const code = Array.from({ length: 4 }, () => NET_ABC[Math.floor(Math.random() * NET_ABC.length)]).join('');
   const peer = NET.peer = new window.Peer('parada-sala-' + code, PEER_OPT);
-  peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su dispositivo: Online → Insertar código → Unirme.'); });
+  peer.on('open', () => { $('netCode').textContent = code; if (typeof onCode === 'function') onCode(code); netUI('Dile este código a tu amigo. En su dispositivo: Online → Insertar código → Unirme.'); });
   netTimer(peer, 'No se pudo generar el código');
   peer.on('error', e => { if (e && e.type === 'unavailable-id') netUI('Ese código ya está en uso. Pulsa Generar código otra vez.'); else if (!NET.conn) netFail('No se pudo generar el código', e); });
   peer.on('connection', conn => {
@@ -1296,5 +1298,5 @@ function netInit() {
   $('netIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') netJoin(); };
 }
 netInit();
-window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); if (paused) { render(); return; } frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, stop, get paused() { return paused; }, pauseOpen, pauseClose, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
+window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); if (paused) { render(); return; } frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, stop, get paused() { return paused; }, net: { loadPeer, PEER_OPT, host: netHost, join(code) { $('netIn').value = code; return netJoin(); }, get busy() { return !!NET.role || !!NET.peer; } }, pauseOpen, pauseClose, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
 })();
