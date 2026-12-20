@@ -1188,6 +1188,11 @@ function guestFrame(dt) {
 }
 // ---------- sala online (crear con un código o unirse)
 const NET_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Servidores para cruzar redes distintas (casa, datos móviles…): STUN para descubrir la dirección pública y TURN de reserva que reenvía el tráfico si la conexión directa no es posible.
+const PEER_OPT = { config: { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+] } };
 function loadPeer() {
   if (window.Peer) return Promise.resolve();
   return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = ok; sc.onerror = () => ko(new Error('No se pudo cargar la conexión online. Revisa internet.')); document.head.appendChild(sc); });
@@ -1196,15 +1201,15 @@ function netUI(msg, hide) { const el = $('net'); if (!el) return; if (hide) { el
 function netWire(conn) {
   NET.conn = conn;
   conn.on('data', onNet);
-  conn.on('close', () => { if (!NET.role) return; const was = NET.role; if (M.active && was === 'host') { H2 = null; NET.unhook(); NET.role = null; C.toast('El otro iPad se ha desconectado. Sigues contra la máquina.'); } else if (M.active) { stop(); NET.close(); C.toMenu(); C.toast('Se ha perdido la conexión con el otro iPad.'); } else { NET.close(); netUI('Se ha cortado la conexión. Vuelve a intentarlo.'); } });
+  conn.on('close', () => { if (!NET.role) return; const was = NET.role; if (M.active && was === 'host') { H2 = null; NET.unhook(); NET.role = null; C.toast('Tu amigo se ha desconectado. Sigues contra la máquina.'); } else if (M.active) { stop(); NET.close(); C.toMenu(); C.toast('Se ha perdido la conexión con tu amigo.'); } else { NET.close(); netUI('Se ha cortado la conexión. Vuelve a intentarlo.'); } });
   conn.on('error', () => {});
 }
 async function netHost() {
   NET.close(); netUI('Preparando la sala…'); $('netCode').textContent = '····'; $('netJoin').hidden = true; $('netHostBox').hidden = false;
   try { await loadPeer(); } catch (e) { return netUI(e.message); }
   const code = Array.from({ length: 4 }, () => NET_ABC[Math.floor(Math.random() * NET_ABC.length)]).join('');
-  const peer = NET.peer = new window.Peer('parada-sala-' + code);
-  peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su iPad: Online → Unirme.'); });
+  const peer = NET.peer = new window.Peer('parada-sala-' + code, PEER_OPT);
+  peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su dispositivo, esté donde esté: Jugar online → Unirme.'); });
   peer.on('error', e => { netUI(e && e.type === 'unavailable-id' ? 'Ese código ya está en uso. Pulsa Crear otra vez.' : 'No se pudo crear la sala (' + (e && e.type || 'error') + ').'); });
   peer.on('connection', conn => {
     if (NET.conn) { conn.close(); return; }
@@ -1217,10 +1222,10 @@ async function netHost() {
 }
 async function netJoin() {
   const code = ($('netIn').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 4) return netUI('Escribe el código de 4 letras del otro iPad.');
+  if (code.length !== 4) return netUI('Escribe el código de 4 letras que te ha pasado tu amigo.');
   NET.close(); netUI('Conectando…');
   try { await loadPeer(); } catch (e) { return netUI(e.message); }
-  const peer = NET.peer = new window.Peer();
+  const peer = NET.peer = new window.Peer(PEER_OPT);
   peer.on('error', e => netUI(e && e.type === 'peer-unavailable' ? 'No hay ninguna sala con ese código.' : 'No se pudo conectar (' + (e && e.type || 'error') + ').'));
   peer.on('open', () => {
     const conn = peer.connect('parada-sala-' + code, { reliable: true });
@@ -1229,7 +1234,7 @@ async function netJoin() {
 }
 function netInit() {
   const el = $('net'); if (!el) return;
-  $('netOpen').onclick = () => { el.hidden = false; $('netHostBox').hidden = true; $('netJoin').hidden = false; netUI('Un iPad crea la sala y el otro se une con el código.'); };
+  $('netOpen').onclick = () => { el.hidden = false; $('netHostBox').hidden = true; $('netJoin').hidden = false; netUI('Uno crea la sala y el otro se une con el código desde su casa.'); };
   $('netHostBtn').onclick = netHost;
   $('netJoinBtn').onclick = netJoin;
   $('netIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') netJoin(); };
