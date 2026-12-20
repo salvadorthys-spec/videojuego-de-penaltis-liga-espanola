@@ -933,6 +933,8 @@ const SONGS = {
     lead: [[69, 2], [72, 2], [76, 3], [74, 1], [72, 4], [-1, 4], [65, 2], [69, 2], [72, 3], [71, 1], [67, 4], [-1, 4], [64, 2], [67, 2], [72, 3], [71, 1], [69, 2], [67, 2], [64, 4], [67, 2], [71, 2], [74, 4], [71, 2], [67, 2], [69, 8]] },
   win: { bpm: 126, chords: [[62, 66, 69], [55, 59, 62], [59, 62, 66], [57, 61, 64]], bass: [38, 43, 47, 45], drums: 2, brass: true,
     lead: [[74, 2], [74, 1], [76, 1], [78, 4], [74, 4], [79, 2], [78, 2], [76, 2], [74, 2], [71, 4], [-1, 4], [71, 2], [73, 2], [74, 2], [76, 2], [78, 3], [76, 1], [74, 4], [73, 2], [74, 2], [76, 4], [-1, 4]] },
+  epic: { bpm: 120, chords: [[62, 65, 69], [58, 62, 65], [53, 57, 60], [60, 64, 67]], bass: [38, 34, 41, 36], drums: 2, brass: true,
+    lead: [[74, 2], [76, 2], [77, 4], [76, 2], [74, 2], [72, 4], [70, 2], [72, 2], [74, 6], [-1, 2], [69, 2], [70, 2], [72, 4], [74, 2], [76, 2], [77, 3], [79, 1], [81, 6], [-1, 2], [81, 2], [79, 2], [77, 4], [76, 2], [74, 2], [76, 4], [72, 4], [74, 8], [-1, 4]] },
   intro: { bpm: 92, chords: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], bass: [38, 33, 35, 31], drums: 2, brass: true,
     lead: [[69, 3], [69, 1], [74, 4], [73, 2], [71, 2], [69, 4], [-1, 2], [66, 2], [71, 3], [69, 1], [67, 4], [66, 2], [64, 2], [66, 8], [69, 3], [69, 1], [76, 4], [74, 2], [73, 2], [74, 4], [71, 4], [79, 3], [78, 1], [76, 4], [73, 4], [74, 8]] },
   lose: { bpm: 76, chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], bass: [38, 34, 41, 36], drums: 0,
@@ -2248,91 +2250,175 @@ function updateCamera(dt) {
   camera.lookAt(camX * 0.5, 0.95, -8);
 }
 
-// ---------------------------------------------------------------- intro animada del juego
-// Seis planos: se encienden los focos, la grada, el lanzador, el portero, el penalti a cámara lenta con paradón y el título.
+// ---------------------------------------------------------------- intro animada del juego (como la de un juego de fútbol grande)
+// Logo del estudio, se encienden los focos, salen los equipos, muro de escudos, los trofeos, cuatro estrellas con su celebración,
+// un partido 11 contra 11, el penalti con paradón a cámara lenta y la portada con el título y «Pulsa para empezar».
 let TR = null;
-const TRC = [[0, 'ESTA NOCHE SE DECIDE TODO'], [2.8, 'TODA LA AFICIÓN CONTIGO'], [5.6, 'ONCE METROS'], [7.8, 'UN PORTERO'], [9.8, '']];
+const TRC = [[3.6, 'ESTA NOCHE'], [5.6, 'TU EQUIPO · TU ESTADIO'], [9.6, ''], [12.0, ''], [16.0, ''], [22.4, 'PARTIDO 11 CONTRA 11'], [24.6, 'Y TÚ, BAJO LOS PALOS'], [25.9, '']];
+const TR_OFF = 16; // el penalti usa el reloj de la intro anterior desplazado
+const TR_STARS = [['Kylian Mbappé', 'cruzados'], ['Vinícius Júnior', 'baile'], ['Lamine Yamal', 'abiertos'], ['Erling Haaland', 'cielo']];
+const TR_TOURS = ['champions', 'premier', 'mundial', 'africa', 'nations', 'laliga'];
+let trStars = null, trCups = null;
+function trFindStars() {
+  if (trStars) return trStars; trStars = [];
+  for (const [name, cel] of TR_STARS) for (const tm of TEAMS) { if (tm.id.startsWith('n_')) continue; const p = D.squad(tm).find(x => x.name === name); if (p) { trStars.push({ team: tm, p, cel }); break; } }
+  return trStars;
+}
+function trBuildCups() {
+  if (trCups) return trCups; trCups = new T.Group(); scene.add(trCups);
+  const pm = new T.MeshStandardMaterial({ color: 0x0f141c, roughness: 0.3, metalness: 0.3, envMap: ENV });
+  TR_TOURS.forEach((id, i) => {
+    const t = D.tournaments.find(x => x.id === id); if (!t) return;
+    const g = new T.Group(); g.position.set(-6 + i * 2.4, 0, -6); g.userData.name = t.name;
+    const p = new T.Mesh(new T.CylinderGeometry(0.32, 0.38, 1.1, 32), pm); p.position.y = 0.55; p.castShadow = true; g.add(p);
+    const c = buildTrophy(t.trophy, t.metal); c.position.y = 1.1; c.scale.setScalar(1.35); g.add(c); g.userData.cup = c;
+    trCups.add(g);
+  });
+  trCups.visible = false; return trCups;
+}
+function trCrestWall() {
+  const w = $('trCrests'); if (w.childElementCount) return;
+  const pool = TEAMS.filter(t => t.div === 1 || (D.tournaments[0].pool || []).includes(t.id) || ['n_esp', 'n_fra', 'n_arg', 'n_bra', 'n_eng', 'n_por', 'n_ger', 'n_mar'].includes(t.id)).slice(0, 60);
+  pool.forEach((t, i) => { const im = new Image(); im.alt = ''; im.src = ART.crestURL(t, 96); im.style.animationDelay = (Math.random() * 0.9).toFixed(2) + 's'; w.appendChild(im); });
+}
 function startTrailer() {
   resetScene(); applyTeams(); phase = 'trailer'; pt = 0;
-  TR = { t: 0, ts: 1, cap: -1, kicked: false, hit: false, dove: false, title: false, side: Math.random() < 0.5 ? -1 : 1, lights: 0, v: new T.Vector3(), bt: 0 };
+  TR = { t: 0, ts: 1, cap: -1, kicked: false, hit: false, dove: false, title: false, side: Math.random() < 0.5 ? -1 : 1, lights: 0, v: new T.Vector3(), bt: 0, star: -1, cup: -1, run: false };
   $('panel').hidden = true; document.body.classList.add('trailer');
-  const tr = $('trailer'); tr.hidden = false; tr.className = 'on'; $('trTitle').classList.remove('on'); $('trGo').classList.remove('on'); $('trDark').style.opacity = 1;
-  const info = awayOrder[0]; S.info = info; dress(S.R, AT, null, info.num, info.name.split(' ').pop(), lookOf(AT, info)); S.foot = 1; S.C = { x: SPOT.x + 0.1, z: SPOT.z - 0.55 };
-  S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0; S.ph = 0; S.R.tilt.rotation.set(0, 0, 0);
+  const tr = $('trailer'); tr.hidden = false; tr.className = 'on studio';
+  for (const id of ['trTitle', 'trGo', 'trCrests', 'trStar', 'trCap']) $(id).classList.remove('on');
+  $('trDark').style.opacity = 1; trCrestWall(); trFindStars(); trBuildCups();
+  S.R.root.visible = false; refRig.root.visible = false;
+  for (const l of lineup) { l.P.root.visible = false; l.P.tilt.rotation.set(0, 0, 0); }
   K.lock = true; K.st = 'stand'; K.x = 0; K.cel = null; K.dived = false;
-  B.live = false; B.held = false; B.result = null; B.p.copy(SPOT); ballMesh.quaternion.identity();
-  CU.uHome.value = 0; CU.uAway.value = 0; refRig.root.visible = false; for (const l of lineup) l.P.root.visible = false;
+  B.live = false; B.held = false; B.result = null; B.p.set(0, -5, 0); ballMesh.quaternion.identity();
+  CU.uHome.value = 0; CU.uAway.value = 0;
+  if (A.ctx) { nz(1.3, 500, 0.5, 0.22, 'bandpass', 0.15, 1.0); tn(48, 1.6, 0.55, 'sine', 28, 1.2); tn(1318, 1.4, 0.06, 'sine', null, 1.25); tn(1760, 1.2, 0.04, 'sine', null, 1.35); }
 }
-function trCap(i) { const c = $('trCap'); c.textContent = TRC[i][1]; c.classList.remove('on'); void c.offsetWidth; if (TRC[i][1]) c.classList.add('on'); }
+function trCap(text) { const c = $('trCap'); c.textContent = text; c.classList.remove('on'); void c.offsetWidth; if (text) c.classList.add('on'); }
 function trClunk() { if (!A.ctx) return; tn(55, 0.5, 0.5, 'sine', 30); nz(0.18, 900, 0.8, 0.35, 'bandpass'); }
+function trWhoosh() { if (A.ctx) nz(0.45, 1400, 0.7, 0.16, 'bandpass', 0, 0.3); }
+function trShowStar(i) {
+  const s = trStars[i], el = $('trStar'); if (!s) { el.classList.remove('on'); return; }
+  const sur = s.p.name.split(' ').length > 1 && !/Júnior|Yamal/.test(s.p.name) ? s.p.name.split(' ').slice(1).join(' ') : s.p.name;
+  el.querySelector('img').src = ART.crestURL(s.team, 128); el.querySelector('.num').textContent = s.p.num; el.querySelector('h3').textContent = sur; el.querySelector('p').textContent = s.team.name;
+  el.style.setProperty('--sc', ART.lum(s.team.kit.p) > 0.8 ? '#d4af37' : s.team.kit.p);
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  dress(S.R, s.team, null, s.p.num, s.p.name.split(' ').pop(), lookOf(s.team, s.p)); S.R.root.visible = true; S.R.tilt.rotation.set(0, 0, 0);
+  CU.uFlash.value = 0.6; trWhoosh();
+}
 function updateTrailer(rdt) {
   const R = TR; if (!R) return;
-  R.ts = R.t > 10.15 && R.t < 11.25 ? 0.3 : 1; const dt = rdt * R.ts; R.t += dt; const t = R.t;
-  for (let i = TRC.length - 1; i >= 0; i--) if (t >= TRC[i][0]) { if (R.cap !== i) { R.cap = i; trCap(i); } break; }
-  // plano 1: focos que se encienden por bancos
-  const lit = t < 0.7 ? 0 : t < 1.2 ? 1 : t < 1.7 ? 2 : 3;
+  const q0 = R.t - TR_OFF; R.ts = q0 > 10.15 && q0 < 11.25 ? 0.3 : 1; const dt = rdt * R.ts; R.t += dt; const t = R.t, q = t - TR_OFF;
+  for (let i = TRC.length - 1; i >= 0; i--) if (t >= TRC[i][0]) { if (R.cap !== i) { R.cap = i; trCap(TRC[i][1]); } break; }
+  const tr = $('trailer');
+  if (t > 3.3 && tr.classList.contains('studio')) tr.className = 'on cine';
+  // focos que se encienden por bancos
+  const lit = t < 3.8 ? 0 : t < 4.3 ? 1 : t < 4.8 ? 2 : 3;
   if (lit > R.lights) { R.lights = lit; trClunk(); if (lit === 3) { sfx.roar(0.5, 3, 850); CU.uFlash.value = 1; } }
-  $('trDark').style.opacity = [1, 0.72, 0.42, 0][lit] * (t < 2.4 ? 1 : 0);
-  if (t > 2.8 && !R.crowd) { R.crowd = true; CU.uHome.value = 1; waveT = 0; CU.uWaveAmp.value = 1; fireworks.start([HT.kit.p, HT.kit.s, '#ffe14d']); if (A.ctx) CHANTS.team(HT, { level: 0.6, bpm: 140, at: 0.2 }); }
-  if (t > 2.8 && t < 9.4) CU.uHome.value = Math.max(CU.uHome.value, 0.7);
-  // lanzador
-  let p = STAND;
-  if (t < 9.6) { // de pie junto al balón, mirándolo
-    p = pose({ sp: [0.18, 0, 0], nk: [0.45, 0, 0], ls: [0, 0, 0.12], rs: [0, 0, -0.12], le: [-0.25, 0, 0], re: [-0.25, 0, 0] });
-    if (t > 7.0) p = mix(p, pose({ sp: [0.05, 0, 0], nk: [-0.1, 0, 0], ls: [0, 0, 0.2], rs: [0, 0, -0.2] }), smooth(Math.min(1, (t - 7) / 0.5)));
-    S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0;
-  } else if (t < 10.25) { // carrera
-    if (!R.run) { R.run = true; S.x = 1.5; S.z = SPOT.z - 4.4; S.spd = 3; }
-    const dx = S.C.x - S.x, dz = S.C.z - S.z, d = Math.hypot(dx, dz) || 1; S.spd = lerp(S.spd, 5.2, 1 - Math.exp(-dt * 3)); const st = Math.min(d, S.spd * dt);
-    S.x += dx / d * st; S.z += dz / d * st; S.ph += dt * S.spd * 3.6; p = S.runPose = gait(S.ph, clamp(S.spd / 5, 0.3, 1)); S.head = Math.atan2(dx, dz);
-    if (t > 9.75 && !R.whistle) { R.whistle = true; sfx.whistle(); }
-  } else { // golpeo
-    if (!R.k0) R.k0 = { x: S.x, z: S.z, t };
-    const kt = t - R.k0.t, u = Math.min(1, kt / 0.24); S.x = lerp(R.k0.x, S.C.x, u); S.z = lerp(R.k0.z, S.C.z, u);
-    if (kt > 0.33) S.z = S.C.z + easeOut(Math.min(1, (kt - 0.33) / 0.9)) * 0.7;
-    p = kickPose(kt); S.head = 0;
-    if (kt >= 0.33 && !R.kicked) { R.kicked = true; R.bt = 0; sfx.kick(); R.tgt = new T.Vector3(R.side * 2.75, 2.05, 0); }
+  $('trDark').style.opacity = t < 3.3 ? 1 : [0.9, 0.65, 0.38, 0][lit];
+  if (t > 5.6 && !R.crowd) { R.crowd = true; CU.uHome.value = 1; waveT = 0; CU.uWaveAmp.value = 1; fireworks.start([HT.kit.p, HT.kit.s, '#ffe14d']); if (A.ctx) CHANTS.team(HT, { level: 0.55, bpm: 140, at: 0.2 }); }
+  if (t > 5.6 && t < 25) CU.uHome.value = Math.max(CU.uHome.value, 0.6);
+  let cp = lookTmp, cl = new T.Vector3(), fov = 42;
+  // --- 0 a 5.6: estudio y focos (cámara baja mirando a la grada)
+  if (t < 5.6) { const u = clamp((t - 3.3) / 2.3, 0, 1); cp.set(-3 + u * 2, 1.3 + u * 0.6, -21); cl.set(-20 + u * 14, 14 - u * 6, -44); fov = 52; }
+  // --- 5.6 a 9.6: salen los equipos en dos filas, de frente a la cámara
+  else if (t < 9.6) {
+    const u = (t - 5.6) / 4, zL = -31 + (t - 5.6) * 1.35;
+    lineup.forEach(l => { const i = l.idx, P = l.P; P.root.visible = true; const ph = (t - 5.6) * 7.2 + (l.home ? 0 : Math.PI) + i * 0.4; const p = gait(ph, 0.32); apply(P, p); P.root.position.set(l.home ? -0.65 : 0.65, p.y, zL - i * 1.45); P.face.rotation.y = 0; });
+    cp.set(lerp(-1.2, 1.0, u), lerp(0.7, 1.55, u), zL + lerp(4.2, 3.4, u)); cl.set(0, 1.25, zL - 2.5); fov = 46;
   }
-  apply(S.R, p); S.R.root.position.set(S.x, p.y, S.z); S.R.face.rotation.y = S.head;
-  // balón: vuelo a la escuadra y el paradón
-  if (R.kicked && !R.hit) {
-    R.bt += dt; const u = Math.min(1, R.bt / 0.62), tg = R.tgt;
-    B.p.set(lerp(SPOT.x, tg.x, u), BR + (tg.y - BR) * u + Math.sin(u * Math.PI) * 0.35, lerp(SPOT.z, KZ - 0.1, u));
-    ballMesh.rotateX(dt * 30);
-    if (!R.dove && R.bt > 0.08) { R.dove = true; K.lock = false; const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.5, 1)); }
-    if (u >= 1) { R.hit = true; R.v.set(R.side * 3.2, 7.5, 4.5); sfx.glove(); sfx.roar(0.9, 4, 1000); CU.uFlash.value = 1; CU.uHome.value = 1; shake = 0.5; trTitle(); }
-  } else if (R.hit) { R.v.y -= 9.81 * dt; B.p.addScaledVector(R.v, dt); if (B.p.y < BR) { B.p.y = BR; R.v.y = Math.abs(R.v.y) * 0.4; R.v.x *= 0.7; R.v.z *= 0.7; } ballMesh.rotateZ(dt * 12); }
-  else B.p.copy(SPOT);
+  // --- 9.6 a 12: muro de escudos sobre la grada
+  else if (t < 12) {
+    if (!R.wall) { R.wall = true; $('trCrests').classList.add('on'); for (const l of lineup) l.P.root.visible = false; trWhoosh(); }
+    const u = smooth((t - 9.6) / 2.4); cp.set(lerp(-22, 22, u), lerp(9, 13, u), -18); cl.set(lerp(-12, 12, u), 6, -44); fov = 46;
+  }
+  // --- 12 a 16: los trofeos de cada competición
+  else if (t < 16) {
+    if (!R.cups) { R.cups = true; $('trCrests').classList.remove('on'); trCups.visible = true; }
+    const u = (t - 12) / 4, x = lerp(-7.2, 7.2, u); cp.set(x, 1.75, -9.2); cl.set(x + 1.1, 1.75, -6); fov = 34;
+    let best = 0, bd = 99; trCups.children.forEach((g, i) => { g.userData.cup.rotation.y += rdt * 0.8; const d = Math.abs(g.position.x - (x + 0.8)); if (d < bd) { bd = d; best = i; } });
+    if (best !== R.cup) { R.cup = best; trCap(trCups.children[best].userData.name.toUpperCase()); trWhoosh(); }
+  }
+  // --- 16 a 22.4: cuatro estrellas con su celebración
+  else if (t < 22.4) {
+    if (trCups.visible) { trCups.visible = false; trCap(''); }
+    const n = Math.max(1, trStars.length), d = 6.4 / n, i = Math.min(n - 1, Math.floor((t - 16) / d)), lt = t - 16 - i * d;
+    if (i !== R.star) { R.star = i; trShowStar(i); }
+    const s = trStars[i]; if (s) {
+      const c = celPose(s.cel, lt * 1.1), u = smooth(Math.min(1, lt / 0.3)), p = mix(STAND, c.p, u);
+      apply(S.R, p); S.R.root.position.set(0, p.y + c.dy, -6); S.R.face.rotation.y = c.spin; S.R.tilt.rotation.x = c.flip;
+    }
+    const a = (i % 2 ? -1 : 1) * (0.55 - lt * 0.22); cp.set(Math.sin(a) * 3.3, 0.75 + lt * 0.12, -6 + Math.cos(a) * 3.3); cl.set(0, 1.2, -6); fov = 34;
+  }
+  // --- 22.4 a 24.6: partido 11 contra 11 en plano de televisión
+  else if (t < 24.6) {
+    if (!R.match) { R.match = true; $('trStar').classList.remove('on'); S.R.root.visible = false; R.mx = lineup.map(() => [rand(-16, -6), rand(-27, -13)]); trWhoosh(); }
+    const u = t - 22.4; let lead = -99, lz = -20;
+    lineup.forEach((l, k) => { const P = l.P; P.root.visible = true; const sp = l.home ? 7.0 : 6.6, x = R.mx[k][0] + sp * u, z = R.mx[k][1]; const p = gait(u * 11 + k, 1); apply(P, p); P.root.position.set(x, p.y, z); P.face.rotation.y = Math.PI / 2; if (l.home && x > lead) { lead = x; lz = z; } });
+    B.p.set(lead + 0.75, BR, lz); ballMesh.rotateZ(-rdt * 20);
+    cp.set(lead - 3, 7, -3); cl.set(lead - 1, 0.6, -20); fov = 40;
+  }
+  // --- 24.6 en adelante: el penalti, el paradón y la portada
+  else {
+    if (!R.pen) {
+      R.pen = true; for (const l of lineup) l.P.root.visible = false;
+      const info = awayOrder[0]; S.info = info; dress(S.R, AT, null, info.num, info.name.split(' ').pop(), lookOf(AT, info)); S.R.root.visible = true; S.R.tilt.rotation.set(0, 0, 0);
+      S.foot = 1; S.C = { x: SPOT.x + 0.1, z: SPOT.z - 0.55 }; S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0; S.ph = 0; B.p.copy(SPOT); ballMesh.quaternion.identity();
+    }
+    let p;
+    if (q < 9.6) { p = pose({ sp: [0.05, 0, 0], nk: [-0.1, 0, 0], ls: [0, 0, 0.2], rs: [0, 0, -0.2] }); S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0; }
+    else if (q < 10.25) {
+      if (!R.run) { R.run = true; S.x = 1.5; S.z = SPOT.z - 4.4; S.spd = 3; }
+      const dx = S.C.x - S.x, dz = S.C.z - S.z, d = Math.hypot(dx, dz) || 1; S.spd = lerp(S.spd, 5.2, 1 - Math.exp(-dt * 3)); const st = Math.min(d, S.spd * dt);
+      S.x += dx / d * st; S.z += dz / d * st; S.ph += dt * S.spd * 3.6; p = gait(S.ph, clamp(S.spd / 5, 0.3, 1)); S.head = Math.atan2(dx, dz);
+      if (q > 9.75 && !R.whistle) { R.whistle = true; sfx.whistle(); }
+    } else {
+      if (!R.k0) R.k0 = { x: S.x, z: S.z, t: q };
+      const kt = q - R.k0.t, u = Math.min(1, kt / 0.24); S.x = lerp(R.k0.x, S.C.x, u); S.z = lerp(R.k0.z, S.C.z, u);
+      if (kt > 0.33) S.z = S.C.z + easeOut(Math.min(1, (kt - 0.33) / 0.9)) * 0.7;
+      p = kickPose(kt); S.head = 0;
+      if (kt >= 0.33 && !R.kicked) { R.kicked = true; R.bt = 0; sfx.kick(); R.tgt = new T.Vector3(R.side * 2.75, 2.05, 0); }
+    }
+    apply(S.R, p); S.R.root.position.set(S.x, p.y, S.z); S.R.face.rotation.y = S.head;
+    if (R.kicked && !R.hit) {
+      R.bt += dt; const u = Math.min(1, R.bt / 0.62), tg = R.tgt;
+      B.p.set(lerp(SPOT.x, tg.x, u), BR + (tg.y - BR) * u + Math.sin(u * Math.PI) * 0.35, lerp(SPOT.z, KZ - 0.1, u));
+      ballMesh.rotateX(dt * 30);
+      if (!R.dove && R.bt > 0.08) { R.dove = true; K.lock = false; const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.5, 1)); }
+      if (u >= 1) { R.hit = true; R.v.set(R.side * 3.2, 7.5, 4.5); sfx.glove(); sfx.roar(0.9, 4, 1000); CU.uFlash.value = 1; CU.uHome.value = 1; shake = 0.5; trTitle(); }
+    } else if (R.hit) { R.v.y -= 9.81 * dt; B.p.addScaledVector(R.v, dt); if (B.p.y < BR) { B.p.y = BR; R.v.y = Math.abs(R.v.y) * 0.4; R.v.x *= 0.7; R.v.z *= 0.7; } ballMesh.rotateZ(dt * 12); }
+    // cámaras del penalti
+    if (q < 9.6) { const u = (q - 8.6); cp.set(1.1 - u * 0.5, 1.35, KZ - 3.6 + u * 0.8); cl.set(K.x, 1.15, KZ); fov = 34; }
+    else if (q < 10.25) { cp.set(5.2, 1.2, SPOT.z - 0.8); cl.set(S.x * 0.5, 0.9, S.z + 0.8); fov = 40; }
+    else if (q < 11.2) { const u = smooth(Math.min(1, (q - 10.25) / 0.95)); cp.set(lerp(-1.6, -1.0, u), lerp(1.45, 1.6, u), lerp(SPOT.z - 3.4, SPOT.z - 1.2, u)); cl.set(B.p.x * 0.35, 1.25, -1); fov = 44; }
+    else { const w = q - 11.2, u = smooth(Math.min(1, w / 4)), a = R.side * (0.3 + u * 0.7 + Math.max(0, w - 4) * 0.08); cp.set(K.x * (1 - u * 0.5) + Math.sin(a) * (6.5 + u * 3), 1.6 + u * 2.4, KZ - Math.cos(a) * (6.5 + u * 3)); cl.set(K.x * (1 - u * 0.5), 1.0 + u * 1.2, KZ); fov = 42; }
+    if (q > 11.9 && !R.go) { R.go = true; $('trGo').classList.add('on'); confetti.burst([HT.kit.p, HT.kit.s, '#ffe14d', '#ffffff'], 0, -6); }
+    if (q > 14 && Math.random() < rdt * 0.3) fireworks.start([HT.kit.p, HT.kit.s, '#ffe14d']);
+  }
   updateKeeper(dt);
-  // cámara
-  let cp, cl, fov = 40;
-  if (t < 2.8) { const u = t / 2.8; cp = lookTmp.set(-3 + u * 2, 1.3 + u * 0.6, -21); cl = new T.Vector3(-20 + u * 14, 14 - u * 6, -44); fov = 52; }
-  else if (t < 5.6) { const u = smooth((t - 2.8) / 2.8); cp = lookTmp.set(lerp(-22, 22, u), lerp(8, 12, u), -20); cl = new T.Vector3(lerp(-14, 14, u), 7, -44); fov = 46; }
-  else if (t < 7.8) { const u = smooth((t - 5.6) / 2.2); cp = lookTmp.set(1.3 - u * 0.5, 0.35 + u * 0.15, SPOT.z + 4.4 - u * 1.2); cl = new T.Vector3(0.05, 0.95, SPOT.z - 0.5); fov = 40; }
-  else if (t < 9.6) { const u = (t - 7.8) / 1.8; cp = lookTmp.set(1.1 - u * 0.5, 1.35, KZ - 3.6 + u * 0.8); cl = new T.Vector3(K.x, 1.15, KZ); fov = 34; }
-  else if (t < 10.25) { cp = lookTmp.set(5.2, 1.2, SPOT.z - 0.8); cl = new T.Vector3(S.x * 0.5, 0.9, S.z + 0.8); fov = 40; }
-  else if (t < 11.2) { const u = smooth(Math.min(1, (t - 10.25) / 0.95)); cp = lookTmp.set(lerp(-1.6, -1.0, u), lerp(1.45, 1.6, u), lerp(SPOT.z - 3.4, SPOT.z - 1.2, u)); cl = new T.Vector3(B.p.x * 0.35, 1.25, -1); fov = 44; }
-  else { const u = smooth(Math.min(1, (t - 11.2) / 4)); const a = R.side * (0.3 + u * 0.7); cp = lookTmp.set(K.x + Math.sin(a) * 6.5, 1.6 + u * 1.8, KZ - Math.cos(a) * 6.5); cl = new T.Vector3(K.x, 1.0 + u * 1.2, KZ); fov = 42; }
   camera.position.copy(cp); if (shake > 0 && !reduceMotion) { camera.position.x += (Math.random() - 0.5) * shake * 0.3; camera.position.y += (Math.random() - 0.5) * shake * 0.3; }
-  shake = Math.max(0, shake - rdt); camera.lookAt(cl); setFov(fov);
-  if (t > 11.9 && !R.go) { R.go = true; $('trGo').classList.add('on'); confetti.burst([HT.kit.p, HT.kit.s, '#ffe14d', '#ffffff'], 0, -6); }
-  if (t > 22) endTrailer();
+  shake = Math.max(0, shake - rdt); camera.lookAt(cl); setFov(W < H ? Math.min(75, fov * 1.5) : fov);
 }
 function trTitle() {
-  const R = TR; if (R.title) return; R.title = true;
+  const R = TR; if (R.title) return; R.title = true; R.titleAt = R.t;
+  $('trCap').classList.remove('on');
   const tt = $('trTitle'); tt.classList.remove('on'); void tt.offsetWidth; tt.classList.add('on');
   const fl = $('trFlash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
   music.want(null); setTimeout(() => music.sting('title'), 120);
 }
+function trMusic() { const R = TR; if (!R) return null; if (R.t < 3.3) return null; if (!R.title) return 'epic'; return R.t - R.titleAt > 3 ? 'intro' : null; }
 function endTrailer() {
   if (phase !== 'trailer') return; TR = null;
   $('trailer').hidden = true; $('trailer').className = ''; document.body.classList.remove('trailer');
-  refRig.root.visible = true; for (const l of lineup) l.P.root.visible = true; B.p.copy(SPOT); K.lock = true;
+  if (trCups) trCups.visible = false; $('trCrests').classList.remove('on'); $('trStar').classList.remove('on');
+  refRig.root.visible = true; S.R.root.visible = true; S.R.tilt.rotation.set(0, 0, 0); lineup.forEach(l => { l.P.root.visible = true; lineupHome(l); }); B.p.copy(SPOT); K.lock = true;
+  applyTeams();
   const f = $('fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380);
   toMenu();
 }
 $('trSkip').addEventListener('click', e => { e.stopPropagation(); endTrailer(); });
-$('trailer').addEventListener('click', () => { if (TR && TR.t > 11) endTrailer(); });
+$('trailer').addEventListener('click', () => { if (TR && TR.title) endTrailer(); });
 addEventListener('keydown', e => { if (phase === 'trailer' && ['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); endTrailer(); } }, true);
 
 // ---------------------------------------------------------------- main loop
@@ -2364,7 +2450,7 @@ function frame() {
     if (phase === 'pre' || phase === 'home' || phase === 'intro' || phase === 'end') fans.idle();
     else if ((phase === 'cere' || phase === 'post') && fans.now() > fans.busy) fans.won(match.winner === 'home' ? HT : AT);
     AU.crowd.gain.setTargetAtTime(phase === 'run' || phase === 'flight' ? 0.12 : phase === 'menu' ? 0 : 1, A.ctx.currentTime, phase === 'run' ? 0.5 : 0.25);
-    music.want(phase === 'trailer' ? (TR && TR.t < 12.6 ? 'intro' : null) : phase === 'menu' ? (SPLASH ? null : 'menu') : phase === 'intro' && pt < INTRO - 0.6 && !PEN ? 'intro' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
+    music.want(phase === 'trailer' ? trMusic() : phase === 'menu' ? (SPLASH ? null : 'menu') : phase === 'intro' && pt < INTRO - 0.6 && !PEN ? 'intro' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
   }
   if (A.bed && A.ctx) A.bed.gain.setTargetAtTime(phase === 'run' ? 0.06 : 0.09 + CU.uHome.value * 0.05, A.ctx.currentTime, 0.3);
   // actors
@@ -2380,12 +2466,12 @@ function frame() {
     net.update(dt);
     recFrame();
     // line-ups on halfway
-    for (const l of lineup) { const p = mix(STAND, pose({ ls: [0, 0, 0.5], rs: [0, 0, -0.5], le: [-0.2, 0, 0], re: [-0.2, 0, 0] }), 0.5); p.sp = [0.05 + Math.sin(gt * 1.3 + l.ph) * 0.04, 0, Math.sin(gt * 0.9 + l.ph) * 0.05]; const cheer = phase === 'result' && ((B.result === 'goal') === (U.on ? l.home : !l.home)) || (phase === 'end' && (match.winner === 'home') === l.home); if (cheer) { p.ls = [-0.2, 0, 2.6]; p.rs = [-0.2, 0, -2.6]; p.y += Math.abs(Math.sin(gt * 9 + l.ph)) * 0.25; } apply(l.P, p); }
+    if (phase !== 'trailer') for (const l of lineup) { const p = mix(STAND, pose({ ls: [0, 0, 0.5], rs: [0, 0, -0.5], le: [-0.2, 0, 0], re: [-0.2, 0, 0] }), 0.5); p.sp = [0.05 + Math.sin(gt * 1.3 + l.ph) * 0.04, 0, Math.sin(gt * 0.9 + l.ph) * 0.05]; const cheer = phase === 'result' && ((B.result === 'goal') === (U.on ? l.home : !l.home)) || (phase === 'end' && (match.winner === 'home') === l.home); if (cheer) { p.ls = [-0.2, 0, 2.6]; p.rs = [-0.2, 0, -2.6]; p.y += Math.abs(Math.sin(gt * 9 + l.ph)) * 0.25; } apply(l.P, p); }
   }
   // referee
   refWhistle = Math.max(0, refWhistle - dt);
   apply(refRig, refWhistle > 0 ? pose({ rs: [-2.6, 0, -0.2], re: [-0.3, 0, 0], ls: [0, 0, 0.1], nk: [-0.2, 0, 0] }) : STAND);
-  refRig.root.visible = phase !== 'cere';
+  refRig.root.visible = phase !== 'cere' && phase !== 'trailer';
   for (const f of flags) { const ex = f.team ? CU.uAway.value : CU.uHome.value; f.grp.rotation.z = Math.sin(gt * (2.2 + ex * 2) + f.ph) * (0.35 + ex * 0.4); }
   for (const l of leds) l.tex.offset.x += l.speed * dt;
   confetti.update(dt, gt); fireworks.update(dt);
