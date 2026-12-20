@@ -33,6 +33,16 @@ El menú principal es un centro de juego con tres pestañas, con el estadio en 3
 
 Arriba a la derecha sale tu club con su escudo y su media. En el móvil, los botones para empezar quedan siempre abajo.
 
+## Partido online en dos iPads
+
+El modo Partido se puede jugar entre dos iPads (o móviles u ordenadores), cada uno en su casa:
+
+1. En el primero, en el menú, pulsa **Online · 2 iPads** y luego **Crear sala**. Sale un código de 4 letras.
+2. En el segundo, pulsa **Online · 2 iPads**, escribe el código y pulsa **Unirme**.
+3. Empieza el partido. Quien creó la sala juega con su equipo (el elegido en el menú) y el otro con el rival.
+
+El iPad que crea la sala lleva el partido y manda al otro lo que pasa 20 veces por segundo; el otro manda sus controles. La conexión es directa entre los dos iPads (WebRTC) y usa el servicio gratuito de PeerJS solo para encontrarse. Si se corta, quien creó la sala sigue contra la máquina.
+
 ## Antes de empezar
 
 En el menú de inicio eliges:

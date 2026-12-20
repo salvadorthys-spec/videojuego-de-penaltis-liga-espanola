@@ -431,3 +431,17 @@ button.mini{min-height:36px;padding:0 14px;font-size:14px}
 }
 .card.hub{animation:none!important;transform:none!important}
 @media(max-width:860px){.hub .modes .tile svg{width:62px;height:62px;right:4px;top:4px}}
+/* sala online */
+#net{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:16px;background:#02060bd9;backdrop-filter:blur(6px)}
+#net[hidden]{display:none}
+.netcard{width:min(460px,100%);background:var(--card);border:1px solid #ffffff22;border-radius:20px;padding:22px 24px;box-shadow:0 40px 100px #000c;display:grid;gap:12px}
+.netcard h2{font:400 34px/1 Anton,Impact,sans-serif;margin:0;text-transform:uppercase}.netcard h2 b{color:var(--lime);font-weight:400}
+.netcard .hint{margin:0;color:#b9c6d4;font-size:14px}
+.netbtns{display:flex;gap:10px}.netbtns .go{flex:1}
+#netHostBox{text-align:center;background:#ffffff0a;border:1px dashed #c8f56066;border-radius:14px;padding:10px}
+#netHostBox .lbl{display:block;font-weight:800;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--lime)}
+#netCode{font:400 52px/1.1 Anton,Impact,sans-serif;letter-spacing:10px}
+#netJoin{display:flex;gap:10px;align-items:end}#netJoin label{flex:1;display:grid;gap:4px;font-weight:700;font-size:14px}
+#netIn{text-transform:uppercase;letter-spacing:6px;font-size:22px;text-align:center}
+#netMsg{margin:0;min-height:1.5em;font-weight:700;color:#e8ffc0}
+#netClose{justify-self:end;background:#ffffff10}
