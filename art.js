@@ -30,6 +30,7 @@ function fillPattern(g, kit, x, y, w, h, n) {
   else if (pat === 'sash') { g.save(); g.beginPath(); g.moveTo(x + w * 0.15, y); g.lineTo(x + w * 0.42, y); g.lineTo(x + w * 0.85, y + h); g.lineTo(x + w * 0.58, y + h); g.closePath(); g.fill(); g.restore(); }
   else if (pat === 'band') g.fillRect(x, y + h * 0.42, w, h * 0.16);
   else if (pat === 'vband') g.fillRect(x + w * 0.4, y, w * 0.2, h);
+  else if (pat === 'checks') { const k = n || 6, cw = w / k, ch = h / Math.max(2, Math.round(k * h / w)); for (let i = 0; i < k; i++) for (let j = 0; j * ch < h; j++) if ((i + j) % 2) g.fillRect(x + i * cw, y + j * ch, cw, ch); }
 }
 // Escudo propio: forma, colores del equipo e iniciales. No reproduce el escudo oficial.
 function drawCrest(g, team, S) {
@@ -71,6 +72,7 @@ function drawKit(g, kit, W = 256, H = 256) {
   else if (kit.pat === 'sash') { g.beginPath(); g.moveTo(W * 0.32, H); g.lineTo(W * 0.44, H); g.lineTo(W * 0.68, 0); g.lineTo(W * 0.56, 0); g.closePath(); g.fill(); g.beginPath(); g.moveTo(W * 0.82, H); g.lineTo(W * 0.94, H); g.lineTo(W * 1.18, 0); g.lineTo(W * 1.06, 0); g.closePath(); g.fill(); }
   else if (kit.pat === 'band') { g.fillRect(0, H * 0.3, W, H * 0.14); }
   else if (kit.pat === 'vband') { g.fillRect(W * 0.42, 0, W * 0.16, H); g.fillRect(W * 0.92, 0, W * 0.16, H); g.fillRect(-W * 0.08, 0, W * 0.16, H); }
+  else if (kit.pat === 'checks') { const n = 12, cw = W / n, ch = H / 10; for (let i = 0; i < n; i++) for (let j = 0; j < 10; j++) if ((i + j) % 2) g.fillRect(i * cw, j * ch, cw, ch); }
   else { g.fillRect(0, H * 0.06, W, H * 0.03); } // ribete del cuello en los lisos
   // cuello y costuras
   g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, W, H * 0.04);

@@ -536,6 +536,10 @@ const PG = {
   ],
   boot: mergeGeo([[new T.CapsuleGeometry(0.046, 0.15, 4, 12), mtx(0, -0.03, 0.055, 1.05, 0.72, 1, Math.PI / 2, 0, 0)]]),
   knee: new T.SphereGeometry(0.068, 14, 10),
+  // muscled limbs (bottom → top so the faces point outwards)
+  thigh: lath([[0.001, -0.47], [0.058, -0.47], [0.066, -0.38], [0.084, -0.24], [0.095, -0.1], [0.094, 0.0], [0.08, 0.05], [0.001, 0.06]], 18),
+  uarm: lath([[0.001, -0.31], [0.042, -0.31], [0.05, -0.24], [0.06, -0.14], [0.058, -0.06], [0.066, 0.0], [0.05, 0.05], [0.001, 0.06]], 16),
+  farm: lath([[0.001, -0.29], [0.032, -0.29], [0.036, -0.2], [0.05, -0.08], [0.05, -0.02], [0.04, 0.03], [0.001, 0.035]], 14),
   calf: lath([[0.001, -0.4], [0.045, -0.4], [0.048, -0.33], [0.064, -0.2], [0.07, -0.08], [0.062, 0.02], [0.001, 0.02]], 16),
 };
 function makePlayer(k) {
@@ -563,14 +567,16 @@ function makePlayer(k) {
   const cp = new T.Mesh(new T.PlaneGeometry(0.075, 0.075), new T.MeshStandardMaterial({ map: M.crestTex, transparent: true, roughness: 0.6, depthWrite: false }));
   cp.position.set(0.075, 0.38, 0.137); cp.rotation.x = -0.12; spine.add(cp);
   const arm = side => {
-    const s = joint(chest, side * 0.23, -0.03, 0); limb(s, 0.058, 0.22, M.shirt, sh);
-    const el = joint(s, 0, -0.29, 0); limb(el, 0.048, 0.2, k.keeper ? M.shirt : M.skin, sh);
+    const s = joint(chest, side * 0.23, -0.03, 0); const ua = new T.Mesh(PG.uarm, M.skin); ua.castShadow = sh; s.add(ua);
+    const sl = new T.Mesh(PG.uarm, M.shirt); sl.scale.set(1.14, 0.55, 1.14); sl.position.y = 0.01; sl.castShadow = sh; s.add(sl); // short sleeve
+    const el = joint(s, 0, -0.29, 0); const fa = new T.Mesh(PG.farm, k.keeper ? M.shirt : M.skin); fa.castShadow = sh; el.add(fa);
+    if (k.keeper) { sl.scale.set(1.08, 1.02, 1.08); }
     const hand = joint(el, 0, -0.27, 0);
     const hm = new T.Mesh(new T.SphereGeometry(k.keeper ? 0.088 : 0.055, 12, 10), k.keeper ? M.gloves : M.skin); hm.castShadow = sh; if (k.keeper) hm.scale.set(1, 1.15, 0.7); hand.add(hm);
     return { s, el, hand };
   };
   const leg = side => {
-    const h = joint(pelvis, side * 0.1, -0.06, 0); limb(h, 0.085, 0.3, M.skin, sh);
+    const h = joint(pelvis, side * 0.1, -0.06, 0); const th = new T.Mesh(PG.thigh, M.skin); th.castShadow = sh; h.add(th);
     const ts = new T.Mesh(capGeo(0.1, 0.12), M.shorts); ts.position.y = -0.07; h.add(ts);
     const kn = joint(h, 0, -0.43, 0); const cf = new T.Mesh(PG.calf, M.socks); cf.castShadow = sh; kn.add(cf); const kc = new T.Mesh(PG.knee, M.skin); kc.position.y = 0.02; kn.add(kc);
     const an = joint(kn, 0, -0.42, 0);
@@ -671,11 +677,11 @@ function celPose(c, t) {
 function gait(ph, k, back) {
   const s = Math.sin(ph), c = Math.cos(ph), b = back ? -1 : 1;
   return pose({
-    y: 0.975 - 0.07 * k + 0.04 * k * Math.abs(c), sp: [(0.1 + 0.14 * k) * b, 0, 0], nk: [-0.1 * k, 0, 0],
+    y: 0.975 - 0.07 * k + 0.05 * k * Math.abs(c), sp: [(0.1 + 0.14 * k) * b, 0.16 * k * s, 0.03 * k * c], nk: [-0.1 * k, -0.14 * k * s, 0],
     lh: [-0.75 * k * s, 0, 0.03], rh: [0.75 * k * s, 0, -0.03],
     lk: [0.12 + 1.3 * k * Math.max(0, c * b), 0, 0], rk: [0.12 + 1.3 * k * Math.max(0, -c * b), 0, 0],
-    la: [-0.15 * k, 0, 0], ra: [-0.15 * k, 0, 0],
-    ls: [0.6 * k * s, 0, 0.12], rs: [-0.6 * k * s, 0, -0.12], le: [-0.25 - 1.2 * k, 0, 0], re: [-0.25 - 1.2 * k, 0, 0],
+    la: [-0.15 * k + 0.45 * k * Math.max(0, s), 0, 0], ra: [-0.15 * k + 0.45 * k * Math.max(0, -s), 0, 0],
+    ls: [0.7 * k * s, 0, 0.14], rs: [-0.7 * k * s, 0, -0.14], le: [-0.25 - 1.2 * k, 0, 0], re: [-0.25 - 1.2 * k, 0, 0],
   });
 }
 
@@ -721,6 +727,14 @@ function buildTrophy(type, metal) {
     case 'gamper': y = base(0.09, 0.1); g.add(lathe([[0.06, y], [0.025, y + 0.06], [0.02, y + 0.18], [0.1, y + 0.26], [0.13, y + 0.36], [0.12, y + 0.46], [0.1, y + 0.47], [0.11, y + 0.49], [0.05, y + 0.56], [0.02, y + 0.66], [0.04, y + 0.69], [0, y + 0.72]], M)); handle(g, M, y + 0.36, 0.08, 0.13); break;
     case 'bernabeu': y = base(0.1, 0.11); g.add(lathe([[0.07, y], [0.04, y + 0.05], [0.04, y + 0.12], [0.09, y + 0.14], [0.09, y + 0.48], [0.1, y + 0.5], [0.06, y + 0.56], [0, y + 0.58]], M)); handle(g, M, y + 0.36, 0.075, 0.1); break;
     case 'globe': y = base(0.1, 0.1); g.add(lathe([[0.05, y], [0.02, y + 0.06], [0.02, y + 0.2]], M)); { const s = new T.Mesh(new T.SphereGeometry(0.12, 32, 20), M); s.position.y = y + 0.32; s.castShadow = true; g.add(s); const r = new T.Mesh(new T.TorusGeometry(0.135, 0.008, 8, 48), M); r.position.y = y + 0.32; r.rotation.x = 1.2; g.add(r); } break;
+    // diseños originales para las competiciones internacionales (no son réplicas)
+    case 'orejona': y = base(0.12, 0.13); g.add(lathe([[0.08, y], [0.035, y + 0.06], [0.03, y + 0.2], [0.07, y + 0.26], [0.16, y + 0.4], [0.18, y + 0.52], [0.16, y + 0.62], [0.17, y + 0.64], [0.15, y + 0.64]], M)); for (const k of [-1, 1]) { const h = new T.Mesh(new T.TorusGeometry(0.15, 0.016, 10, 40, Math.PI * 1.5), M); h.scale.set(0.8, 1.25, 1); h.position.set(k * 0.2, y + 0.44, 0); h.rotation.z = k > 0 ? -Math.PI * 0.75 : Math.PI * 0.25; g.add(h); } break;
+    case 'crown': y = base(0.12, 0.12); g.add(lathe([[0.07, y], [0.04, y + 0.08], [0.04, y + 0.24], [0.12, y + 0.32], [0.14, y + 0.44], [0.13, y + 0.46]], M)); handle(g, M, y + 0.36, 0.08, 0.14); for (let i = 0; i < 6; i++) { const sp = new T.Mesh(new T.ConeGeometry(0.022, 0.09, 8), M); const a = i / 6 * Math.PI * 2; sp.position.set(Math.cos(a) * 0.1, y + 0.52, Math.sin(a) * 0.1); g.add(sp); } g.add(lathe([[0, y + 0.46], [0.12, y + 0.46], [0.11, y + 0.5], [0, y + 0.5]], M)); break;
+    case 'world': y = base(0.08, 0.1); { const gr = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.035, 40), new T.MeshStandardMaterial({ color: '#0f6b3a', roughness: 0.25, metalness: 0.3 })); gr.position.y = y + 0.02; g.add(gr); y += 0.04;
+      for (let i = 0; i < 3; i++) { const pts = []; for (let j = 0; j <= 20; j++) { const t = j / 20, a = i * 2.09 + t * 2.4, r = 0.075 - 0.04 * Math.sin(t * Math.PI) + 0.03 * t; pts.push(new T.Vector3(Math.cos(a) * r, y + t * 0.4, Math.sin(a) * r)); } const tb = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 30, 0.028 - i * 0.003, 10), M); g.add(tb); }
+      const s = new T.Mesh(new T.SphereGeometry(0.11, 32, 20), M); s.position.y = y + 0.5; g.add(s); } break;
+    case 'africa': y = base(0.14, 0.11); g.add(lathe([[0.06, y], [0.03, y + 0.06], [0.03, y + 0.26], [0.1, y + 0.32], [0.12, y + 0.48], [0.1, y + 0.56], [0.11, y + 0.58], [0.04, y + 0.64], [0.02, y + 0.7], [0, y + 0.72]], M)); handle(g, M, y + 0.44, 0.07, 0.12); break;
+    case 'nations': y = base(0.1, 0.1); g.add(lathe([[0.08, y], [0.06, y + 0.1], [0.05, y + 0.4], [0.075, y + 0.5], [0.06, y + 0.62], [0.025, y + 0.72], [0, y + 0.82]], M, 12)); { const r = new T.Mesh(new T.TorusGeometry(0.085, 0.01, 8, 40), M); r.position.y = y + 0.5; r.rotation.x = Math.PI / 2; g.add(r); } break;
     case 'cup3': y = base(0.1, 0.1); g.add(lathe([[0.06, y], [0.02, y + 0.1], [0.02, y + 0.2], [0.14, y + 0.3], [0.16, y + 0.38], [0.15, y + 0.4]], M)); handle(g, M, y + 0.31, 0.08, 0.15, 0.15); break;
     default: y = base(0.09, 0.1); g.add(lathe([[0.05, y], [0.02, y + 0.08], [0.02, y + 0.16], [0.12, y + 0.26], [0.13, y + 0.38], [0.12, y + 0.4], [0.11, y + 0.38]], M)); handle(g, M, y + 0.28, 0.08, 0.13); break;
   }
@@ -1233,7 +1247,7 @@ function setupShooter() {
   S.foot = Math.random() < 0.25 ? -1 : 1;
   S.C = { x: SPOT.x + 0.1 * S.foot, z: SPOT.z - 0.55 };
   S.S0 = { x: S.C.x + S.foot * rand(1.2, 2.3), z: S.C.z - rand(3.6, 5.2) };
-  S.cel = null; S.R.tilt.rotation.x = 0; S.x = S.C.x; S.z = S.C.z - 0.6; S.head = 0; S.st = 'back'; S.t = 0; S.ph = 0; S.spd = 0;
+  S.cel = null; S.R.tilt.rotation.x = 0; S.x = SPOT.x - S.foot * 1.4; S.z = SPOT.z - 3.4; S.head = 0; S.st = 'carry'; S.t = 0; S.ph = 0; S.spd = 0;
   S.vmax = rand(4, 5.4); S.stutter = Math.random() < 0.22; S.stutDone = false; S.plan = null; S.react = null; S.wait = rand(0.5, 1.3);
 }
 function kickPose(kt) {
@@ -1243,10 +1257,24 @@ function kickPose(kt) {
   if (kt < 0.62) return mix(f(K1), f(K2), smooth((kt - 0.33) / 0.29));
   return mix(f(K2), STAND, smooth(Math.min(1, (kt - 0.62) / 0.5)));
 }
+const _hb = new T.Vector3();
+function carryBall() { S.R.L.hand.getWorldPosition(B.p); S.R.R.hand.getWorldPosition(_hb); B.p.add(_hb).multiplyScalar(0.5); B.p.y = Math.max(BR, B.p.y); }
 function updateShooter(dt) {
   S.t += dt; let p = STAND;
   const toC = () => { const dx = S.C.x - S.x, dz = S.C.z - S.z; return { d: Math.hypot(dx, dz), dx, dz }; };
-  if (S.st === 'back') { // walks back to the start of the run-up, looking at the keeper
+  if (S.st === 'carry') { // walks up with the ball in his hands and puts it on the spot
+    const dx = SPOT.x - S.x, dz = SPOT.z - 0.42 - S.z, d = Math.hypot(dx, dz);
+    if (d > 0.04) { const v = Math.min(1.7, d * 2.5 + 0.3); S.x += dx / d * v * dt; S.z += dz / d * v * dt; S.ph += dt * v * 3.4; p = Object.assign(gait(S.ph, 0.32), { ls: [-0.75, 0, 0.32], rs: [-0.75, 0, -0.32], le: [-0.75, 0.5, 0], re: [-0.75, -0.5, 0] }); S.head = lerpAng(S.head, Math.atan2(dx, dz), 0.12); }
+    else { S.st = 'place'; S.t = 0; }
+    carryBall();
+  } else if (S.st === 'place') {
+    const u = S.t < 0.45 ? smooth(S.t / 0.45) : S.t < 0.8 ? 1 : 1 - smooth((S.t - 0.8) / 0.4);
+    const HOLD = pose({ y: 0.975, ls: [-0.75, 0, 0.32], rs: [-0.75, 0, -0.32], le: [-0.75, 0.5, 0], re: [-0.75, -0.5, 0] });
+    const DOWN = pose({ y: 0.62, sp: [0.75, 0, 0], nk: [-0.5, 0, 0], ls: [-0.9, 0, 0.18], rs: [-0.9, 0, -0.18], le: [-0.2, 0.4, 0], re: [-0.2, -0.4, 0], lh: [-1.15, 0, 0.12], lk: [1.9, 0, 0], la: [-0.6, 0, 0], rh: [-0.3, 0, -0.1], rk: [1.0, 0, 0], ra: [0.5, 0, 0] });
+    p = mix(HOLD, DOWN, u); S.head = lerpAng(S.head, 0, 0.15);
+    if (S.t < 0.5) carryBall(); else B.p.copy(SPOT);
+    if (S.t > 1.25) { S.st = 'back'; S.t = 0; }
+  } else if (S.st === 'back') { // walks back to the start of the run-up, looking at the keeper
     const dx = S.S0.x - S.x, dz = S.S0.z - S.z, d = Math.hypot(dx, dz);
     if (d > 0.05) { const v = Math.min(1.5, d * 2); S.x += dx / d * v * dt; S.z += dz / d * v * dt; S.ph += dt * v * 3.4; p = gait(S.ph, 0.35, true); }
     else { S.st = 'ready'; S.t = 0; }
@@ -1483,7 +1511,7 @@ function prekick() {
 }
 let waveT = 99;
 const sum = a => a.reduce((x, y) => x + y, 0);
-const la = () => /^(Copa|Supercopa)/.test(TOUR.name) ? 'la' : 'el', delT = () => la() === 'la' ? 'de la' : 'del';
+const la = () => /^(Copa|Supercopa|Champions|Premier|Nations)/.test(TOUR.name) ? 'la' : 'el', delT = () => la() === 'la' ? 'de la' : 'del';
 const nick = t => { const w = t.name.split(' '); while (w.length > 1 && /^(Real|RC|RCD|CD|CA|UD|SD|CF|FC|AD|CE|CP|Club|Deportivo|Gimnàstic|de)$/.test(w[0])) w.shift(); while (w.length > 1 && /^(CF|FC|Club|Balompié)$/.test(w[w.length - 1])) w.pop(); return w.join(' '); };
 
 // ---------------------------------------------------------------- recording and replays
@@ -1735,9 +1763,9 @@ function showEnd(afterCere) {
 // ---------------------------------------------------------------- match setup
 function applyTeams() {
   HT = TEAM(CFG.my);
-  const pool = TEAMS.filter(t => t.id !== HT.id);
-  AT = CFG.rival === 'rand' || CFG.rival === HT.id ? pool[(Math.random() * pool.length) | 0] : TEAM(CFG.rival);
   TOUR = D.tournaments.find(t => t.id === CFG.tour) || D.tournaments[0];
+  const pool = D.tourTeams(TOUR).filter(t => t.id !== HT.id);
+  AT = CFG.rival === 'rand' || CFG.rival === HT.id ? pool[(Math.random() * pool.length) | 0] : TEAM(CFG.rival);
   HSQ = mySquad(HT, CFG.num); ASQ = D.squad(AT);
   const takers = (CFG.takers && CFG.takers.length === 5 && CFG.team === HT.id) ? CFG.takers : defaultTakers(HSQ);
   homeOrder = takers.map(i => HSQ[i]).concat(HSQ.filter((p, i) => !takers.includes(i)).sort((a, b) => b.skill - a.skill));
@@ -1750,9 +1778,10 @@ function applyTeams() {
   crowd.paint(HT.kit, AT.kit);
   ART.drawFlag(flagCanvases[0].getContext('2d'), HT, 256, 160); ART.drawFlag(flagCanvases[1].getContext('2d'), AT, 256, 160); flagTexs.forEach(t => t.needsUpdate = true);
   const hb = HT.kit.p, hf = ART.ink(hb), ab = AT.kit.p, af = ART.ink(ab);
-  LED[0].draw(`FINAL · ${TOUR.name.toUpperCase()} · ${HT.name.toUpperCase()} – ${AT.name.toUpperCase()}`, '#0b1b3d', '#ffffff');
+  const th = TOUR.theme || ['#0b1b3d', '#c8f560'];
+  LED[0].draw(`FINAL · ${TOUR.name.toUpperCase()} · ${HT.name.toUpperCase()} – ${AT.name.toUpperCase()}`, th[0], '#ffffff');
   LED[1].draw(`¡VAMOS ${nick(HT).toUpperCase()}!  ·  ${TOUR.name.toUpperCase()}`, hb, hf);
-  LED[2].draw(`TANDA DE PENALTIS  ·  ${HT.short} – ${AT.short}  ·  JUEGO NO OFICIAL`, '#c8f560', '#0b1610');
+  LED[2].draw(`TANDA DE PENALTIS  ·  ${HT.short} – ${AT.short}  ·  JUEGO NO OFICIAL`, th[1], ART.ink(th[1]));
   banners[0].draw(`SIEMPRE CONTIGO, ${nick(HT).toUpperCase()}`, hb, hf);
   banners[1].draw(`¡PARA, ${String(CFG.name).toUpperCase()}!`, HT.kit.s === hb ? '#0b1b3d' : HT.kit.s, HT.kit.s === hb ? '#ffffff' : ART.ink(HT.kit.s));
   banners[2].draw(`VAMOS ${nick(AT).toUpperCase()}`, ab, af);
@@ -1801,9 +1830,16 @@ function mySquad(team, num) { return D.squad(team).map(p => p.num === +num ? Obj
 function defaultTakers(sq) { return sq.map((p, i) => [p.skill, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]); }
 const menu = (() => {
   const selMy = $('selMy'), selRival = $('selRival'), selTour = $('selTour'), selForm = $('selForm');
-  const groups = Object.entries(D.DIVS).map(([d, name]) => `<optgroup label="${esc(name)}">${TEAMS.filter(t => t.div === +d).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
-  selMy.innerHTML = groups; selRival.innerHTML = '<option value="rand">Rival aleatorio</option>' + groups;
-  selTour.innerHTML = D.tournaments.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  // los equipos que se pueden elegir dependen de la competición
+  const fillTeams = () => {
+    const tour = D.tournaments.find(x => x.id === selTour.value), pool = D.tourTeams(tour), my = selMy.value, rv = selRival.value;
+    const groups = Object.entries(D.DIVS).map(([d, name]) => { const l = pool.filter(t => t.div === +d).sort((a, b) => a.name.localeCompare(b.name, 'es')); return l.length ? `<optgroup label="${esc(name)}">${l.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
+    selMy.innerHTML = groups; selRival.innerHTML = '<option value="rand">Rival aleatorio</option>' + groups;
+    selMy.value = pool.some(t => t.id === my) ? my : (pool.find(t => t.id === tour.def) || pool[0]).id;
+    selRival.value = rv !== selMy.value && pool.some(t => t.id === rv) ? rv : 'rand';
+  };
+  const tg = (label, l) => `<optgroup label="${label}">${l.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`;
+  selTour.innerHTML = tg('Competiciones internacionales', D.tournaments.filter(t => t.pool)) + tg('Fútbol español', D.tournaments.filter(t => !t.pool));
   selForm.innerHTML = D.FORMATIONS.map(f => `<option>${f}</option>`).join('');
   let takers = null;
   const kitPrev = (cv, team) => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); if (team) ART.drawKitPreview(g, team, cv.width); else { g.fillStyle = '#ffffff22'; g.font = '800 54px Barlow'; g.textAlign = 'center'; g.fillText('?', cv.width / 2, cv.height * 0.6); } };
@@ -1850,14 +1886,14 @@ const menu = (() => {
   }
   selMy.onchange = () => { if (selRival.value === selMy.value) selRival.value = 'rand'; teamChanged(true); };
   selRival.onchange = () => { if (selRival.value === selMy.value) selRival.value = 'rand'; teamChanged(); };
-  selTour.onchange = () => { $('mTour').textContent = selTour.options[selTour.selectedIndex].text; trophyPrev(); };
+  selTour.onchange = () => { $('mTour').textContent = selTour.options[selTour.selectedIndex].text; trophyPrev(); const before = selMy.value; fillTeams(); if (selMy.value !== before) { takers = null; teamChanged(true); } else teamChanged(); };
   selForm.onchange = drawForm; $('inName').oninput = drawForm; $('inNum').oninput = () => { fillTakers(); drawForm(); };
   document.querySelectorAll('#menuCard .seg button').forEach(b => {
     b.onclick = () => { diff = +b.dataset.d; store('parada-diff', diff); document.querySelectorAll('#menuCard .seg button').forEach(x => x.setAttribute('aria-checked', +x.dataset.d === diff)); };
   });
   function refresh() {
-    selMy.value = TEAM(CFG.my).id; selRival.value = CFG.rival; if (!selRival.value) selRival.value = 'rand';
-    selTour.value = CFG.tour; if (!selTour.value) selTour.value = D.tournaments[0].id;
+    selTour.value = CFG.tour; if (!selTour.value) selTour.value = 'rey';
+    fillTeams(); selMy.value = TEAM(CFG.my).id; if (!selMy.value) fillTeams(); selRival.value = CFG.rival; if (!selRival.value) selRival.value = 'rand';
     selForm.value = CFG.formation; $('inName').value = CFG.name; $('inNum').value = CFG.num;
     $('optRep').checked = !!CFG.replays; $('optCine').checked = !!CFG.cine; $('optMusic').checked = CFG.music !== false;
     document.querySelectorAll('#menuCard .seg button').forEach(x => x.setAttribute('aria-checked', +x.dataset.d === diff));
@@ -2024,5 +2060,5 @@ function boot() {
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (phase === 'menu') applyTeams(); drawBoard(false); renderScore(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 window.__paradaAudio = { A, AU, music, fans, CHANTS };
-window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot };
+window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();

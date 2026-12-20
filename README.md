@@ -8,7 +8,8 @@ Juego de penaltis en 3D en el que tú eres el portero en la tanda de penaltis de
 
 En el menú de inicio eliges:
 
-- **Tu equipo y el rival**, entre los 82 clubes de Primera División, Segunda División y Primera Federación de la temporada 2026-27, con sus plantillas reales. Cada uno lleva una equipación parecida a la real y su afición viste sus colores. El rival puede ser aleatorio.
+- **La competición**: Champions League (36 clubes de la fase liga 2026-27), Premier League (20 clubes 2026-27), Mundial 2026 (48 selecciones), Copa África (24 selecciones), Nations League (16 selecciones de la Liga A) o uno de los torneos españoles. Cada una tiene su propio trofeo (diseño original) y sus colores en las vallas LED.
+- **Tu equipo y el rival**, entre los equipos de esa competición. En los torneos españoles, los 82 clubes de Primera División, Segunda División y Primera Federación de la temporada 2026-27. Todos llevan sus plantillas reales (las de clubes extranjeros y selecciones se tomaron de Wikipedia en diciembre de 2026) y una equipación parecida a la real. El rival puede ser aleatorio.
 - **El torneo de la final**: Copa del Rey, Supercopa de España, los playoffs de ascenso, Copa Federación y trofeos de verano como el Carranza, el Teresa Herrera, el Joan Gamper, el Santiago Bernabéu, el Colombino y otros. Cada uno tiene su propio trofeo.
 - **La dificultad**: Fácil, Normal o Leyenda.
 - **Tu camiseta**: el nombre que sale en la espalda y el dorsal.
@@ -16,6 +17,9 @@ En el menú de inicio eliges:
 - **Repeticiones y celebraciones**: se pueden quitar, y todas se pueden saltar con el botón *Saltar*, `Esc` o `Enter`.
 
 ## Cómo se juega
+
+Antes de cada penalti, el lanzador llega con el balón en las manos, lo coloca en el punto y toma carrerilla.
+
 
 - **Móvil:** el joystick de la izquierda sirve para deslizarte por la línea. El botón *Estirarse* te lanza hacia donde apunta el joystick. También puedes deslizar el dedo en cualquier dirección o tocar un punto de la portería.
 - **Mando:** el stick izquierdo sirve para moverte y apuntar, y **A** (o cualquier botón) para estirarte. Con el stick derecho te lanzas al instante en esa dirección.
