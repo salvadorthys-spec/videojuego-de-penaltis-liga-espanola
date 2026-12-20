@@ -337,6 +337,7 @@ const tournaments = [
   { id: 'mundial', def: 'n_esp', name: 'Mundial 2026', trophy: 'world', metal: 'gold', pool: POOLS.mundial, theme: ['#0b3d2e', '#f5c542'] },
   { id: 'africa', def: 'n_mar', name: 'Copa África', trophy: 'africa', metal: 'gold', pool: POOLS.africa, theme: ['#0e5a2a', '#ffcf3a'] },
   { id: 'nations', def: 'n_esp', name: 'Nations League', trophy: 'nations', metal: 'silver', pool: POOLS.nations, theme: ['#101a3d', '#7fd3ff'] },
+  { id: 'laliga', def: 'bet', name: 'Liga de Primera División', trophy: 'super', metal: 'gold', pool: T.filter(r => r[3] === 1).map(r => r[0]), theme: ['#1a0f3d', '#ff4b44'] },
   { id: 'rey', name: 'Copa del Rey', trophy: 'rey', metal: 'silver' },
   { id: 'super', name: 'Supercopa de España', trophy: 'super', metal: 'silver' },
   { id: 'asc1', name: 'Playoff de ascenso a Primera', trophy: 'plate', metal: 'silver' },

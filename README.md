@@ -16,6 +16,17 @@ En el menú de inicio eliges:
 - **La alineación**: el sistema de juego y el orden de los cinco lanzadores de penalti de tu equipo.
 - **Repeticiones y celebraciones**: se pueden quitar, y todas se pueden saltar con el botón *Saltar*, `Esc` o `Enter`.
 
+## Modo torneo
+
+Ya no se empieza en la final: eliges competición y equipo y juegas el torneo entero, partido a partido. Cada partido es una tanda de penaltis en la que tú eres el portero; los partidos de los demás equipos se simulan.
+
+- **Ligas** (Liga de Primera División y Premier League): todos contra todos, corta (10 jornadas) o completa. Gana el líder de la clasificación.
+- **Champions League**: fase liga de 36 equipos (8 jornadas), eliminatoria previa para los puestos 9.º a 24.º, octavos, cuartos, semifinales y final.
+- **Mundial, Copa África y Nations League**: fase de grupos de 4 (con bombos por nivel) y eliminatorias. En el Mundial y la Copa África pasan también los mejores terceros.
+- **Copas y trofeos españoles**: eliminatoria directa (16 o 4 equipos).
+
+La pantalla del torneo tiene clasificación o grupos, cuadro de eliminatorias, resultados, ranking de porteros del torneo y tu carrera (partidos, victorias, paradas y palmarés). El progreso se guarda en el navegador para continuar otro día. Sigue existiendo la **final rápida** contra el rival que elijas.
+
 ## Cómo se juega
 
 Antes de cada penalti, el lanzador llega con el balón en las manos, lo coloca en el punto y toma carrerilla.
@@ -34,6 +45,7 @@ Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto
 - `index.html`: la página y la interfaz (menú, marcador y controles táctiles).
 - `style.css`: los estilos.
 - `data.js`: equipos, equipaciones, torneos y plantillas reales.
+- `season.js`: motor del modo torneo (calendarios, simulación, clasificaciones, cuadro y ranking).
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 

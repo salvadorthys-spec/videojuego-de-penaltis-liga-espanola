@@ -997,7 +997,10 @@ const fans = {
 };
 
 // ---------------------------------------------------------------- game state
-const match = { home: [], away: [], winner: null, saves: 0 };
+const match = { home: [], away: [], winner: null, saves: 0, rs: 0 };
+// torneo en curso (liga, grupos o eliminatorias) y etiqueta del partido actual
+const SE = window.PARADA_SEASON;
+let SEA = SE.load(), MX = { label: 'Final', final: true };
 let phase = 'menu', pt = 0, gt = 0, shotN = 0;
 const K = { R: keeperRig, x: 0, vx: 0, st: 'stand', t: 0, d: null, lock: true, ph: 0, buffered: null, divedAt: -9, dived: false, minHand: 9 };
 const S = { R: shooterRig, x: 0, z: -15, head: 0, st: 'off', t: 0, ph: 0, spd: 0, foot: 1, plan: null, info: null, react: null };
@@ -1456,6 +1459,7 @@ function finishShot(r) {
   const goal = r === 'goal';
   match.away.push(goal ? 1 : 0);
   if (!goal) match.saves++;
+  if (r === 'save' || r === 'catch') match.rs++;
   if (r === 'save' || r === 'catch') {
     const far = K.dived && K.d && !K.d.vertical && K.d.s > 0.8 && !K.d.block;
     show(r === 'catch' ? '¡ATRAPADA!' : (far ? '¡PARADÓN!' : '¡PARADA!'), 'save');
@@ -1511,7 +1515,7 @@ function prekick() {
 }
 let waveT = 99;
 const sum = a => a.reduce((x, y) => x + y, 0);
-const la = () => /^(Copa|Supercopa|Champions|Premier|Nations)/.test(TOUR.name) ? 'la' : 'el', delT = () => la() === 'la' ? 'de la' : 'del';
+const la = () => /^(Copa|Supercopa|Champions|Premier|Nations|Liga)/.test(TOUR.name) ? 'la' : 'el', delT = () => la() === 'la' ? 'de la' : 'del';
 const nick = t => { const w = t.name.split(' '); while (w.length > 1 && /^(Real|RC|RCD|CD|CA|UD|SD|CF|FC|AD|CE|CP|Club|Deportivo|Gimnàstic|de)$/.test(w[0])) w.shift(); while (w.length > 1 && /^(CF|FC|Club|Balompié)$/.test(w[w.length - 1])) w.pop(); return w.join(' '); };
 
 // ---------------------------------------------------------------- recording and replays
@@ -1737,6 +1741,22 @@ $('skip').addEventListener('click', skip);
 // ---------------------------------------------------------------- end of the final
 function endMatch(w) {
   phase = 'end'; pt = 0; match.winner = w; renderScore();
+  const h = sum(match.home), a = sum(match.away), car = SE.career();
+  car.pj++; if (w === 'home') car.w++; car.sv += match.rs; car.fc += match.away.length;
+  if (SEA) {
+    SE.recordUser(SEA, h + (h === a && w === 'home' ? 1 : 0), a + (h === a && w !== 'home' ? 1 : 0), match.rs, match.away.length, match.home.length - h);
+    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    SE.save(SEA);
+  }
+  SE.saveCareer(car);
+  if (SEA && !MX.final) { // partido de liga, de grupo o eliminatoria: reacción corta y vuelta a la pantalla del torneo
+    const win = w === 'home', champ = SEA.stage === 'done' && SEA.champ === SEA.my;
+    if (win) { CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 3, 950); confetti.burst([HT.kit.p, HT.kit.s, '#ffffff']); } else { CU.uAway.value = 1; sfx.groan(); }
+    setTimeout(() => fans.won(win ? HT : AT), 1200);
+    show(champ ? '¡CAMPEONES!' : win ? '¡VICTORIA!' : 'DERROTA', win || champ ? 'win' : 'goal', champ ? `${HT.name} gana ${la()} ${TOUR.name}` : `${MX.label} · ${HT.short} ${h}–${a} ${AT.short}${SEA.out && !win ? ' · Eliminados' : ''}`, 3200);
+    setTimeout(() => { if (phase === 'end') { castActors(); openTour(); } }, 3400);
+    return;
+  }
   const key = 'parada-titles-' + diff, titles = (+store(key) || 0) + (w === 'home' ? 1 : 0); if (w === 'home') store(key, titles);
   const bestK = 'parada-best-' + diff; store(bestK, Math.max(+store(bestK) || 0, match.saves));
   match.titles = titles;
@@ -1747,6 +1767,7 @@ function endMatch(w) {
   else { show(w === 'home' ? '¡CAMPEONES!' : 'SUBCAMPEONES', w === 'home' ? 'win' : 'goal', w === 'home' ? `${HT.name} gana ${la()} ${TOUR.name}` : `${AT.name} se lleva ${la()} ${TOUR.name}`, 3200); if (w === 'home') confetti.burst([HT.kit.p, HT.kit.s, '#ffffff']); setTimeout(() => { if (phase === 'end') { castActors(); showEnd(); } }, 3000); }
 }
 function showEnd(afterCere) {
+  if (SEA) { openTour(); return; }
   phase = 'post'; pt = 0;
   const w = match.winner, win = w === 'home', faced = match.away.length;
   $('endTitle').innerHTML = win ? `¡Campeones! <b>${esc(TOUR.name)}</b>` : `Subcampeones. <b>Esta vez no.</b>`;
@@ -1760,12 +1781,51 @@ function showEnd(afterCere) {
   $('again').focus();
 }
 
+// ---------------------------------------------------------------- pantalla del torneo
+let tourTab = null;
+function openTour(tab) {
+  phase = 'post'; pt = 0; const s = SEA; if (!s) return toMenu();
+  const tour = D.tournaments.find(t => t.id === s.tour), me = TEAM(s.my), nx = SE.next(s);
+  if (tab) tourTab = tab; else if (!tourTab || !document.querySelector(`#tTabs [data-t="${tourTab}"]`)) tourTab = s.stage === 'table' ? 'tabla' : 'cuadro';
+  $('tCrest').src = ART.crestURL(me, 128);
+  $('tTitle').innerHTML = `${esc(tour.name)} <b>${esc(me.name)}</b>`;
+  const done = s.stage === 'done', champ = done && s.champ === s.my;
+  $('tSub').textContent = champ ? `¡Campeones! ${me.name} gana ${/^(Copa|Supercopa|Champions|Premier|Nations|Liga)/.test(tour.name) ? 'la' : 'el'} ${tour.name}.`
+    : done ? `Torneo terminado. Campeón: ${TEAM(s.champ).name}.${s.out ? ` Tu equipo cayó en: ${s.out}.` : ''}`
+    : s.out ? `Eliminados en: ${s.out}. Puedes simular el resto del torneo para ver quién gana.` : SE.describe(tour, s.len);
+  $('tNext').innerHTML = nx ? `<span class="lbl">${esc(nx.label)}${nx.final ? ' · ¡la final!' : ''}</span><span class="vs"><img src="${ART.crestURL(me, 64)}" alt="" width="40" height="40"><b>${esc(me.name)}</b><i>vs</i><b>${esc(TEAM(nx.opp).name)}</b><img src="${ART.crestURL(TEAM(nx.opp), 64)}" alt="" width="40" height="40"></span>`
+    : champ ? '<span class="lbl big">🏆 ¡Campeones!</span>' : done ? `<span class="lbl">Campeón: ${esc(TEAM(s.champ).name)}</span>` : '';
+  const V = SE.views, body = { tabla: () => V.viewTable(s), cuadro: () => V.viewBracket(s), resultados: () => V.viewResults(s), porteros: () => V.viewKeepers(s, CFG.name || 'Tú'), carrera: () => V.viewCareer(SE.career(), CFG.name || 'Portero') };
+  $('tTabs').innerHTML = [['tabla', s.kind === 'ko' ? '' : s.kind === 'groups' ? 'Grupos' : 'Clasificación'], ['cuadro', s.kind === 'league' ? '' : 'Cuadro'], ['resultados', 'Resultados'], ['porteros', 'Ranking de porteros'], ['carrera', 'Tu carrera']]
+    .filter(x => x[1]).map(([k, l]) => `<button data-t="${k}" role="tab" aria-selected="${k === tourTab}">${l}</button>`).join('');
+  if (!body[tourTab] || !document.querySelector(`#tTabs [data-t="${tourTab}"]`)) tourTab = 'resultados';
+  $('tBody').innerHTML = body[tourTab]();
+  $('tPlay').hidden = !nx; $('tPlay').textContent = nx ? (nx.final ? 'Jugar la final' : `Jugar: ${nx.label.replace(/ de \d+$/, '')}`) : '';
+  $('tSim').hidden = !(s.out && !done); $('tCere').hidden = !champ; $('tQuit').hidden = done; $('tNew').hidden = !done;
+  $('menuCard').hidden = true; $('endCard').hidden = true; $('tourCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu');
+  $('panel').scrollTop = 0;
+  (nx ? $('tPlay') : done ? $('tNew') : $('tSim')).focus({ preventScroll: true });
+}
+$('tTabs').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) openTour(t.dataset.t); });
+function newSeason() {
+  menu.save(); const tour = D.tournaments.find(t => t.id === CFG.tour);
+  SEA = SE.create(tour, CFG.my, CFG.len); SE.save(SEA); tourTab = null;
+  const car = SE.career(); car.tours++; SE.saveCareer(car);
+  resetScene(); applyPreview(); openTour();
+}
+// pinta el estadio con los colores del próximo partido mientras se mira el torneo
+function applyPreview() { const nx = SEA && SE.next(SEA); if (nx) { MX = { label: nx.label, final: nx.final }; applyTeams(); } }
+
 // ---------------------------------------------------------------- match setup
 function applyTeams() {
-  HT = TEAM(CFG.my);
-  TOUR = D.tournaments.find(t => t.id === CFG.tour) || D.tournaments[0];
-  const pool = D.tourTeams(TOUR).filter(t => t.id !== HT.id);
-  AT = CFG.rival === 'rand' || CFG.rival === HT.id ? pool[(Math.random() * pool.length) | 0] : TEAM(CFG.rival);
+  if (SEA) {
+    HT = TEAM(SEA.my); TOUR = D.tournaments.find(t => t.id === SEA.tour); AT = TEAM(SE.next(SEA).opp);
+  } else {
+    HT = TEAM(CFG.my);
+    TOUR = D.tournaments.find(t => t.id === CFG.tour) || D.tournaments[0];
+    const pool = D.tourTeams(TOUR).filter(t => t.id !== HT.id);
+    AT = CFG.rival === 'rand' || CFG.rival === HT.id ? pool[(Math.random() * pool.length) | 0] : TEAM(CFG.rival);
+  }
   HSQ = mySquad(HT, CFG.num); ASQ = D.squad(AT);
   const takers = (CFG.takers && CFG.takers.length === 5 && CFG.team === HT.id) ? CFG.takers : defaultTakers(HSQ);
   homeOrder = takers.map(i => HSQ[i]).concat(HSQ.filter((p, i) => !takers.includes(i)).sort((a, b) => b.skill - a.skill));
@@ -1779,7 +1839,7 @@ function applyTeams() {
   ART.drawFlag(flagCanvases[0].getContext('2d'), HT, 256, 160); ART.drawFlag(flagCanvases[1].getContext('2d'), AT, 256, 160); flagTexs.forEach(t => t.needsUpdate = true);
   const hb = HT.kit.p, hf = ART.ink(hb), ab = AT.kit.p, af = ART.ink(ab);
   const th = TOUR.theme || ['#0b1b3d', '#c8f560'];
-  LED[0].draw(`FINAL · ${TOUR.name.toUpperCase()} · ${HT.name.toUpperCase()} – ${AT.name.toUpperCase()}`, th[0], '#ffffff');
+  LED[0].draw(`${MX.label.toUpperCase()} · ${TOUR.name.toUpperCase()} · ${HT.name.toUpperCase()} – ${AT.name.toUpperCase()}`, th[0], '#ffffff');
   LED[1].draw(`¡VAMOS ${nick(HT).toUpperCase()}!  ·  ${TOUR.name.toUpperCase()}`, hb, hf);
   LED[2].draw(`TANDA DE PENALTIS  ·  ${HT.short} – ${AT.short}  ·  JUEGO NO OFICIAL`, th[1], ART.ink(th[1]));
   banners[0].draw(`SIEMPRE CONTIGO, ${nick(HT).toUpperCase()}`, hb, hf);
@@ -1792,7 +1852,7 @@ function applyTeams() {
   sb.querySelector('.crest.away').style.backgroundImage = `url(${ART.crestURL(AT, 64)})`;
   sb.querySelectorAll('.team')[0].querySelector('.nm').textContent = HT.name; sb.querySelectorAll('.team')[0].querySelector('.sn').textContent = HT.short;
   sb.querySelectorAll('.team')[1].querySelector('.nm').textContent = AT.name; sb.querySelectorAll('.team')[1].querySelector('.sn').textContent = AT.short;
-  $('tour').textContent = 'Final · ' + TOUR.name;
+  $('tour').textContent = MX.label + ' · ' + TOUR.name;
 }
 function resetScene() {
   confetti.stop(); fireworks.stop(); actors = []; podium.visible = false; trophyHome();
@@ -1801,19 +1861,27 @@ function resetScene() {
 }
 function startMatch() {
   audioInit(); resetScene();
+  if (SEA) { const nx = SE.next(SEA); MX = { label: nx.label, final: nx.final }; } else MX = { label: 'Final', final: true };
   applyTeams();
-  match.home = []; match.away = []; match.saves = 0; match.winner = null;
+  match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null;
   $('panel').hidden = true; document.body.classList.remove('menu');
   phase = 'intro'; pt = 0; introFrom.copy(camera.position);
   setupShooter(); S.fresh = true; renderScore();
-  toast(`Final ${delT()} ${TOUR.name}: ${HT.name} – ${AT.name}`);
+  toast(SEA && !MX.final ? `${MX.label} · ${TOUR.name}: ${HT.name} – ${AT.name}` : `Final ${delT()} ${TOUR.name}: ${HT.name} – ${AT.name}`);
   sfx.chant();
 }
-function toMenu() { resetScene(); phase = 'menu'; $('endCard').hidden = true; $('menuCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu'); menu.refresh(); }
+function toMenu() { resetScene(); phase = 'menu'; $('endCard').hidden = true; $('tourCard').hidden = true; $('menuCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu'); menu.refresh(); }
 $('panel').addEventListener('click', e => {
   const id = e.target.id;
-  if (id === 'start') { menu.save(); startMatch(); }
-  else if (id === 'again') startMatch();
+  if (id === 'start') newSeason();
+  else if (id === 'quick') { menu.save(); SEA = null; startMatch(); }
+  else if (id === 'resume') { SEA = SE.load(); if (SEA) { tourTab = null; resetScene(); applyPreview(); openTour(); } }
+  else if (id === 'again') { SEA = null; startMatch(); }
+  else if (id === 'tPlay') { $('tourCard').hidden = true; startMatch(); }
+  else if (id === 'tSim') { SE.simulateRest(SEA); SE.save(SEA); openTour('cuadro'); }
+  else if (id === 'tCere') { match.winner = 'home'; $('tourCard').hidden = true; castActors(); startCeremony(); }
+  else if (id === 'tMenu' || id === 'tNew') toMenu();
+  else if (id === 'tQuit') { if (confirm('¿Abandonar el torneo? Se perderá el progreso de este torneo.')) { SE.save(null); SEA = null; toMenu(); } }
   else if (id === 'cereBtn') startCeremony();
   else if (id === 'toMenu') toMenu();
 });
@@ -1843,7 +1911,14 @@ const menu = (() => {
   selForm.innerHTML = D.FORMATIONS.map(f => `<option>${f}</option>`).join('');
   let takers = null;
   const kitPrev = (cv, team) => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); if (team) ART.drawKitPreview(g, team, cv.width); else { g.fillStyle = '#ffffff22'; g.font = '800 54px Barlow'; g.textAlign = 'center'; g.fillText('?', cv.width / 2, cv.height * 0.6); } };
-  const trophyPrev = () => { const t = D.tournaments.find(x => x.id === selTour.value); $('tourMetal').textContent = t.metal === 'gold' ? 'Trofeo dorado' : 'Trofeo de plata'; };
+  const FMTN = { league: 'Liga', swiss: 'Fase liga y eliminatorias', groups: 'Grupos y eliminatorias', ko: 'Eliminatoria' };
+  const trophyPrev = () => {
+    const t = D.tournaments.find(x => x.id === selTour.value), f = SE.fmtOf(t.id);
+    $('lenWrap').hidden = f.kind !== 'league';
+    $('mFmt').textContent = FMTN[f.kind];
+    $('tourMetal').textContent = SE.describe(t, $('selLen').value) + (t.metal === 'gold' ? ' Trofeo dorado.' : ' Trofeo de plata.');
+  };
+  $('selLen').onchange = trophyPrev;
   function drawForm() {
     const cv = $('formCv'), g = cv.getContext('2d'), w = cv.width, h = cv.height, team = TEAM(selMy.value), sq = mySquad(team, $('inNum').value || CFG.num);
     g.fillStyle = '#1b5a2c'; g.fillRect(0, 0, w, h);
@@ -1894,7 +1969,10 @@ const menu = (() => {
   function refresh() {
     selTour.value = CFG.tour; if (!selTour.value) selTour.value = 'rey';
     fillTeams(); selMy.value = TEAM(CFG.my).id; if (!selMy.value) fillTeams(); selRival.value = CFG.rival; if (!selRival.value) selRival.value = 'rand';
-    selForm.value = CFG.formation; $('inName').value = CFG.name; $('inNum').value = CFG.num;
+    selForm.value = CFG.formation; $('inName').value = CFG.name; $('inNum').value = CFG.num; $('selLen').value = CFG.len || 'short';
+    const sv = SE.load(); $('resume').hidden = !sv;
+    if (sv) { const t = D.tournaments.find(x => x.id === sv.tour), nx = SE.next(sv); $('resume').textContent = `Continuar: ${t.name}${nx ? ' · ' + nx.label.replace(/ de \d+$/, '') : ''}`; }
+    $('start').textContent = sv ? 'Empezar torneo nuevo' : 'Empezar torneo';
     $('optRep').checked = !!CFG.replays; $('optCine').checked = !!CFG.cine; $('optMusic').checked = CFG.music !== false;
     document.querySelectorAll('#menuCard .seg button').forEach(x => x.setAttribute('aria-checked', +x.dataset.d === diff));
     selTour.onchange(); takers = null; teamChanged();
@@ -1902,7 +1980,7 @@ const menu = (() => {
   function save() {
     const name = ($('inName').value || 'PORTERO').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'PORTERO';
     const num = clamp(Math.round(+$('inNum').value || 1), 1, 99);
-    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked, music: $('optMusic').checked });
+    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, len: $('selLen').value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked, music: $('optMusic').checked });
     store('parada-cfg', JSON.stringify(CFG));
   }
   return { refresh, save };
@@ -1920,7 +1998,7 @@ function renderScore() {
   $('sh').textContent = sum(match.home); $('sa').textContent = sum(match.away);
   $('dh').innerHTML = dots(match.home, n); $('da').innerHTML = dots(match.away, n);
   const sd = match.away.length > 5 || (match.away.length === 5 && match.home.length === 5);
-  $('rnd').textContent = match.winner ? `Campeón: ${(match.winner === 'home' ? HT : AT).name}` : sd ? 'Muerte súbita' : `Lanzamiento ${Math.min(5, match.away.length + (phase === 'pre' || phase === 'flight' || phase === 'intro' ? 1 : 0)) || 1} de 5`;
+  $('rnd').textContent = match.winner ? `${MX.final ? 'Campeón' : 'Gana'}: ${(match.winner === 'home' ? HT : AT).name}` : sd ? 'Muerte súbita' : `Lanzamiento ${Math.min(5, match.away.length + (phase === 'pre' || phase === 'flight' || phase === 'intro' ? 1 : 0)) || 1} de 5`;
   drawBoard(sd);
 }
 const boardCrests = {};
@@ -1929,7 +2007,7 @@ function drawBoard(sd) {
   g.fillStyle = '#05070b'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#0d1a33'; g.fillRect(0, 0, w, 74);
   g.fillStyle = '#c8f560'; g.font = '400 42px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(match.winner ? `CAMPEÓN · ${TOUR.name.toUpperCase()}` : (sd ? 'MUERTE SÚBITA · ' : 'PENALTIS · ') + TOUR.name.toUpperCase(), w / 2, 40, 980);
+  g.fillText(match.winner ? `${MX.final ? 'CAMPEÓN' : 'GANA ' + (match.winner === 'home' ? HT : AT).short} · ${TOUR.name.toUpperCase()}` : (sd ? 'MUERTE SÚBITA · ' : 'PENALTIS · ') + TOUR.name.toUpperCase(), w / 2, 40, 980);
   const row = (y, team, arr) => {
     let c = boardCrests[team.id]; if (!c) { c = boardCrests[team.id] = document.createElement('canvas'); c.width = c.height = 96; ART.drawCrest(c.getContext('2d'), team, 96); }
     g.drawImage(c, 34, y - 46, 92, 92);

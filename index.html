@@ -43,19 +43,20 @@
   <div class="card menu" id="menuCard">
     <div class="mhead">
       <img id="myCrest" alt="" width="64" height="64">
-      <div><h2>Final · <b id="mTour">Copa del Rey</b></h2>
-      <p>Tanda de penaltis. Tú eres el portero: elige la competición, tu equipo, el rival y quién tira los penaltis.</p></div>
+      <div><h2><span id="mFmt">Torneo</span> · <b id="mTour">Copa del Rey</b></h2>
+      <p>Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis.</p></div>
     </div>
     <div class="mgrid">
       <section class="box">
         <h3>Tu equipo</h3>
         <div class="pick"><canvas id="kitMine" width="84" height="98" aria-hidden="true"></canvas><select id="selMy" aria-label="Tu equipo"></select></div>
-        <h3>Rival</h3>
+        <h3>Rival <span class="hint">(solo en la final rápida)</span></h3>
         <div class="pick"><canvas id="kitRival" width="84" height="98" aria-hidden="true"></canvas><select id="selRival" aria-label="Equipo rival"></select></div>
       </section>
       <section class="box">
         <h3>Torneo</h3>
         <select id="selTour" aria-label="Torneo"></select>
+        <label id="lenWrap" class="inline">Duración <select id="selLen" aria-label="Duración de la liga"><option value="short">Liga corta (10 jornadas)</option><option value="full">Liga completa</option></select></label>
         <p class="hint" id="tourMetal"></p>
         <h3>Dificultad</h3>
         <div class="seg" role="radiogroup" aria-label="Dificultad">
@@ -93,7 +94,21 @@
     </details>
     <div class="row">
       <p class="legal">Juego no oficial, sin relación con los clubes, los jugadores ni las competiciones. Plantillas reales de la temporada 2026-27. Escudos, balón y trofeos son diseños propios.</p>
-      <button class="go" id="start">Jugar la final</button>
+      <div class="btns"><button id="quick">Final rápida</button><button id="resume" hidden>Continuar torneo</button><button class="go" id="start">Empezar torneo</button></div>
+    </div>
+  </div>
+  <div class="card tour" id="tourCard" hidden>
+    <div class="mhead"><img id="tCrest" alt="" width="64" height="64"><div><h2 id="tTitle"></h2><p id="tSub"></p></div></div>
+    <div id="tNext" class="tnext"></div>
+    <div id="tTabs" class="ttabs" role="tablist" aria-label="Información del torneo"></div>
+    <div id="tBody" class="tbody"></div>
+    <div class="row end">
+      <button id="tQuit">Abandonar torneo</button>
+      <button id="tMenu">Menú</button>
+      <button id="tNew" hidden>Nuevo torneo</button>
+      <button id="tSim" hidden>Simular el resto del torneo</button>
+      <button id="tCere" hidden>Ver la entrega de la copa</button>
+      <button class="go" id="tPlay">Jugar</button>
     </div>
   </div>
   <div class="card" id="endCard" hidden>
@@ -114,6 +129,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="data.js"></script>
 <script src="art.js"></script>
+<script src="season.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
