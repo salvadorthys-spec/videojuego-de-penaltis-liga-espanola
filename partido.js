@@ -285,7 +285,7 @@ function start(m) {
   score = [0, 0]; scorers = []; M.reds = [0, 0]; M.diveT = 0; M.goalVar = null; pend = null; V = null; gone = []; ball.off = ball.offDoubt = null; shots = [0, 0]; posT = [0, 0]; clock = 0; half = 1;
   lineup();
   $('panel').hidden = true; document.body.classList.remove('menu'); document.body.classList.add('partido');
-  $('psb').hidden = false; $('pbtns').hidden = false; hud();
+  $('psb').hidden = false; $('pbtns').hidden = false; $('pPause').hidden = false; paused = false; $('ppause').hidden = true; hud();
   $('psbCh').style.backgroundImage = `url(${C.ART.crestURL(M.HT, 48)})`; $('psbCa').style.backgroundImage = `url(${C.ART.crestURL(M.AT, 48)})`;
   C.wipe(); C.present({ top: `${M.TOUR.name} · ${M.MX.label}`, a: M.HT, b: M.AT, sub: `Partido · ${M.CFG.dur || 4} minutos por partido`, ms: 4200 });
   if (C.music) C.music.want('intro');
@@ -372,10 +372,11 @@ function shoot(e, pw, aimZ) {
 function keeperReact(t, tc, zc, yc, sp) {
   const k = ents.find(e => e.team === t && e.gk); if (!k) return;
   const onT = Math.abs(zc) < GW && yc < GH, reach = Math.abs(zc - k.z) + Math.max(0, yc - 1.8) * 0.8;
-  const base = (t === 1 ? [0.8, 0.88, 0.94][C.diff] : 0.9) + (M.str[t] - 0.5) * 0.14;
-  let p = clamp(base - reach / 7 - (sp - 20) * 0.012 - (tc < 0.45 ? 0.2 : 0) + clamp((tc - 0.6) * 0.5, 0, 0.3), 0.06, 0.95);
+  // el portero rival (máquina) lee antes el tiro, llega más lejos y se equivoca menos
+  const R = t === 1, base = (R ? [0.85, 0.92, 0.97][C.diff] : 0.9) + (M.str[t] - 0.5) * (R ? 0.1 : 0.14);
+  let p = clamp(base - reach / (R ? 10 : 7) - (sp - 20) * (R ? 0.008 : 0.012) - (tc < 0.45 ? (R ? 0.1 : 0.2) : 0) + clamp((tc - 0.6) * 0.5, 0, 0.3), R ? 0.14 : 0.06, R ? 0.97 : 0.95);
   if (!onT) p = 0.98;
-  k.plan = { at: Math.max(0, tc - 0.42), z: Math.random() < p ? zc : zc + (Math.random() < 0.5 ? -1 : 1) * rand(1.3, 2.4), y: yc, save: onT && Math.random() < p, done: false, t: 0 };
+  k.plan = { at: Math.max(0, tc - (R ? 0.52 : 0.42)), z: Math.random() < p ? zc : zc + (Math.random() < 0.5 ? -1 : 1) * rand(1.3, 2.4), y: yc, save: onT && Math.random() < p, done: false, t: 0 };
 }
 function tackle(e) {
   if (e.act) return;
@@ -508,6 +509,16 @@ function gkUpdate(k, dt) {
   // sale a por el balón suelto dentro del área
   const inBox = Math.abs(ball.p.x - s * -HL) < 16 && Math.abs(ball.p.z) < BOX_Z && Math.sign(ball.p.x) === -s;
   if (!ball.owner && inBox && !ball.shot && st === 'live') { const near = nearestOf(k.team, ball.p.x, ball.p.z); const enemy = nearestOf(1 - k.team, ball.p.x, ball.p.z); if (near === k || Math.hypot(ball.p.x - k.x, ball.p.z - k.z) < Math.hypot(ball.p.x - enemy.x, ball.p.z - enemy.z)) return moveTo(k, ball.p.x, ball.p.z, 6.5, dt); }
+  if (k.team === 1) {
+    // achica: en un mano a mano sale a tapar el ángulo; si no, se coloca entre el balón y el centro de la portería
+    const o = ball.owner, gx = s * -HL;
+    if (o && o.team !== k.team && st === 'live' && !ball.shot) {
+      const dg = Math.hypot(o.x - gx, o.z);
+      if (dg < 15 && Math.abs(o.z) < BOX_Z + 2) { const out = clamp((15 - dg) * 0.45, 1.5, 5.5), ux = (o.x - gx) / dg, uz = o.z / dg; return moveTo(k, gx + ux * out, uz * out, 7.2, dt); }
+    }
+    const dx = ball.p.x - gx, dz = ball.p.z, dd = Math.hypot(dx, dz) || 1, out = clamp(dd * 0.06, 0.6, 3.2);
+    return moveTo(k, gx + dx / dd * out, clamp(dz / dd * out * 1.6, -2.9, 2.9), 6.4, dt);
+  }
   moveTo(k, lineX + s * clamp(Math.abs(ball.p.x - lineX) * 0.04, 0, 2.5), clamp(ball.p.z * 0.14, -2.6, 2.6), 5, dt);
 }
 
@@ -640,9 +651,9 @@ function pickups() {
     const d = Math.hypot(e.x - ball.p.x, e.z - ball.p.z);
     if (e.gk) {
       const myBox = Math.sign(ball.p.x) === -dirOf(e.team) && Math.abs(ball.p.x) > BOX_X && Math.abs(ball.p.z) < BOX_Z;
-      const reach = e.act && e.act.type === 'dive' ? 1.6 : 1.0;
+      const R = e.team === 1, reach = e.act && e.act.type === 'dive' ? (R ? 1.85 : 1.6) : (R ? 1.2 : 1.0);
       if (myBox && d < reach && ball.p.y < 2.6) {
-        if (ball.shot && ball.shot.team !== e.team && e.plan && !e.plan.save && Math.random() < 0.85) continue; // no llega
+        if (ball.shot && ball.shot.team !== e.team && e.plan && !e.plan.save && Math.random() < (R ? 0.78 : 0.85)) continue; // no llega
         if (sp > 17 && Math.random() < 0.55) { // despeja con la mano
           ball.v.x *= -0.35; ball.v.z = rand(-7, 7); ball.v.y = rand(2, 5); release(e, 0.35); ball.shot = null; C.sfx.glove(); C.show('¡PARADÓN!', 'save', e.name, 1300); C.sfx.roar(0.5, 2, 900); return;
         }
@@ -1046,12 +1057,38 @@ function finish() {
   if (NET.role) { if (NET.role === 'host') NET.send({ t: 'end', sc: score }); setTimeout(() => { stop(); NET.close(); C.toMenu(); }, 3200); return; }
   setTimeout(() => { stop(); C.onEnd(res); }, 2900);
 }
-function stop() { M.active = false; H2 = null; $('cineui').hidden = true; $('pvar').hidden = true; $('pcard').hidden = true; V = null; pend = null; if (REF.card) REF.card.visible = false; OFFL.forEach(l => { l.visible = false; }); RP = null; document.body.classList.remove('partido'); $('psb').hidden = true; $('pbtns').hidden = true; $('pow').classList.remove('on'); charging = false; btn.sprint = false; }
+function stop() { M.active = false; H2 = null; $('cineui').hidden = true; $('pvar').hidden = true; $('pcard').hidden = true; V = null; pend = null; if (REF.card) REF.card.visible = false; OFFL.forEach(l => { l.visible = false; }); RP = null; document.body.classList.remove('partido'); $('psb').hidden = true; $('pbtns').hidden = true; $('pPause').hidden = true; $('ppause').hidden = true; paused = false; $('pow').classList.remove('on'); charging = false; btn.sprint = false; }
+
+// ---------------------------------------------------------------- pausa y ajustes dentro del partido
+let paused = false;
+function pauseOpen() {
+  if (!M.active || !$('ppause').hidden) return;
+  paused = !NET.role; // en online el partido no se para
+  $('ppNet').hidden = !NET.role; $('ppTitle').textContent = NET.role ? 'Menú' : 'Pausa';
+  $('ppScore').textContent = `${M.HT.short} ${score[0]} – ${score[1]} ${M.AT.short} · ${$('psbT').textContent}`;
+  $('ppSound').checked = $('snd').getAttribute('aria-pressed') !== 'false';
+  $('ppMusic').checked = M.CFG.music !== false; $('ppRep').checked = !!M.CFG.replays;
+  document.querySelectorAll('#ppDiff button').forEach(b => b.setAttribute('aria-checked', +b.dataset.pd === C.diff));
+  $('ppDiff').closest('section').querySelector('h3').hidden = $('ppDiff').hidden = NET.role === 'guest';
+  btn.pass = btn.shoot = btn.lob = btn.sprint = btn.sw = false; charging = false; $('pow').classList.remove('on');
+  $('ppause').hidden = false; $('pPause').hidden = true; $('ppResume').focus();
+}
+function pauseClose() { if ($('ppause').hidden) return; $('ppause').hidden = true; paused = false; if (M.active) $('pPause').hidden = false; }
+function pauseQuit() { pauseClose(); const wasNet = !!NET.role; stop(); if (wasNet) NET.close(); C.toMenu(); C.toast(wasNet ? 'Has salido del partido online.' : 'Partido abandonado.'); }
+(function pauseInit() {
+  $('pPause').onclick = pauseOpen; $('ppResume').onclick = pauseClose; $('ppQuit').onclick = pauseQuit;
+  $('ppSound').onchange = e => { const on = $('snd').getAttribute('aria-pressed') !== 'false'; if (on !== e.target.checked) $('snd').click(); };
+  $('ppMusic').onchange = e => { const m = $('optMusic'); m.checked = e.target.checked; m.dispatchEvent(new Event('change')); M.CFG.music = e.target.checked; };
+  $('ppRep').onchange = e => { M.CFG.replays = e.target.checked; $('optRep').checked = e.target.checked; try { localStorage.setItem('parada-cfg', JSON.stringify(M.CFG)); } catch (er) {} };
+  document.querySelectorAll('#ppDiff button').forEach(b => { b.onclick = () => { const m = document.querySelector(`#menuCard .seg button[data-d="${b.dataset.pd}"]`); if (m) m.click(); document.querySelectorAll('#ppDiff button').forEach(x => x.setAttribute('aria-checked', x === b)); }; });
+})();
 
 // ---------------------------------------------------------------- controles
 const KEYMAP = { j: 'pass', ' ': 'pass', k: 'shoot', enter: 'shoot', l: 'lob', shift: 'sprint', q: 'sw', e: 'sw' };
 function key(k, down, ev) {
-  if (NET.role === 'guest') { const a = KEYMAP[k] || (k === 'escape' ? 'pass' : null); if (a) { ev.preventDefault(); if (!(down && ev.repeat)) press(a, down); } return; }
+  if (!$('ppause').hidden) { if (down && (k === 'escape' || k === 'p')) { ev.preventDefault(); pauseClose(); } return; }
+  if (down && (k === 'p' || (k === 'escape' && !['intro', 'replay', 'var'].includes(st)))) { ev.preventDefault(); return pauseOpen(); }
+  if (NET.role === 'guest') { const a = KEYMAP[k] || (k === 'escape' ? 'pass' : null); if (k === 'escape' && st !== 'intro' && st !== 'replay' && st !== 'var') return; if (a) { ev.preventDefault(); if (!(down && ev.repeat)) press(a, down); } return; }
   if (down && st === 'var' && ['enter', ' ', 'escape', 'j', 'k'].includes(k)) { ev.preventDefault(); return skipVAR(); }
   if (down && (st === 'intro' || st === 'replay') && ['enter', ' ', 'escape', 'j', 'k'].includes(k)) { ev.preventDefault(); return st === 'intro' ? endIntro() : endReplay(); }
   const a = KEYMAP[k]; if (!a) return;
@@ -1061,6 +1098,8 @@ function key(k, down, ev) {
 const padPrev = {};
 function pad(gp) {
   const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  if (b(9) && !padPrev[9]) { padPrev[9] = true; return $('ppause').hidden ? pauseOpen() : pauseClose(); } padPrev[9] = b(9);
+  if (!$('ppause').hidden) { if (b(1) && !padPrev[1]) pauseClose(); padPrev[1] = b(1); return; }
   const map = [[0, 'pass'], [1, 'shoot'], [2, 'lob'], [3, 'sw'], [5, 'sprint'], [7, 'sprint'], [4, 'sw']];
   for (const [i, a] of map) { const v = b(i); if (v !== !!padPrev[i]) press(a, v); padPrev[i] = v; }
 }
@@ -1198,7 +1237,7 @@ async function loadPeer() {
   if (!window.RTCPeerConnection) throw new Error('Este navegador no permite jugar online. Abre el juego en Safari o Chrome y actualiza el iPad.');
   if (window.Peer) return;
   // la librería va dentro del juego; si aun así falla, se intenta desde internet
-  try { await loadScript('vendor/peerjs.min.js?v=online3'); } catch (e) { try { await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); } catch (e2) {} }
+  try { await loadScript('vendor/peerjs.min.js?v=pausa1'); } catch (e) { try { await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); } catch (e2) {} }
   if (!window.Peer) throw new Error('No se pudo cargar la conexión online. Revisa internet y vuelve a pulsar.');
 }
 const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
@@ -1257,5 +1296,5 @@ function netInit() {
   $('netIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') netJoin(); };
 }
 netInit();
-window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, stop, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
+window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); if (paused) { render(); return; } frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, stop, get paused() { return paused; }, pauseOpen, pauseClose, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
 })();

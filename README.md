@@ -33,6 +33,12 @@ El menú principal es un centro de juego con tres pestañas, con el estadio en 3
 
 Arriba a la derecha sale tu club con su escudo y su media. En el móvil, los botones para empezar quedan siempre abajo.
 
+## Pausa y portero rival
+
+Durante el partido hay un botón de **pausa** arriba (también <kbd>P</kbd>, <kbd>Esc</kbd> o Start en el mando). El menú de pausa permite reanudar, cambiar la dificultad, el sonido, la música y las repeticiones, ver los controles o abandonar el partido. En online el partido no se para mientras el menú está abierto.
+
+El portero del equipo rival es más listo: lee antes los tiros, llega más lejos en la estirada, se coloca tapando el ángulo y sale a achicar en los mano a mano.
+
 ## Partido online
 
 El modo Partido se puede jugar entre dos iPads (o móviles u ordenadores), cada uno en su casa y por internet (no es pantalla partida):
