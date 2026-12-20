@@ -13,6 +13,7 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 ## Presentación y ambiente
 
 - **Pantalla de inicio** animada con el logo y una fanfarria.
+- **Intro animada** en 3D al abrir el juego (unos 20 segundos): se encienden los focos del estadio por bloques, la afición canta con bengalas, el lanzador espera junto al balón, primer plano del portero, el penalti a cámara lenta y la parada que lo manda por encima del larguero, con el título PARADA a pantalla completa. Se salta con el botón «Saltar intro», con Intro, Espacio o Esc, y se puede volver a ver desde el menú con «Ver la intro».
 - **Presentación de cada partido** con los dos escudos, el VS y el nombre de la competición y la ronda, con cortinilla de entrada y un himno compuesto para el juego. En los penaltis, la cámara vuela sobre el estadio. En el modo Partido, los dos equipos salen formados en el centro del campo con el árbitro.
 - **Repetición de cada gol** a cámara lenta en el modo Partido (lateral y desde detrás de la portería). Se puede saltar.
 - **Fanfarrias** en los goles de tu equipo, en el saque inicial y en el descanso, y presentación al empezar un torneo.

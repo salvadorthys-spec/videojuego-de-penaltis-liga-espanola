@@ -92,6 +92,7 @@
       <label><input type="checkbox" id="optRep"> Repeticiones a cámara lenta</label>
       <label><input type="checkbox" id="optCine"> Celebración con cámaras de dron</label>
       <label><input type="checkbox" id="optMusic"> Música y cánticos de la afición</label>
+      <button type="button" id="replayIntro" class="mini">Ver la intro</button>
       <span class="hint">Todo se puede saltar con el botón Saltar, Esc o Enter.</span>
     </div>
     <details>
@@ -140,6 +141,15 @@
 <div id="fade"></div>
 <div id="vs" hidden aria-live="polite"></div>
 <div id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="trailer" hidden>
+  <div id="trDark"></div>
+  <div class="bar top"></div><div class="bar bot"></div>
+  <div id="trCap"></div>
+  <div id="trFlash"></div>
+  <div id="trTitle"><h1>PARA<b>DA</b></h1><p>Portero · Partido · Tanda completa</p></div>
+  <div id="trGo">Toca para jugar</div>
+  <button id="trSkip">Saltar intro ⏭</button>
+</div>
 <div id="splash" hidden>
   <div class="sbg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="slogo">

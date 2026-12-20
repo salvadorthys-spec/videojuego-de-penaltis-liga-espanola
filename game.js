@@ -2200,7 +2200,7 @@ function setFov(f) { const v = f || baseFov; if (Math.abs(camera.fov - v) > 0.01
 const celCam = { on: false, p: new T.Vector3() };
 function updateCamera(dt) {
   const t = performance.now() / 1000;
-  if (phase === 'cine' || phase === 'cere') { setFov(0); return; }
+  if (phase === 'cine' || phase === 'cere' || phase === 'trailer') { if (phase !== 'trailer') setFov(0); return; }
   if (phase === 'menu' || phase === 'post' || phase === 'end') {
     setFov(0);
     const c = phase === 'menu' ? new T.Vector3(0, 0, -8) : (actors.length ? CINE.cp : new T.Vector3(0, 0, -8));
@@ -2248,6 +2248,93 @@ function updateCamera(dt) {
   camera.lookAt(camX * 0.5, 0.95, -8);
 }
 
+// ---------------------------------------------------------------- intro animada del juego
+// Seis planos: se encienden los focos, la grada, el lanzador, el portero, el penalti a cámara lenta con paradón y el título.
+let TR = null;
+const TRC = [[0, 'ESTA NOCHE SE DECIDE TODO'], [2.8, 'TODA LA AFICIÓN CONTIGO'], [5.6, 'ONCE METROS'], [7.8, 'UN PORTERO'], [9.8, '']];
+function startTrailer() {
+  resetScene(); applyTeams(); phase = 'trailer'; pt = 0;
+  TR = { t: 0, ts: 1, cap: -1, kicked: false, hit: false, dove: false, title: false, side: Math.random() < 0.5 ? -1 : 1, lights: 0, v: new T.Vector3(), bt: 0 };
+  $('panel').hidden = true; document.body.classList.add('trailer');
+  const tr = $('trailer'); tr.hidden = false; tr.className = 'on'; $('trTitle').classList.remove('on'); $('trGo').classList.remove('on'); $('trDark').style.opacity = 1;
+  const info = awayOrder[0]; S.info = info; dress(S.R, AT, null, info.num, info.name.split(' ').pop(), lookOf(AT, info)); S.foot = 1; S.C = { x: SPOT.x + 0.1, z: SPOT.z - 0.55 };
+  S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0; S.ph = 0; S.R.tilt.rotation.set(0, 0, 0);
+  K.lock = true; K.st = 'stand'; K.x = 0; K.cel = null; K.dived = false;
+  B.live = false; B.held = false; B.result = null; B.p.copy(SPOT); ballMesh.quaternion.identity();
+  CU.uHome.value = 0; CU.uAway.value = 0; refRig.root.visible = false; for (const l of lineup) l.P.root.visible = false;
+}
+function trCap(i) { const c = $('trCap'); c.textContent = TRC[i][1]; c.classList.remove('on'); void c.offsetWidth; if (TRC[i][1]) c.classList.add('on'); }
+function trClunk() { if (!A.ctx) return; tn(55, 0.5, 0.5, 'sine', 30); nz(0.18, 900, 0.8, 0.35, 'bandpass'); }
+function updateTrailer(rdt) {
+  const R = TR; if (!R) return;
+  R.ts = R.t > 10.15 && R.t < 11.25 ? 0.3 : 1; const dt = rdt * R.ts; R.t += dt; const t = R.t;
+  for (let i = TRC.length - 1; i >= 0; i--) if (t >= TRC[i][0]) { if (R.cap !== i) { R.cap = i; trCap(i); } break; }
+  // plano 1: focos que se encienden por bancos
+  const lit = t < 0.7 ? 0 : t < 1.2 ? 1 : t < 1.7 ? 2 : 3;
+  if (lit > R.lights) { R.lights = lit; trClunk(); if (lit === 3) { sfx.roar(0.5, 3, 850); CU.uFlash.value = 1; } }
+  $('trDark').style.opacity = [1, 0.72, 0.42, 0][lit] * (t < 2.4 ? 1 : 0);
+  if (t > 2.8 && !R.crowd) { R.crowd = true; CU.uHome.value = 1; waveT = 0; CU.uWaveAmp.value = 1; fireworks.start([HT.kit.p, HT.kit.s, '#ffe14d']); if (A.ctx) CHANTS.team(HT, { level: 0.6, bpm: 140, at: 0.2 }); }
+  if (t > 2.8 && t < 9.4) CU.uHome.value = Math.max(CU.uHome.value, 0.7);
+  // lanzador
+  let p = STAND;
+  if (t < 9.6) { // de pie junto al balón, mirándolo
+    p = pose({ sp: [0.18, 0, 0], nk: [0.45, 0, 0], ls: [0, 0, 0.12], rs: [0, 0, -0.12], le: [-0.25, 0, 0], re: [-0.25, 0, 0] });
+    if (t > 7.0) p = mix(p, pose({ sp: [0.05, 0, 0], nk: [-0.1, 0, 0], ls: [0, 0, 0.2], rs: [0, 0, -0.2] }), smooth(Math.min(1, (t - 7) / 0.5)));
+    S.x = 0.12; S.z = SPOT.z - 0.62; S.head = 0;
+  } else if (t < 10.25) { // carrera
+    if (!R.run) { R.run = true; S.x = 1.5; S.z = SPOT.z - 4.4; S.spd = 3; }
+    const dx = S.C.x - S.x, dz = S.C.z - S.z, d = Math.hypot(dx, dz) || 1; S.spd = lerp(S.spd, 5.2, 1 - Math.exp(-dt * 3)); const st = Math.min(d, S.spd * dt);
+    S.x += dx / d * st; S.z += dz / d * st; S.ph += dt * S.spd * 3.6; p = S.runPose = gait(S.ph, clamp(S.spd / 5, 0.3, 1)); S.head = Math.atan2(dx, dz);
+    if (t > 9.75 && !R.whistle) { R.whistle = true; sfx.whistle(); }
+  } else { // golpeo
+    if (!R.k0) R.k0 = { x: S.x, z: S.z, t };
+    const kt = t - R.k0.t, u = Math.min(1, kt / 0.24); S.x = lerp(R.k0.x, S.C.x, u); S.z = lerp(R.k0.z, S.C.z, u);
+    if (kt > 0.33) S.z = S.C.z + easeOut(Math.min(1, (kt - 0.33) / 0.9)) * 0.7;
+    p = kickPose(kt); S.head = 0;
+    if (kt >= 0.33 && !R.kicked) { R.kicked = true; R.bt = 0; sfx.kick(); R.tgt = new T.Vector3(R.side * 2.75, 2.05, 0); }
+  }
+  apply(S.R, p); S.R.root.position.set(S.x, p.y, S.z); S.R.face.rotation.y = S.head;
+  // balón: vuelo a la escuadra y el paradón
+  if (R.kicked && !R.hit) {
+    R.bt += dt; const u = Math.min(1, R.bt / 0.62), tg = R.tgt;
+    B.p.set(lerp(SPOT.x, tg.x, u), BR + (tg.y - BR) * u + Math.sin(u * Math.PI) * 0.35, lerp(SPOT.z, KZ - 0.1, u));
+    ballMesh.rotateX(dt * 30);
+    if (!R.dove && R.bt > 0.08) { R.dove = true; K.lock = false; const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.5, 1)); }
+    if (u >= 1) { R.hit = true; R.v.set(R.side * 3.2, 7.5, 4.5); sfx.glove(); sfx.roar(0.9, 4, 1000); CU.uFlash.value = 1; CU.uHome.value = 1; shake = 0.5; trTitle(); }
+  } else if (R.hit) { R.v.y -= 9.81 * dt; B.p.addScaledVector(R.v, dt); if (B.p.y < BR) { B.p.y = BR; R.v.y = Math.abs(R.v.y) * 0.4; R.v.x *= 0.7; R.v.z *= 0.7; } ballMesh.rotateZ(dt * 12); }
+  else B.p.copy(SPOT);
+  updateKeeper(dt);
+  // cámara
+  let cp, cl, fov = 40;
+  if (t < 2.8) { const u = t / 2.8; cp = lookTmp.set(-3 + u * 2, 1.3 + u * 0.6, -21); cl = new T.Vector3(-20 + u * 14, 14 - u * 6, -44); fov = 52; }
+  else if (t < 5.6) { const u = smooth((t - 2.8) / 2.8); cp = lookTmp.set(lerp(-22, 22, u), lerp(8, 12, u), -20); cl = new T.Vector3(lerp(-14, 14, u), 7, -44); fov = 46; }
+  else if (t < 7.8) { const u = smooth((t - 5.6) / 2.2); cp = lookTmp.set(1.3 - u * 0.5, 0.35 + u * 0.15, SPOT.z + 4.4 - u * 1.2); cl = new T.Vector3(0.05, 0.95, SPOT.z - 0.5); fov = 40; }
+  else if (t < 9.6) { const u = (t - 7.8) / 1.8; cp = lookTmp.set(1.1 - u * 0.5, 1.35, KZ - 3.6 + u * 0.8); cl = new T.Vector3(K.x, 1.15, KZ); fov = 34; }
+  else if (t < 10.25) { cp = lookTmp.set(5.2, 1.2, SPOT.z - 0.8); cl = new T.Vector3(S.x * 0.5, 0.9, S.z + 0.8); fov = 40; }
+  else if (t < 11.2) { const u = smooth(Math.min(1, (t - 10.25) / 0.95)); cp = lookTmp.set(lerp(-1.6, -1.0, u), lerp(1.45, 1.6, u), lerp(SPOT.z - 3.4, SPOT.z - 1.2, u)); cl = new T.Vector3(B.p.x * 0.35, 1.25, -1); fov = 44; }
+  else { const u = smooth(Math.min(1, (t - 11.2) / 4)); const a = R.side * (0.3 + u * 0.7); cp = lookTmp.set(K.x + Math.sin(a) * 6.5, 1.6 + u * 1.8, KZ - Math.cos(a) * 6.5); cl = new T.Vector3(K.x, 1.0 + u * 1.2, KZ); fov = 42; }
+  camera.position.copy(cp); if (shake > 0 && !reduceMotion) { camera.position.x += (Math.random() - 0.5) * shake * 0.3; camera.position.y += (Math.random() - 0.5) * shake * 0.3; }
+  shake = Math.max(0, shake - rdt); camera.lookAt(cl); setFov(fov);
+  if (t > 11.9 && !R.go) { R.go = true; $('trGo').classList.add('on'); confetti.burst([HT.kit.p, HT.kit.s, '#ffe14d', '#ffffff'], 0, -6); }
+  if (t > 22) endTrailer();
+}
+function trTitle() {
+  const R = TR; if (R.title) return; R.title = true;
+  const tt = $('trTitle'); tt.classList.remove('on'); void tt.offsetWidth; tt.classList.add('on');
+  const fl = $('trFlash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  music.want(null); setTimeout(() => music.sting('title'), 120);
+}
+function endTrailer() {
+  if (phase !== 'trailer') return; TR = null;
+  $('trailer').hidden = true; $('trailer').className = ''; document.body.classList.remove('trailer');
+  refRig.root.visible = true; for (const l of lineup) l.P.root.visible = true; B.p.copy(SPOT); K.lock = true;
+  const f = $('fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380);
+  toMenu();
+}
+$('trSkip').addEventListener('click', e => { e.stopPropagation(); endTrailer(); });
+$('trailer').addEventListener('click', () => { if (TR && TR.t > 11) endTrailer(); });
+addEventListener('keydown', e => { if (phase === 'trailer' && ['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); endTrailer(); } }, true);
+
 // ---------------------------------------------------------------- main loop
 let last = performance.now() / 1000, refWhistle = 0;
 const PLAY = new Set(['intro', 'pre', 'run', 'flight', 'result', 'home']);
@@ -2277,7 +2364,7 @@ function frame() {
     if (phase === 'pre' || phase === 'home' || phase === 'intro' || phase === 'end') fans.idle();
     else if ((phase === 'cere' || phase === 'post') && fans.now() > fans.busy) fans.won(match.winner === 'home' ? HT : AT);
     AU.crowd.gain.setTargetAtTime(phase === 'run' || phase === 'flight' ? 0.12 : phase === 'menu' ? 0 : 1, A.ctx.currentTime, phase === 'run' ? 0.5 : 0.25);
-    music.want(phase === 'menu' ? (SPLASH ? null : 'menu') : phase === 'intro' && pt < INTRO - 0.6 && !PEN ? 'intro' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
+    music.want(phase === 'trailer' ? (TR && TR.t < 12.6 ? 'intro' : null) : phase === 'menu' ? (SPLASH ? null : 'menu') : phase === 'intro' && pt < INTRO - 0.6 && !PEN ? 'intro' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
   }
   if (A.bed && A.ctx) A.bed.gain.setTargetAtTime(phase === 'run' ? 0.06 : 0.09 + CU.uHome.value * 0.05, A.ctx.currentTime, 0.3);
   // actors
@@ -2285,10 +2372,10 @@ function frame() {
   else if (phase === 'cine' || phase === 'cere') updateDirector(dt);
   else if (phase === 'post') { for (const a of actors) updateActor(a, dt); if (CINE.lifted && trophy.parent === scene) updateCere(0); }
   else {
-    if (phase !== 'menu') { updateKeeper(dt); updateShooter(dt); }
+    if (phase === 'trailer') updateTrailer(dt);
+    else if (phase !== 'menu') { updateKeeper(dt); updateShooter(dt); }
     else { apply(K.R, READY); K.R.root.position.set(0, READY.y + Math.sin(gt * 5) * 0.01, KZ); K.R.face.rotation.y = Math.PI; apply(S.R, STAND); S.R.root.position.set(0.1, 0.975, -12); }
-    const sub = 4; for (let i = 0; i < sub; i++) stepBall(dt / sub);
-    judge();
+    if (phase !== 'trailer') { const sub = 4; for (let i = 0; i < sub; i++) stepBall(dt / sub); judge(); }
     ballMesh.position.copy(B.p);
     net.update(dt);
     recFrame();
@@ -2320,15 +2407,16 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 window.__paradaAudio = { A, AU, music, fans, CHANTS };
 function closeSplash() {
-  if (!SPLASH) return; SPLASH = false; audioInit(); setTimeout(() => music.sting('title'), 60);
+  if (!SPLASH) return; SPLASH = false; audioInit();
   const sp = $('splash'); sp.classList.add('out'); setTimeout(() => { sp.hidden = true; }, 700);
-  const mc = $('menuCard'); mc.classList.remove('enter'); void mc.offsetWidth; mc.classList.add('enter');
+  startTrailer();
 }
+$('replayIntro').addEventListener('click', () => { audioInit(); startTrailer(); });
 $('splash').addEventListener('click', closeSplash);
 addEventListener('keydown', e => { if (SPLASH && !$('splash').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); closeSplash(); } }, true);
 // piezas compartidas con el modo partido (partido.js)
 window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
   sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
   get diff() { return diff; }, setPhase(p) { phase = p; }, present, hidePresent, wipe, get TOUR() { return TOUR; }, onEnd: res => partidoEnd(res) };
-window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
+window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();
