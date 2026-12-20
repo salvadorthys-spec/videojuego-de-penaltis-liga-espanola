@@ -48,49 +48,63 @@
 <div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
 
 <div id="panel">
-  <div class="card menu" id="menuCard">
-    <div class="modes" role="radiogroup" aria-label="Modo de juego">
-      <button data-m="portero" role="radio"><b>Portero</b><small>Solo tira el rival. Tú paras.</small></button>
-      <button data-m="partido" role="radio"><b>Partido</b><small>11 contra 11. Pasa, tira y entra.</small></button>
-      <button data-m="tanda" role="radio"><b>Tanda completa</b><small>Paras y también lanzas tus penaltis.</small></button>
+  <div class="card menu hub" id="menuCard">
+    <div class="hubtop">
+      <div class="hublogo">PARADA<small>Fútbol 26/27</small></div>
+      <nav class="hubtabs" role="tablist" aria-label="Secciones del menú">
+        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+      </nav>
+      <div class="hubclub"><img id="myCrest" alt="" width="64" height="64"><div><b id="hubName"></b><small id="hubRat"></small></div></div>
     </div>
-    <div class="mhead">
-      <img id="myCrest" alt="" width="64" height="64">
-      <div><h2><span id="mFmt">Torneo</span> · <b id="mTour">Copa del Rey</b></h2>
-      <p id="mDesc">Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis.</p></div>
-    </div>
-    <div class="mgrid">
-      <section class="box">
-        <h3>Tu equipo</h3>
-        <div class="pick"><canvas id="kitMine" width="84" height="98" aria-hidden="true"></canvas><select id="selMy" aria-label="Tu equipo"></select></div>
-        <h3>Rival <span class="hint">(solo en la final rápida)</span></h3>
-        <div class="pick"><canvas id="kitRival" width="84" height="98" aria-hidden="true"></canvas><select id="selRival" aria-label="Equipo rival"></select></div>
-      </section>
-      <section class="box">
-        <h3>Torneo</h3>
+    <div class="hubpane" data-pane="jugar" role="tabpanel">
+      <div class="modes" role="radiogroup" aria-label="Modo de juego">
+      <button data-m="portero" role="radio" class="tile t-portero"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 56V38l-7-9c-2-3 1-6 4-4l5 5V16a4 4 0 018 0v12-16a4 4 0 018 0v16-13a4 4 0 018 0v14-9a4 4 0 018 0v22c0 10-7 17-16 17H20z"/><path d="M19 49h26"/></svg><b>Portero</b><small>Solo tira el rival. Tú paras.</small></button>
+      <button data-m="partido" role="radio" class="tile t-partido"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="12" width="56" height="40" rx="3"/><path d="M32 12v40M4 24h8v16H4M60 24h-8v16h8"/><circle cx="32" cy="32" r="7"/></svg><b>Partido</b><small>11 contra 11. Pasa, tira y entra.</small></button>
+      <button data-m="tanda" role="radio" class="tile t-tanda"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22"/><path d="M32 20l10 7-4 12H26l-4-12z"/></svg><b>Tanda completa</b><small>Paras y también lanzas tus penaltis.</small></button>
+      </div>
+      <div class="hubrow">
+        <section class="box comp">
+          <div class="mhead"><div><h2><span id="mFmt">Torneo</span> · <b id="mTour">Copa del Rey</b></h2>
+          <p id="mDesc">Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis.</p></div></div>
         <select id="selTour" aria-label="Torneo"></select>
         <label id="lenWrap" class="inline">Duración <select id="selLen" aria-label="Duración de la liga"><option value="short">Liga corta (10 jornadas)</option><option value="full">Liga completa</option></select></label>
         <label id="durWrap" class="inline" hidden>Partido <select id="selDur" aria-label="Duración del partido"><option value="3">3 minutos</option><option value="4">4 minutos</option><option value="6">6 minutos</option><option value="10">10 minutos</option></select></label>
         <p class="hint" id="tourMetal"></p>
-        <h3>Dificultad</h3>
-        <div class="seg" role="radiogroup" aria-label="Dificultad">
-          <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
-        </div>
-        <h3>Tu camiseta</h3>
-        <div class="two">
-          <label>Nombre a la espalda<input id="inName" maxlength="12" autocomplete="off" spellcheck="false"></label>
-          <label>Dorsal<input id="inNum" type="number" min="1" max="99" inputmode="numeric"></label>
-        </div>
-      </section>
-      <section class="box wide">
+        </section>
+        <section class="box vs">
+        <h3>Tu equipo</h3>
+        <div class="pick"><canvas id="kitMine" width="84" height="98" aria-hidden="true"></canvas><select id="selMy" aria-label="Tu equipo"></select></div>
+        <h3>Rival <span class="hint">(solo en la final rápida)</span></h3>
+        <div class="pick"><canvas id="kitRival" width="84" height="98" aria-hidden="true"></canvas><select id="selRival" aria-label="Equipo rival"></select></div>
+        </section>
+      </div>
+    </div>
+    <div class="hubpane" data-pane="equipo" role="tabpanel" hidden>
+      <div class="mgrid">
+        <section class="box wide">
         <h3>Alineación</h3>
         <div class="lu">
           <div><label class="inline">Sistema <select id="selForm" aria-label="Sistema de juego"></select></label>
             <canvas id="formCv" width="300" height="230" aria-label="Alineación del equipo en el campo"></canvas></div>
           <div><p class="hint">Orden de lanzadores de penalti</p><ol id="takers"></ol></div>
         </div>
-      </section>
+        </section>
+        <section class="box">
+        <h3>Tu camiseta</h3>
+        <div class="two">
+          <label>Nombre a la espalda<input id="inName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+          <label>Dorsal<input id="inNum" type="number" min="1" max="99" inputmode="numeric"></label>
+        </div>
+        </section>
+      </div>
     </div>
+    <div class="hubpane" data-pane="ajustes" role="tabpanel" hidden>
+      <section class="box">
+        <h3>Dificultad</h3>
+        <div class="seg" role="radiogroup" aria-label="Dificultad">
+          <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
+        </div>
+      </section>
     <div class="opts">
       <label><input type="checkbox" id="optRep"> Repeticiones a cámara lenta</label>
       <label><input type="checkbox" id="optCine"> Celebración con cámaras de dron</label>
@@ -109,7 +123,8 @@
       </div>
       <p class="note">Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penalti. Pero si te adelantas antes del disparo, el delantero te la cambia de lado.</p>
     </details>
-    <div class="row">
+    </div>
+    <div class="row hubfoot">
       <p class="legal">Juego no oficial, sin relación con los clubes, los jugadores ni las competiciones. Plantillas reales de la temporada 2026-27. Escudos, balón y trofeos son diseños propios.</p>
       <div class="btns"><button id="quick">Final rápida</button><button id="resume" hidden>Continuar torneo</button><button class="go" id="start">Empezar torneo</button></div>
     </div>

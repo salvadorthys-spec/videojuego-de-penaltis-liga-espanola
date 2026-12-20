@@ -2099,6 +2099,10 @@ const menu = (() => {
     $('quick').textContent = m === 'partido' ? 'Partido rápido' : 'Final rápida';
   };
   document.querySelectorAll('#menuCard .modes button').forEach(b => { b.onclick = () => setMode(b.dataset.m); });
+  // pestañas del menú
+  const tabs = [...document.querySelectorAll('#menuCard .hubtabs [role=tab]')];
+  const showTab = id => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id)); document.querySelectorAll('#menuCard .hubpane').forEach(p => { p.hidden = p.dataset.pane !== id; }); };
+  tabs.forEach((b, i) => { b.onclick = () => showTab(b.dataset.tab); b.onkeydown = ev => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { const n = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; showTab(n.dataset.tab); n.focus(); ev.preventDefault(); } }; });
   function drawForm() {
     const cv = $('formCv'), g = cv.getContext('2d'), w = cv.width, h = cv.height, team = TEAM(selMy.value), sq = mySquad(team, $('inNum').value || CFG.num);
     g.fillStyle = '#1b5a2c'; g.fillRect(0, 0, w, h);
@@ -2137,6 +2141,7 @@ const menu = (() => {
   function teamChanged(reset) {
     kitPrev($('kitMine'), TEAM(selMy.value)); kitPrev($('kitRival'), selRival.value === 'rand' ? null : TEAM(selRival.value));
     $('myCrest').src = ART.crestURL(TEAM(selMy.value), 96);
+    { const tm = TEAM(selMy.value), r = D.STRENGTH && D.STRENGTH[tm.id]; $('hubName').textContent = tm.name; $('hubRat').textContent = r ? `Media ${r} · ${tm.short}` : tm.short; }
     fillTakers(reset); drawForm();
   }
   selMy.onchange = () => { if (selRival.value === selMy.value) selRival.value = 'rand'; teamChanged(true); };

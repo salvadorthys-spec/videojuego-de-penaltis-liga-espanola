@@ -364,3 +364,70 @@ button.mini{min-height:36px;padding:0 14px;font-size:14px}
 #pcard.R i,#pcard.YY i{background:#e8162b}
 #pcard.YY i{box-shadow:-9px 4px 0 -1px #ffd400,0 4px 12px #000a}
 @keyframes cardFlip{from{transform:rotate(-90deg) scale(.3);opacity:0}}
+/* menú principal tipo centro de juego */
+#panel:has(#menuCard:not([hidden])){background:radial-gradient(ellipse at 50% 120%,#02060b00 0,#02060b66 45%,#02060be6 100%),linear-gradient(90deg,#02060bd9,#02060b55 50%,#02060bd9)}
+.card.hub{max-width:1180px;background:transparent;border:0;box-shadow:none;padding:8px 4px 0}
+.hubtop{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;margin-bottom:16px;animation:hubIn .5s both}
+.hublogo{font:400 34px/0.9 Anton,Impact,sans-serif;letter-spacing:1px;color:#fff;font-style:italic;text-shadow:0 0 24px #c8f56055}
+.hublogo small{display:block;font:800 11px Barlow,sans-serif;font-style:normal;letter-spacing:2.4px;color:var(--lime);text-transform:uppercase;margin-top:4px}
+.hubtabs{display:flex;justify-content:center;gap:6px}
+.hubtabs button{background:transparent;border:0;border-radius:0;font:400 20px Anton,Impact,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:#9fb0c3;padding:0 16px;position:relative}
+.hubtabs button::after{content:"";position:absolute;left:16px;right:16px;bottom:4px;height:3px;border-radius:2px;background:var(--lime);transform:scaleX(0);transition:transform .25s}
+.hubtabs button[aria-selected=true]{color:#fff}.hubtabs button[aria-selected=true]::after{transform:scaleX(1)}
+.hubtabs button:hover{color:#fff}
+.hubclub{display:flex;align-items:center;gap:10px;background:#0d1622cc;border:1px solid #ffffff22;border-radius:14px;padding:6px 14px 6px 8px;backdrop-filter:blur(6px)}
+.hubclub img{width:44px;height:44px}
+.hubclub b{display:block;font:400 17px/1.1 Anton,Impact,sans-serif;letter-spacing:.4px;text-transform:uppercase;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hubclub small{font-weight:800;font-size:12px;color:var(--lime);letter-spacing:.6px}
+.hubpane{animation:hubIn .35s both}
+@keyframes hubIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hub .modes{grid-template-columns:1.5fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.hub .modes .tile{position:relative;overflow:hidden;min-height:190px;justify-content:flex-end;padding:18px 20px;border-radius:18px;border:2px solid #ffffff26;background:linear-gradient(160deg,#1b2a44,#0b1220 70%);box-shadow:0 18px 40px #0008;transition:transform .2s,border-color .2s,box-shadow .2s;animation:hubIn .45s both}
+.hub .modes .tile:nth-child(2){animation-delay:.06s}.hub .modes .tile:nth-child(3){animation-delay:.12s}
+.hub .modes .t-partido{background:linear-gradient(160deg,#16633a,#0a2a1a 75%)}
+.hub .modes .t-portero{background:linear-gradient(160deg,#5a1a3a,#1c0a18 75%)}
+.hub .modes .t-tanda{background:linear-gradient(160deg,#1d3c7a,#0a1530 75%)}
+.hub .modes .tile::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff07 0 22px,#0000 22px 44px);pointer-events:none}
+.hub .modes .tile svg{position:absolute;right:-6px;top:-4px;width:120px;height:120px;fill:none;stroke:#ffffff33;stroke-width:3;stroke-linejoin:round;transition:transform .3s,stroke .3s}
+.hub .modes .tile b{font-size:32px;position:relative}
+.hub .modes .tile small{position:relative;font-size:14px;color:#d4dde8}
+.hub .modes .tile:hover{transform:translateY(-3px) scale(1.01);border-color:#ffffff66;box-shadow:0 24px 50px #000a}
+.hub .modes .tile:hover svg{transform:rotate(-6deg) scale(1.06)}
+.hub .modes .tile[aria-checked=true]{border-color:var(--lime);box-shadow:0 0 0 3px #c8f56044,0 24px 50px #000a;color:var(--ink)}
+.hub .modes .tile[aria-checked=true] small{color:#e8ffc0}
+.hub .modes .tile[aria-checked=true] svg{stroke:#c8f560aa}
+.hub .modes .tile[aria-checked=true]::after{content:"ELEGIDO";position:absolute;top:14px;left:18px;font:800 11px Barlow,sans-serif;letter-spacing:1.6px;background:var(--lime);color:#0b1610;border-radius:5px;padding:2px 7px}
+.hubrow{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.hub .box{background:#0d1622cc;border:1px solid #ffffff1f;border-radius:16px;padding:16px 18px;backdrop-filter:blur(6px);animation:hubIn .45s .15s both}
+.hub .box.comp h2{font-size:clamp(26px,3.4vw,36px)}
+.hub .mgrid{margin:0}
+.hub .opts{background:#0d1622cc;border:1px solid #ffffff1f;border-radius:16px;padding:12px 18px;margin:14px 0}
+.hub details{background:#0d1622cc;border:1px solid #ffffff1f;border-radius:16px;padding:12px 18px}
+.hubfoot{margin-top:14px;padding:12px 0 6px;border-top:1px solid #ffffff1a}
+.hubfoot .legal{max-width:56ch;font-size:12px;color:#8ea0b4;margin:0}
+.hubfoot button.go{box-shadow:0 0 0 0 #ff3d7f88;animation:goPulse 2.2s infinite}
+@keyframes goPulse{0%{box-shadow:0 0 0 0 #ff3d7f77}70%{box-shadow:0 0 0 14px #ff3d7f00}100%{box-shadow:0 0 0 0 #ff3d7f00}}
+@media(max-width:860px){
+  .hubtop{grid-template-columns:1fr auto;gap:10px}
+  .hubtabs{grid-column:1/-1;grid-row:2;justify-content:flex-start;overflow-x:auto}
+  .hubtabs button{font-size:17px;padding:0 12px}
+  .hubclub b{max-width:120px}
+  .hub .modes{grid-template-columns:1fr 1fr}
+  .hub .modes .t-partido{grid-column:1/-1}
+  .hub .modes .tile{min-height:120px;padding:14px 16px}
+  .hub .modes .tile b{font-size:24px}
+  .hub .modes .tile svg{width:84px;height:84px}
+  .hubrow{grid-template-columns:minmax(0,1fr)}
+  .card.hub{padding:4px 0 0}
+  .hub .row.hubfoot{position:sticky;bottom:-16px;background:linear-gradient(#02060b00,#02060bf2 30%);margin-bottom:-16px;padding:16px 0}
+}
+@media (prefers-reduced-motion:reduce){.hubtop,.hubpane,.hub .modes .tile,.hub .box{animation:none}.hubfoot button.go{animation:none}}
+#panel:has(#menuCard:not([hidden])){place-items:start center}
+.card.hub{margin:0 auto}
+@media(max-width:860px){
+  .hub .modes .t-partido{order:-1}
+  .hub .row.hubfoot{position:static;background:none;margin-bottom:0;padding:12px 0 96px}
+  .hubfoot .btns{position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:center;padding:14px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:linear-gradient(#02060b00,#02060bf0 35%)}
+}
+.card.hub{animation:none!important;transform:none!important}
+@media(max-width:860px){.hub .modes .tile svg{width:62px;height:62px;right:4px;top:4px}}

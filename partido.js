@@ -866,6 +866,18 @@ function animate(e, dt) {
   else p = sp > 0.35 ? C.gait(e.ph, Math.min(1, sp / 7.5)) : C.mix(C.STAND, C.READY, 0.15);
   e.ph += dt * Math.max(sp, 0.5) * 1.9;
   C.apply(R, p);
+  // carrera más natural: inclinación al acelerar, frenar y girar, cabeza hacia el balón y respiración en parado
+  if (dt > 0) {
+    const kk = 1 - Math.exp(-dt * 6), ax = clamp((e.vx - (e.pvx ?? e.vx)) / dt, -30, 30), az = clamp((e.vz - (e.pvz ?? e.vz)) / dt, -30, 30); e.pvx = e.vx; e.pvz = e.vz;
+    e.ax = lerp(e.ax || 0, ax, kk); e.az = lerp(e.az || 0, az, kk);
+    const loco = !e.act && !(st === 'goal' && M.cel), f = Math.min(1, sp / 7.5);
+    let lx = 0, lz = 0;
+    if (loco && sp > 0.1) { lx = e.vx / sp * 0.075 * f + e.ax * 0.007; lz = e.vz / sp * 0.075 * f + e.az * 0.007; const m = Math.hypot(lx, lz); if (m > 0.26) { lx *= 0.26 / m; lz *= 0.26 / m; } }
+    e.lx = lerp(e.lx || 0, lx, kk); e.lz = lerp(e.lz || 0, lz, kk);
+  }
+  if (!e.act) { tilt[0] += e.lz || 0; tilt[2] -= e.lx || 0; }
+  if (!e.act && (st === 'live' || st === 'set' || st === 'kickoff' || st === 'stop')) { let a = Math.atan2(ball.p.x - e.x, ball.p.z - e.z) - e.face; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; e.look = lerp(e.look || 0, clamp(a, -1.1, 1.1) * 0.75, 1 - Math.exp(-dt * 5)); R.neck.rotation.y += e.look; }
+  if (!e.act && sp < 0.35) { const br = Math.sin(performance.now() / 1000 * 2.3 + e.i * 1.7 + e.team * 2.1); R.spine.rotation.x += br * 0.022; R.L.s.rotation.z += br * 0.03; R.R.s.rotation.z -= br * 0.03; }
   R.root.position.set(e.x, p.y + y, e.z);
   if (!(e.act && e.act.type === 'dive') && !(st === 'goal' && M.cel && M.cel.e === e && stT > 1.1)) R.face.rotation.y = e.face;
   R.tilt.rotation.set(tilt[0], 0, tilt[2]);

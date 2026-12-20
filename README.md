@@ -21,7 +21,17 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 
 ## Jugadores
 
-Cada jugador tiene su propio aspecto, siempre el mismo: tono de piel, peinado y color de pelo, barba o no, altura y complexión, y botas de un color con la suela a juego. Las camisetas, los pantalones y las medias tienen relieve de tela, las medias llevan cinta debajo de la rodilla y las manos tienen pulgar. En el modo Partido, el mejor jugador de campo de cada equipo lleva el brazalete de capitán.
+Cada jugador tiene su propio aspecto, siempre el mismo: tono de piel, peinado y color de pelo, barba o no, altura y complexión, y botas de un color con la suela a juego. Las camisetas, los pantalones y las medias tienen relieve de tela, las medias llevan cinta debajo de la rodilla y las manos tienen pulgar. En el modo Partido, el mejor jugador de campo de cada equipo lleva el brazalete de capitán. Al correr se inclinan hacia delante, echan el cuerpo atrás al frenar y hacia dentro en los giros, giran la cabeza hacia el balón y, parados, se les nota la respiración.
+
+## Menú
+
+El menú principal es un centro de juego con tres pestañas, con el estadio en 3D de fondo:
+
+- **Jugar**: tarjetas grandes para elegir el modo (Partido, Portero o Tanda completa), la competición y tu equipo y el rival.
+- **Mi equipo**: alineación, sistema, orden de lanzadores y tu nombre y dorsal.
+- **Ajustes**: dificultad, repeticiones, cámaras de dron, música, ver la intro y los controles.
+
+Arriba a la derecha sale tu club con su escudo y su media. En el móvil, los botones para empezar quedan siempre abajo.
 
 ## Antes de empezar
 
