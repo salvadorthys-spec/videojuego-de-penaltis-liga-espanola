@@ -99,7 +99,7 @@ function build() {
   const ref = C.makePlayer({ shirt: '#ffd23f', shorts: '#16181c', socks: '#16181c', skin: '#e8c09a', hair: '#3b2412', boots: '#0a0a0a', shadow: false }, scene);
   const rsh = new T.Mesh(shGeo, shMat); rsh.rotation.x = -Math.PI / 2; scene.add(rsh); REF.P = ref; REF.sh = rsh;
 }
-const rigs = [], REF = { x: 0, z: 10, ph: 0 };
+const rigs = [], REF = { x: 0, z: 10, ph: 0 }, REC = []; let recT = 0, RP = null, camSnap = false;
 function paintCrowd(M) {
   const cr = build.crowd, fans = cr.userData.fans, c = new T.Color(), H = [M.HT.kit.p, M.HT.kit.s], A = [M.AT.kit.p, M.AT.kit.s], skin = ['#e0b08a', '#c68e64', '#8d5a3b', '#f1c9a5'];
   fans.forEach((f, i) => {
@@ -175,13 +175,26 @@ function start(m) {
   C.setPhase('partido'); C.audioInit();
   setupTeams(); drawLeds(M); paintCrowd(M);
   score = [0, 0]; scorers = []; shots = [0, 0]; posT = [0, 0]; clock = 0; half = 1;
-  kickoff(0, true);
+  lineup();
   $('panel').hidden = true; document.body.classList.remove('menu'); document.body.classList.add('partido');
   $('psb').hidden = false; $('pbtns').hidden = false; hud();
   $('psbCh').style.backgroundImage = `url(${C.ART.crestURL(M.HT, 48)})`; $('psbCa').style.backgroundImage = `url(${C.ART.crestURL(M.AT, 48)})`;
-  C.toast(`${M.MX.label} · ${M.HT.name} – ${M.AT.name}`);
-  setTimeout(() => C.ticker(matchMedia('(pointer: coarse)').matches ? 'Joystick para moverte · <b>Pase</b> · <b>Tiro</b> (mantén para más potencia) · <b>Sprint</b>. En defensa: <b>Entrada</b> y <b>Cambiar</b>.' : '<b>WASD/flechas</b> moverse · <b>J</b> pase / cambiar · <b>K</b> tiro (mantén) / entrada · <b>L</b> pase largo o centro · <b>Shift</b> sprint · <b>Q</b> cambiar', 7000), 1500);
-  if (C.music) C.music.want(null);
+  C.wipe(); C.present({ top: `${M.TOUR.name} · ${M.MX.label}`, a: M.HT, b: M.AT, sub: `Partido · ${M.CFG.dur || 4} minutos por partido`, ms: 4200 });
+  if (C.music) C.music.want('intro');
+  REC.length = 0; recT = 0;
+}
+// los dos equipos formados en el centro del campo mirando a la tribuna, con el árbitro en medio
+function lineup() {
+  st = 'intro'; stT = 0; ctrl = null; ball.owner = null; ball.v.set(0, 0, 0); ball.p.set(0, BR, 3.6);
+  ents.forEach(e => { const k = e.gk ? 10 : e.i - 1; e.x = (e.team ? 1 : -1) * (1.6 + k * 1.05); e.z = 3; e.vx = e.vz = 0; e.face = 0; e.act = null; e.stun = 0; });
+  REF.x = 0; REF.z = 3;
+}
+function endIntro() {
+  if (st !== 'intro') return;
+  C.hidePresent(); const f = $('fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380);
+  kickoff(0, true); C.sfx.whistle(); if (C.music) { C.music.want(null); C.music.sting('kick'); }
+  camSnap = true;
+  setTimeout(() => C.ticker(matchMedia('(pointer: coarse)').matches ? 'Joystick para moverte · <b>Pase</b> · <b>Tiro</b> (mantén para más potencia) · <b>Sprint</b>. En defensa: <b>Entrada</b> y <b>Cambiar</b>.' : '<b>WASD/flechas</b> moverse · <b>J</b> pase / cambiar · <b>K</b> tiro (mantén) / entrada · <b>L</b> pase largo o centro · <b>Shift</b> sprint · <b>Q</b> cambiar', 7000), 900);
   C.sfx.chant();
 }
 // saque de centro: todos a su campo
@@ -408,6 +421,8 @@ function userUpdate(dt) {
 function press(kind, down) {
   if (!M.active) return;
   C.audioInit();
+  if (down && st === 'intro') return endIntro();
+  if (down && st === 'replay') return endReplay();
   if (kind === 'sprint') { btn.sprint = down; return; }
   if (kind === 'sw') { if (down) manualSwitch(); return; }
   const have = ctrl && (ball.owner === ctrl || (st === 'set' && setp && setp.taker === ctrl));
@@ -536,7 +551,7 @@ function goal(t) {
   scorers.push({ team: t === 0 ? M.HT.id : M.AT.id, name: sc.name });
   M.cel = { e: sc, c: C.pickCel(sc.name) };
   C.show(t === 0 ? '¡GOOOL!' : 'GOL', t === 0 ? 'win' : 'goal', `${sc.name} · ${M.HT.short} ${score[0]}–${score[1]} ${M.AT.short}`, 3200);
-  C.sfx.roar(t === 0 ? 0.9 : 0.4, 4, 950); C.sfx.netSwish();
+  C.sfx.roar(t === 0 ? 0.9 : 0.4, 4, 950); C.sfx.netSwish(); if (t === 0 && C.music) C.music.sting('goal');
   if (C.CHANTS && C.A.ctx) C.CHANTS.team(t === 0 ? M.HT : M.AT, { level: t === 0 ? 0.65 : 0.4, bpm: 140, at: 0.6, pan: t === 0 ? -0.1 : 0.6 });
   crowdMat.userData.u.uExc.value = t === 0 ? 1 : 0.4;
   ball.shot = null; ball.owner = null; hud();
@@ -580,15 +595,17 @@ let camP = new T.Vector3(0, 30, 50), camL = new T.Vector3();
 function frame(dt) {
   if (!M.active) return;
   stT += dt; msgT -= dt;
+  if (st === 'intro') return introFrame(dt);
+  if (st === 'replay') return replayFrame(dt);
   crowdMat.userData.u.uTime.value += dt; crowdMat.userData.u.uExc.value = Math.max(0, crowdMat.userData.u.uExc.value - dt * 0.15);
   if (st === 'live') {
     clock += dt;
     const half1 = DUR() / 2;
-    if (half === 1 && clock >= half1) { half = 2; C.sfx.whistle(); setTimeout(() => C.sfx.whistle(), 400); C.show('DESCANSO', 'out', `${M.HT.short} ${score[0]}–${score[1]} ${M.AT.short}`, 2200); st = 'break'; stT = 0; }
+    if (half === 1 && clock >= half1) { half = 2; C.sfx.whistle(); setTimeout(() => C.sfx.whistle(), 400); C.present({ top: `Descanso · ${M.TOUR.name}`, a: M.HT, b: M.AT, sub: `${M.HT.short} ${score[0]} – ${score[1]} ${M.AT.short}`, ms: 3000 }); if (C.music) C.music.sting('half'); st = 'break'; stT = 0; }
     else if (clock >= DUR()) return finish();
   }
-  if (st === 'break' && stT > 2.4) kickoff(1);
-  if (st === 'goal' && stT > 4.2) { crowdMat.userData.u.uExc.value = 0.2; M.cel = null; kickoff(1 - M.goalTeam); }
+  if (st === 'break' && stT > 3.4) { C.hidePresent(); kickoff(1); }
+  if (st === 'goal' && stT > 4.2) { crowdMat.userData.u.uExc.value = 0.2; M.cel = null; if (M.CFG.replays && startReplay()) return replayFrame(0); kickoff(1 - M.goalTeam); }
   if (st === 'set') { setp.t += dt; const ai = setp.taker.team === 1 || setp.taker.gk; if ((ai && setp.t > 1.4) || (!ai && setp.t > 12)) takeSet(); }
   // entrada del usuario
   userUpdate(dt);
@@ -612,6 +629,11 @@ function frame(dt) {
   const rv = Math.hypot(REF.x - REF.P.root.position.x, REF.z - REF.P.root.position.z) / Math.max(dt, 1e-3); REF.ph += dt * Math.max(rv, 0.5) * 1.9;
   C.apply(REF.P, rv > 0.4 ? C.gait(REF.ph, Math.min(1, rv / 6)) : C.STAND); REF.P.root.position.set(REF.x, 0.975, REF.z); REF.P.face.rotation.y = Math.atan2(ball.p.x - REF.x, ball.p.z - REF.z); REF.sh.position.set(REF.x, 0.015, REF.z);
   for (const e of ents) animate(e, dt);
+  // grabación de los últimos segundos (para la repetición de los goles)
+  if (st === 'live' || st === 'set' || (st === 'goal' && stT < 1.2)) {
+    recT += dt; REC.push({ t: recT, b: [ball.p.x, ball.p.y, ball.p.z], q: ballM.quaternion.clone(), e: ents.map(e => [e.x, e.z, e.vx, e.vz, e.face, e.ph, e.act ? Object.assign({}, e.act) : null]) });
+    while (REC.length && REC[0].t < recT - 6) REC.shift();
+  }
   // balón
   ballM.position.copy(ball.p); const bsp = ball.v.length();
   if (bsp > 0.05) { _ax.crossVectors(UP, ball.v).normalize(); _q.setFromAxisAngle(_ax, bsp / BR * dt * 0.5); ballM.quaternion.premultiply(_q); }
@@ -623,6 +645,45 @@ function frame(dt) {
   if (C.A.ctx && C.AU.crowd) { C.AU.crowd.gain.setTargetAtTime(1, C.A.ctx.currentTime, 0.4); if (Math.random() < dt * 0.06) C.fans.idle(); }
   camera(dt); hud(); render();
 }
+function introFrame(dt) {
+  crowdMat.userData.u.uTime.value += dt; crowdMat.userData.u.uExc.value = 0.55;
+  for (const e of ents) { const R = e.P, sw = Math.sin(stT * 1.3 + e.i + e.team * 3) * 0.04, p = C.mix(C.STAND, C.CHEER, stT > 6.4 && e.team === 0 ? 0.6 + 0.4 * Math.sin(stT * 8 + e.i) : 0); p.sp = [0.03, sw, 0]; C.apply(R, p); R.root.position.set(e.x, p.y, e.z); R.face.rotation.y = 0; R.tilt.rotation.set(0, 0, 0); e.sh.position.set(e.x, 0.015, e.z); }
+  C.apply(REF.P, C.STAND); REF.P.root.position.set(0, 0.975, 3); REF.P.face.rotation.y = 0; REF.sh.position.set(0, 0.015, 3);
+  ballM.position.copy(ball.p); ballSh.position.set(ball.p.x, 0.012, ball.p.z); ring.visible = arrow.visible = false;
+  for (const l of ledTex) l.t.offset.x += l.speed * dt;
+  const { W, H } = C.size; cam.aspect = W / H; cam.fov = W < H ? 60 : 38; cam.updateProjectionMatrix();
+  if (stT < 4.3) { const a = -0.9 + stT * 0.16; cam.position.set(Math.sin(a) * 58, 26 - stT * 2.2, Math.cos(a) * 58); cam.lookAt(0, 0, 0); }
+  else { const u = smooth(Math.min(1, (stT - 4.3) / 5)); const x = lerp(-13, 13, u); cam.position.set(x - 1.5, 1.75, 3 + (W < H ? 7.5 : 5.2)); cam.lookAt(x + 0.8, 1.35, 3); }
+  if (stT > 9.6) endIntro();
+  hud(); render();
+}
+function startReplay() {
+  if (REC.length < 30) return false;
+  const gT = REC[REC.length - 1].t - 1.2, t0 = Math.max(REC[0].t, gT - 3.4);
+  RP = { f: REC.filter(r => r.t >= t0).map(r => r), t0, t: 0, end: REC[REC.length - 1].t - t0, s: M.goalTeam === 0 ? 1 : -1 };
+  st = 'replay'; stT = 0; ring.visible = arrow.visible = false;
+  $('cineui').hidden = false; $('cinelbl').textContent = 'REPETICIÓN';
+  const f = $('fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380); camSnap = true;
+  return true;
+}
+function endReplay() {
+  if (st !== 'replay') return; $('cineui').hidden = true; RP = null;
+  const f = $('fade'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 380); camSnap = true;
+  kickoff(1 - M.goalTeam);
+}
+function replayFrame(dt) {
+  crowdMat.userData.u.uTime.value += dt;
+  RP.t += dt * 0.55; if (RP.t >= RP.end) return endReplay();
+  const T0 = RP.t0 + RP.t; let fr = RP.f[0]; for (const r of RP.f) { if (r.t > T0) break; fr = r; }
+  ents.forEach((e, i) => { const d = fr.e[i]; e.x = d[0]; e.z = d[1]; e.vx = d[2]; e.vz = d[3]; e.face = d[4]; e.ph = d[5]; e.act = d[6] ? Object.assign({}, d[6]) : null; animate(e, 0); });
+  ball.p.set(fr.b[0], fr.b[1], fr.b[2]); ballM.position.copy(ball.p); ballM.quaternion.copy(fr.q); ballSh.position.set(ball.p.x, 0.012, ball.p.z);
+  const u = RP.t / RP.end, s = RP.s;
+  if (u < 0.55) { _cp.set(ball.p.x - s * 7, 2.4, ball.p.z + 10); _cl.set(ball.p.x + s * 2, 0.9, ball.p.z); }
+  else { _cp.set(s * (HL + 6.5), 2.3, ball.p.z * 0.25 + 1.5); _cl.set(ball.p.x, 1, ball.p.z); }
+  const { W, H } = C.size; cam.aspect = W / H; cam.fov = W < H ? 62 : 40; cam.updateProjectionMatrix();
+  const k = camSnap ? 1 : 1 - Math.exp(-dt * 4); camSnap = false; camP.lerp(_cp, k); camL.lerp(_cl, k); cam.position.copy(camP); cam.lookAt(camL);
+  hud(); render();
+}
 function camera(dt) {
   const { W, H } = C.size, asp = W / H; cam.aspect = asp;
   const port = asp < 1;
@@ -631,7 +692,7 @@ function camera(dt) {
   if (st === 'goal' && M.cel && stT > 0.8) { const e = M.cel.e; _cp.set(e.x + 3, 2.2, e.z + 7); _cl.set(e.x, 1.2, e.z); }
   else if (port) { const cx = clamp(ball.p.x, -HL + 14, HL - 10), cz = clamp(tz, -HW + 9, HW - 9); _cp.set(cx - 25, 27, cz); _cl.set(cx + 9, 0, cz); }
   else { _cp.set(tx * 0.92, 21, tz * 0.35 + 40); _cl.set(tx, 0, tz * 0.6 - 3); }
-  const k = 1 - Math.exp(-dt * (st === 'goal' ? 2.2 : 3.2)); camP.lerp(_cp, k); camL.lerp(_cl, k);
+  const k = camSnap ? 1 : 1 - Math.exp(-dt * (st === 'goal' ? 2.2 : 3.2)); camSnap = false; camP.lerp(_cp, k); camL.lerp(_cl, k);
   cam.position.copy(camP); cam.lookAt(camL);
 }
 function render() {
@@ -640,7 +701,7 @@ function render() {
 }
 function hud() {
   const min = Math.min(90, Math.floor(clock / DUR() * 90));
-  $('psbH').textContent = M.HT.short; $('psbA').textContent = M.AT.short; $('psbS').textContent = `${score[0]} – ${score[1]}`; $('psbT').textContent = `${min}'`;
+  $('psbH').textContent = M.HT.short; $('psbA').textContent = M.AT.short; { const sc = `${score[0]} – ${score[1]}`, el = $('psbS'); if (el.textContent !== sc) { el.textContent = sc; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } $('psbT').textContent = `${min}'`;
   const have = ctrl && (ball.owner === ctrl || (st === 'set' && setp && setp.taker === ctrl));
   $('pbPass').textContent = have ? (st === 'set' && setp.type === 'throw' ? 'Sacar' : 'Pase') : 'Cambiar';
   $('pbShoot').textContent = have ? 'Tiro' : 'Entrada';
@@ -653,11 +714,12 @@ function finish() {
   const tot = posT[0] + posT[1] || 1, res = { ga: score[0], gb: score[1], scorers: scorers.slice(), shots: shots.slice(), pos: Math.round(posT[0] / tot * 100) };
   setTimeout(() => { stop(); C.onEnd(res); }, 2900);
 }
-function stop() { M.active = false; document.body.classList.remove('partido'); $('psb').hidden = true; $('pbtns').hidden = true; $('pow').classList.remove('on'); charging = false; btn.sprint = false; }
+function stop() { M.active = false; $('cineui').hidden = true; RP = null; document.body.classList.remove('partido'); $('psb').hidden = true; $('pbtns').hidden = true; $('pow').classList.remove('on'); charging = false; btn.sprint = false; }
 
 // ---------------------------------------------------------------- controles
 const KEYMAP = { j: 'pass', ' ': 'pass', k: 'shoot', enter: 'shoot', l: 'lob', shift: 'sprint', q: 'sw', e: 'sw' };
 function key(k, down, ev) {
+  if (down && (st === 'intro' || st === 'replay') && ['enter', ' ', 'escape', 'j', 'k'].includes(k)) { ev.preventDefault(); return st === 'intro' ? endIntro() : endReplay(); }
   const a = KEYMAP[k]; if (!a) return;
   ev.preventDefault(); if (down && ev.repeat) return;
   press(a, down);
@@ -674,5 +736,8 @@ for (const [id, a] of [['pbPass', 'pass'], ['pbShoot', 'shoot'], ['pbSprint', 's
   const up = e => { press(a, false); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 
-window.PARTIDO = { get active() { return M.active; }, start, frame, key, pad, stop, get state() { return { st, score, clock, ctrl, ball, ents, setp }; }, debug: { goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
+$('stage').addEventListener('pointerdown', () => { if (!M.active) return; if (st === 'intro' && stT > 0.5) endIntro(); else if (st === 'replay') endReplay(); });
+$('vs').addEventListener('pointerdown', () => { if (M.active && st === 'intro' && stT < 4.3) stT = 4.3; });
+$('skip').addEventListener('click', () => { if (M.active) { if (st === 'replay') endReplay(); else if (st === 'intro') endIntro(); } });
+window.PARTIDO = { get active() { return M.active; }, start, frame, key, pad, stop, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
 })();

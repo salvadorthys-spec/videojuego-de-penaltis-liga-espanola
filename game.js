@@ -933,6 +933,8 @@ const SONGS = {
     lead: [[69, 2], [72, 2], [76, 3], [74, 1], [72, 4], [-1, 4], [65, 2], [69, 2], [72, 3], [71, 1], [67, 4], [-1, 4], [64, 2], [67, 2], [72, 3], [71, 1], [69, 2], [67, 2], [64, 4], [67, 2], [71, 2], [74, 4], [71, 2], [67, 2], [69, 8]] },
   win: { bpm: 126, chords: [[62, 66, 69], [55, 59, 62], [59, 62, 66], [57, 61, 64]], bass: [38, 43, 47, 45], drums: 2, brass: true,
     lead: [[74, 2], [74, 1], [76, 1], [78, 4], [74, 4], [79, 2], [78, 2], [76, 2], [74, 2], [71, 4], [-1, 4], [71, 2], [73, 2], [74, 2], [76, 2], [78, 3], [76, 1], [74, 4], [73, 2], [74, 2], [76, 4], [-1, 4]] },
+  intro: { bpm: 92, chords: [[62, 66, 69], [57, 61, 64], [59, 62, 66], [55, 59, 62]], bass: [38, 33, 35, 31], drums: 2, brass: true,
+    lead: [[69, 3], [69, 1], [74, 4], [73, 2], [71, 2], [69, 4], [-1, 2], [66, 2], [71, 3], [69, 1], [67, 4], [66, 2], [64, 2], [66, 8], [69, 3], [69, 1], [76, 4], [74, 2], [73, 2], [74, 4], [71, 4], [79, 3], [78, 1], [76, 4], [73, 4], [74, 8]] },
   lose: { bpm: 76, chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], bass: [38, 34, 41, 36], drums: 0,
     lead: [[69, 4], [67, 2], [65, 2], [62, 8], [65, 4], [64, 2], [62, 2], [60, 8], [62, 4], [65, 4], [64, 4], [60, 4], [62, 16]] },
 };
@@ -965,7 +967,15 @@ const music = {
       this.next += sp; this.step++;
     }
   },
-  out(node) { node.connect(AU.music); },
+  out(node) { node.connect(this.dest || AU.music); },
+  sting(kind) {
+    if (!A.ctx || !CFG.music) return; const c = A.ctx, g = c.createGain(); g.gain.value = kind === 'title' ? 1.6 : 1.3; g.connect(A.master);
+    const N = { goal: [[67, 0.11], [72, 0.11], [76, 0.11], [79, 0.5], [76, 0.12], [79, 0.7]], kick: [[62, 0.14], [69, 0.14], [74, 0.55]], title: [[62, 0.2], [69, 0.2], [74, 0.2], [78, 0.5], [76, 0.2], [78, 0.25], [81, 1.1]], half: [[69, 0.25], [66, 0.25], [62, 0.7]] }[kind] || [];
+    let t = c.currentTime + 0.05; this.dest = g;
+    for (const [m, d] of N) { this.lead(mtof(m), t, d * 0.95, true); this.lead(mtof(m - 12), t, d * 0.95, true); t += d; }
+    if (kind !== 'half') { this.kick(c.currentTime + 0.05); this.kick(t - 0.6); }
+    this.dest = null; setTimeout(() => g.disconnect(), (t - c.currentTime + 1) * 1000);
+  },
   pad(f, t, d) { const c = A.ctx, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.35); g.gain.setValueAtTime(0.05, t + d - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.2); lp.connect(g); this.out(g); for (const dt of [-9, 0, 8]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(t); o.stop(t + d + 0.3); } },
   bass(f, t, d) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 380; g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(lp).connect(g); this.out(g); o.start(t); o.stop(t + d + 0.05); },
   kick(t) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); this.out(g); o.start(t); o.stop(t + 0.35); },
@@ -1025,6 +1035,7 @@ addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
   const k = e.key.toLowerCase();
   if (!$('panel').hidden) { if ((k === ' ' || k === 'enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); primary()?.click(); } return; }
+  if (phase === 'intro' && (k === 'escape' || k === 'enter' || k === ' ')) { e.preventDefault(); hidePresent(); if (pt < INTRO - 0.8) pt = INTRO - 0.8; return; }
   if (['replay', 'cine', 'cere'].includes(phase)) { if (k === 'escape' || k === 'enter' || k === ' ') { e.preventDefault(); skip(); } return; }
   if (window.PARTIDO && PARTIDO.active) { if (KD[k]) { e.preventDefault(); keys.add(KD[k]); keyAxes(); } PARTIDO.key(k, true, e); return; }
   if (KD[k]) { e.preventDefault(); keys.add(KD[k]); keyAxes(); }
@@ -1556,7 +1567,7 @@ function finishUserShot(r) {
   const goal = r === 'goal', kn = (D.keeper(AT) || 'el portero');
   match.home.push(goal ? 1 : 0);
   if (goal) {
-    show('¡GOL!', 'win', `${S.info.name} marca para el ${HT.short}`); CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 3, 950);
+    show('¡GOL!', 'win', `${S.info.name} marca para el ${HT.short}`); music.sting('goal'); CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 3, 950);
     CHANTS.team(HT, { level: 0.6, bpm: 140, at: 0.5 }); fans.busy = fans.now() + 6;
     S.react = 'run'; S.cel = pickCel(S.info.name);
     setTimeout(() => { if (phase === 'result') ticker(`${esc(S.info.name)}: <b style="color:#fff">${CELS[S.cel]}</b>`, 2600); }, 1400);
@@ -1938,6 +1949,7 @@ function newSeason() {
   SEA = SE.create(tour, CFG.my, CFG.len, CFG.mode || 'portero'); SE.save(SEA); tourTab = null;
   const car = SE.career(); car.tours++; SE.saveCareer(car);
   resetScene(); applyPreview(); openTour();
+  present({ top: tour.name, a: TEAM(CFG.my), sub: 'Comienza el torneo · ' + SE.describe(tour, CFG.len), ms: 3200 }); music.sting('title');
 }
 // pinta el estadio con los colores del próximo partido mientras se mira el torneo
 function applyPreview() { const nx = SEA && SE.next(SEA); if (nx) { MX = { label: nx.label, final: nx.final }; applyTeams(); } }
@@ -1997,8 +2009,9 @@ function startMatch(opts) {
   match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null;
   $('panel').hidden = true; document.body.classList.remove('menu');
   phase = 'intro'; pt = 0; introFrom.copy(camera.position);
+  if (opts && opts.pens) INTRO = 2.8; else { INTRO = 6.2; introFrom.set(-17, 13, -33); wipe(); present({ top: `${TOUR.name} · ${MX.label}`, a: HT, b: AT, sub: PMODE === 'tanda' ? 'Tanda completa · paras y lanzas' : 'Tanda de penaltis · tú eres el portero', ms: 5200 }); }
   setupShooter(); S.fresh = true; renderScore();
-  toast(SEA && !MX.final ? `${MX.label} · ${TOUR.name}: ${HT.name} – ${AT.name}` : `Final ${delT()} ${TOUR.name}: ${HT.name} – ${AT.name}`);
+  if (opts && opts.pens) toast(SEA && !MX.final ? `${MX.label} · ${TOUR.name}: ${HT.name} – ${AT.name}` : `Final ${delT()} ${TOUR.name}: ${HT.name} – ${AT.name}`);
   sfx.chant();
 }
 function toMenu() { resetScene(); phase = 'menu'; $('endCard').hidden = true; $('tourCard').hidden = true; $('menuCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu'); menu.refresh(); }
@@ -2139,7 +2152,7 @@ function dots(arr, total) {
 }
 function renderScore() {
   const n = Math.max(match.home.length, match.away.length);
-  $('sh').textContent = sum(match.home); $('sa').textContent = sum(match.away);
+  bump($('sh'), sum(match.home)); bump($('sa'), sum(match.away));
   $('dh').innerHTML = dots(match.home, n); $('da').innerHTML = dots(match.away, n);
   const sd = match.away.length > 5 || (match.away.length === 5 && match.home.length === 5);
   $('rnd').textContent = match.winner ? `${MX.final ? 'Campeón' : 'Gana'}: ${(match.winner === 'home' ? HT : AT).name}` : sd ? 'Muerte súbita' : `Lanzamiento ${Math.min(5, match.away.length + (phase === 'pre' || phase === 'flight' || phase === 'intro' ? 1 : 0)) || 1} de 5`;
@@ -2167,7 +2180,22 @@ function drawBoard(sd) {
 
 // ---------------------------------------------------------------- camera
 const introFrom = new T.Vector3(), camLook = new T.Vector3(0, 1.25, -8);
-let camX = 0;
+let camX = 0, INTRO = 2.8, SPLASH = true;
+function sting2() { if (INTRO > 3) { INTRO = 2.8; music.sting('kick'); } }
+// presentación del partido: escudos, VS y nombre de la competición
+function present(o) {
+  const v = $('vs'), th = (o.theme || TOUR.theme || ['#0b1b3d', '#c8f560']);
+  v.style.setProperty('--t0', th[0]); v.style.setProperty('--t1', th[1]);
+  const side = (t, cls) => t ? `<div class="vt ${cls}"><img src="${ART.crestURL(t, 160)}" alt="" width="132" height="132"><b>${esc(t.name)}</b></div>` : '';
+  v.innerHTML = `<div class="vtop">${esc(o.top || '')}</div><div class="vmid">${side(o.a, 'va')}${o.b ? '<i class="vvs">VS</i>' : ''}${side(o.b, 'vb')}</div><div class="vsub">${esc(o.sub || '')}</div><div class="vhint">Toca para saltar</div>`;
+  v.hidden = false; v.classList.remove('out'); void v.offsetWidth; v.classList.add('on');
+  clearTimeout(present.t); present.t = setTimeout(hidePresent, o.ms || 4500); present.cb = o.cb || null;
+}
+function hidePresent() { const v = $('vs'); if (v.hidden) return; clearTimeout(present.t); v.classList.add('out'); setTimeout(() => { if (v.classList.contains('out')) { v.hidden = true; v.classList.remove('on', 'out'); } }, 450); const cb = present.cb; present.cb = null; if (cb) cb(); }
+$('vs').addEventListener('pointerdown', () => { hidePresent(); if (phase === 'intro' && pt < INTRO - 0.8) pt = INTRO - 0.8; });
+function wipe() { const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
+// marcador: pequeño salto cuando cambia
+function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 function setFov(f) { const v = f || baseFov; if (Math.abs(camera.fov - v) > 0.01) { camera.fov = v; camera.updateProjectionMatrix(); } }
 const celCam = { on: false, p: new T.Vector3() };
 function updateCamera(dt) {
@@ -2208,7 +2236,7 @@ function updateCamera(dt) {
   camX = lerp(camX, K.x * 0.16, 1 - Math.exp(-dt * 3));
   const target = new T.Vector3(camX, camBase.y, camBase.z);
   if (phase === 'intro') {
-    const u = smooth(Math.min(1, pt / 2.6));
+    const u = smooth(Math.min(1, pt / (INTRO - 0.2)));
     camera.position.lerpVectors(introFrom, target, u);
     camera.position.y += Math.sin(u * Math.PI) * 3;
     camera.lookAt(lerp(0, camX * 0.5, u), lerp(1, 0.95, u), lerp(-6, -8, u));
@@ -2229,7 +2257,7 @@ function frame() {
   pollPad();
   if (window.PARTIDO && PARTIDO.active) { PARTIDO.frame(dt); requestAnimationFrame(frame); return; }
   // phases
-  if (phase === 'intro' && pt > 2.8) prekick();
+  if (phase === 'intro' && pt > INTRO) { hidePresent(); prekick(); sting2(); }
   if (phase === 'pre') {
     if (pt > 1.3 && K.lock && !U.on) K.lock = false;
     if (S.st === 'ready' && pt > 2.2 && !S.whistled) { S.whistled = true; sfx.whistle(); refWhistle = 0.7; S.whistleAt = gt; }
@@ -2249,7 +2277,7 @@ function frame() {
     if (phase === 'pre' || phase === 'home' || phase === 'intro' || phase === 'end') fans.idle();
     else if ((phase === 'cere' || phase === 'post') && fans.now() > fans.busy) fans.won(match.winner === 'home' ? HT : AT);
     AU.crowd.gain.setTargetAtTime(phase === 'run' || phase === 'flight' ? 0.12 : phase === 'menu' ? 0 : 1, A.ctx.currentTime, phase === 'run' ? 0.5 : 0.25);
-    music.want(phase === 'menu' ? 'menu' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
+    music.want(phase === 'menu' ? (SPLASH ? null : 'menu') : phase === 'intro' && pt < INTRO - 0.6 && !PEN ? 'intro' : ['end', 'cine', 'cere', 'post'].includes(phase) ? (match.winner === 'home' ? 'win' : 'lose') : null);
   }
   if (A.bed && A.ctx) A.bed.gain.setTargetAtTime(phase === 'run' ? 0.06 : 0.09 + CU.uHome.value * 0.05, A.ctx.currentTime, 0.3);
   // actors
@@ -2285,14 +2313,22 @@ function boot() {
   applyTeams(); menu.refresh(); drawBoard(false); renderScore();
   document.body.classList.add('menu');
   $('loading').classList.add('off');
+  $('splash').hidden = false;
   requestAnimationFrame(frame);
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (phase === 'menu') applyTeams(); drawBoard(false); renderScore(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 window.__paradaAudio = { A, AU, music, fans, CHANTS };
+function closeSplash() {
+  if (!SPLASH) return; SPLASH = false; audioInit(); setTimeout(() => music.sting('title'), 60);
+  const sp = $('splash'); sp.classList.add('out'); setTimeout(() => { sp.hidden = true; }, 700);
+  const mc = $('menuCard'); mc.classList.remove('enter'); void mc.offsetWidth; mc.classList.add('enter');
+}
+$('splash').addEventListener('click', closeSplash);
+addEventListener('keydown', e => { if (SPLASH && !$('splash').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); closeSplash(); } }, true);
 // piezas compartidas con el modo partido (partido.js)
 window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
   sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
-  get diff() { return diff; }, setPhase(p) { phase = p; }, onEnd: res => partidoEnd(res) };
+  get diff() { return diff; }, setPhase(p) { phase = p; }, present, hidePresent, wipe, get TOUR() { return TOUR; }, onEnd: res => partidoEnd(res) };
 window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();

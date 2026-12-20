@@ -10,6 +10,14 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 - **Partido**: un partido de fútbol 11 contra 11 en un campo completo. Controlas al jugador marcado de tu equipo: conduces, pasas, tiras con potencia, haces pases largos y centros, metes el pie (entrada) y cambias de jugador. Hay saques de centro, de banda, de puerta, córners, faltas y penaltis. Los rivales y tus compañeros los lleva la máquina, y los porteros paran según la dificultad. El partido dura de 3 a 10 minutos reales (90 minutos de juego, con descanso). En las eliminatorias, si hay empate, se va a la tanda de penaltis. En el torneo hay tabla con empates (1 punto) y una tabla de goleadores.
 - **Tanda completa**: una tanda de penaltis en la que paras los del rival y también lanzas los de tu equipo. Apuntas con la diana y cargas la potencia. Si te pasas de potencia, el balón se va alto.
 
+## Presentación y ambiente
+
+- **Pantalla de inicio** animada con el logo y una fanfarria.
+- **Presentación de cada partido** con los dos escudos, el VS y el nombre de la competición y la ronda, con cortinilla de entrada y un himno compuesto para el juego. En los penaltis, la cámara vuela sobre el estadio. En el modo Partido, los dos equipos salen formados en el centro del campo con el árbitro.
+- **Repetición de cada gol** a cámara lenta en el modo Partido (lateral y desde detrás de la portería). Se puede saltar.
+- **Fanfarrias** en los goles de tu equipo, en el saque inicial y en el descanso, y presentación al empezar un torneo.
+- Animaciones en los menús y en el marcador.
+
 ## Antes de empezar
 
 En el menú de inicio eliges:
