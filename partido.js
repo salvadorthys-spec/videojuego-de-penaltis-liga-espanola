@@ -1193,10 +1193,24 @@ const PEER_OPT = { config: { iceServers: [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
   { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
 ] } };
-function loadPeer() {
-  if (window.Peer) return Promise.resolve();
-  return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = ok; sc.onerror = () => ko(new Error('No se pudo cargar la conexión online. Revisa internet.')); document.head.appendChild(sc); });
+function loadScript(src) { return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); }
+async function loadPeer() {
+  if (!window.RTCPeerConnection) throw new Error('Este navegador no permite jugar online. Abre el juego en Safari o Chrome y actualiza el iPad.');
+  if (window.Peer) return;
+  // la librería va dentro del juego; si aun así falla, se intenta desde internet
+  try { await loadScript('vendor/peerjs.min.js?v=online3'); } catch (e) { try { await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); } catch (e2) {} }
+  if (!window.Peer) throw new Error('No se pudo cargar la conexión online. Revisa internet y vuelve a pulsar.');
 }
+const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+const NET_SITE = 'salvadorthys-spec.github.io/videojuego-de-penaltis-liga-espanola';
+function netFail(what, e) {
+  const t = e && e.type;
+  const why = t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'timeout'
+    ? 'No se llega al servidor que une las salas. Prueba con otra wifi o con datos, y quita el bloqueador de anuncios si tienes.'
+    : t === 'browser-incompatible' ? 'Este navegador no permite jugar online. Abre el juego en Safari o Chrome.' : 'Vuelve a intentarlo.';
+  netUI(what + (t ? ' (' + t + ')' : '') + '. ' + why + (inFrame ? ' Si lo tienes abierto dentro de otra app, ábrelo en Safari: ' + NET_SITE : ''));
+}
+function netTimer(peer, what) { const id = setTimeout(() => { if (NET.peer === peer && !peer.open) { netFail(what, { type: 'timeout' }); peer.destroy(); } }, 12000); peer.on('open', () => clearTimeout(id)); peer.on('error', () => clearTimeout(id)); }
 function netUI(msg, hide) { const el = $('netMsg'); if (!el || hide) return; el.textContent = msg || ''; }
 function netWire(conn) {
   NET.conn = conn;
@@ -1206,11 +1220,12 @@ function netWire(conn) {
 }
 async function netHost() {
   NET.close(); netUI('Preparando la sala…'); $('netCode').textContent = '····'; $('netHostBox').hidden = false;
-  try { await loadPeer(); } catch (e) { return netUI(e.message); }
+  try { await loadPeer(); } catch (e) { return netUI(e.message + (inFrame ? ' Ábrelo en Safari: ' + NET_SITE : '')); }
   const code = Array.from({ length: 4 }, () => NET_ABC[Math.floor(Math.random() * NET_ABC.length)]).join('');
   const peer = NET.peer = new window.Peer('parada-sala-' + code, PEER_OPT);
   peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su dispositivo: Online → Insertar código → Unirme.'); });
-  peer.on('error', e => { netUI(e && e.type === 'unavailable-id' ? 'Ese código ya está en uso. Pulsa Generar código otra vez.' : 'No se pudo crear la sala (' + (e && e.type || 'error') + ').'); });
+  netTimer(peer, 'No se pudo generar el código');
+  peer.on('error', e => { if (e && e.type === 'unavailable-id') netUI('Ese código ya está en uso. Pulsa Generar código otra vez.'); else if (!NET.conn) netFail('No se pudo generar el código', e); });
   peer.on('connection', conn => {
     if (NET.conn) { conn.close(); return; }
     conn.on('open', () => {
@@ -1224,11 +1239,14 @@ async function netJoin() {
   const code = ($('netIn').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) return netUI('Escribe el código de 4 letras que te ha pasado tu amigo.');
   NET.close(); netUI('Conectando…');
-  try { await loadPeer(); } catch (e) { return netUI(e.message); }
+  try { await loadPeer(); } catch (e) { return netUI(e.message + (inFrame ? ' Ábrelo en Safari: ' + NET_SITE : '')); }
   const peer = NET.peer = new window.Peer(PEER_OPT);
-  peer.on('error', e => netUI(e && e.type === 'peer-unavailable' ? 'No hay ninguna sala con ese código.' : 'No se pudo conectar (' + (e && e.type || 'error') + ').'));
+  netTimer(peer, 'No se pudo conectar');
+  peer.on('error', e => { if (e && e.type === 'peer-unavailable') netUI('No hay ninguna sala con ese código. Revisa las letras.'); else if (!NET.conn) netFail('No se pudo conectar', e); });
   peer.on('open', () => {
     const conn = peer.connect('parada-sala-' + code, { reliable: true });
+    netUI('Sala encontrada. Uniendo los dos dispositivos…');
+    setTimeout(() => { if (NET.peer === peer && !conn.open) netUI('Está tardando en conectar… Si en un minuto no entra, probad los dos en la misma wifi o cambiad de red.'); }, 20000);
     conn.on('open', () => { NET.role = 'guest'; netWire(conn); netUI('¡Conectado! Esperando a que empiece el partido…'); });
   });
 }
