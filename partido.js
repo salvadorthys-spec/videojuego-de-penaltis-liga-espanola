@@ -13,18 +13,42 @@ let scene = null, cam = null, ballM = null, ballSh = null, ring = null, arrow = 
 const shGeo = new T.CircleGeometry(0.5, 20);
 let shMat = null;
 function build() {
-  scene = new T.Scene();
-  scene.background = new T.Color('#070d18'); scene.fog = new T.Fog('#070d18', 120, 260);
-  cam = new T.PerspectiveCamera(34, 1, 2, 500);
-  scene.add(new T.HemisphereLight(0xcfe0ff, 0x223318, 0.75));
-  const sun = new T.DirectionalLight(0xfff6e6, 1.5); sun.position.set(-40, 70, 30); scene.add(sun);
+  scene = new T.Scene(); build.scene = scene;
+  const LOW = matchMedia('(pointer: coarse)').matches;
+  scene.background = new T.Color('#060b16'); scene.fog = new T.Fog('#0b1324', 150, 360);
+  cam = new T.PerspectiveCamera(34, 1, 2, 700);
+  { // cielo nocturno con el halo de los focos sobre el estadio y estrellas
+    const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vp;void main(){vp=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec3 vp;void main(){vec3 d=normalize(vp);float h=d.y;vec3 top=vec3(.008,.014,.035),hor=vec3(.11,.14,.22),glow=vec3(.32,.3,.26);vec3 c=mix(hor,top,smoothstep(0.,.55,h));c+=glow*exp(-max(h,0.)*9.)*.55;gl_FragColor=vec4(c,1.);}' });
+    scene.add(new T.Mesh(new T.SphereGeometry(600, 32, 16), m));
+    const n = 700, sp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, e = rand(0.22, 1.45); sp.set([Math.cos(a) * Math.cos(e) * 560, Math.sin(e) * 560, Math.sin(a) * Math.cos(e) * 560], i * 3); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(sp, 3));
+    scene.add(new T.Points(g, new T.PointsMaterial({ color: 0xcfe0ff, size: 1.3, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 })));
+  }
+  scene.add(new T.HemisphereLight(0xcfe0ff, 0x223318, 0.62));
+  const sun = new T.DirectionalLight(0xfff6e6, 1.65); sun.position.set(-40, 70, 30);
+  // sombras reales de los jugadores: la cámara de sombras sigue la jugada
+  sun.castShadow = true; sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
+  const SR = LOW ? 24 : 30; Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 30, far: 150 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target); build.sun = sun; build.sunQ = 2 * SR / sun.shadow.mapSize.x;
   const fill = new T.DirectionalLight(0xbfd2ff, 0.45); fill.position.set(50, 40, -40); scene.add(fill);
   // césped con rayas y líneas reglamentarias (105 x 68)
   const PX = 120, PZ = 84;
+  const extra = (g, w, h) => { // antes de las líneas: corte en damero suave, desgaste y grano
+    const X = x => (x + PX / 2) / PX * w, Z = z => (z + PZ / 2) / PZ * h, sx = w / PX;
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,230,.035)' : 'rgba(0,12,0,.05)'; g.fillRect(X(-HL), Z(-HW + i * 8.5), 105 * sx, 8.5 * sx); }
+    const worn = (x, z, rx, rz, a) => { g.save(); g.translate(X(x), Z(z)); g.scale(rx / rz, 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rz * sx); gr.addColorStop(0, `rgba(118,98,58,${a})`); gr.addColorStop(0.6, `rgba(90,90,40,${a * 0.4})`); gr.addColorStop(1, 'rgba(90,90,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rz * sx, 0, 7); g.fill(); g.restore(); };
+    for (const s of [-1, 1]) { worn(s * (HL - 2.2), 0, 1.6, 3.4, 0.5); worn(s * (HL - 11), 0, 1.3, 1.3, 0.28); worn(s * (HL - 6), 0, 6, 10, 0.12); }
+    worn(0, 0, 3, 2, 0.22); worn(0, HW - 1, 30, 1.2, 0.18); worn(0, -HW + 1, 30, 1.2, 0.12);
+    for (let i = 0; i < 70000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.055)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  };
   const tex = C.canvasTex(2048, 1434, (g, w, h) => {
     const X = x => (x + PX / 2) / PX * w, Z = z => (z + PZ / 2) / PZ * h, sx = w / PX;
     g.fillStyle = '#1a5a2b'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? '#1f6a33' : '#195a2b'; g.fillRect(X(-HL + i * 5.25), Z(-HW), 5.25 * sx, 68 * sx); }
+    extra(g, w, h);
     g.strokeStyle = 'rgba(246,248,240,.95)'; g.lineWidth = 0.13 * sx;
     const L = pts => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); };
     const A = (cx, cz, r, a0, a1) => { g.beginPath(); g.arc(X(cx), Z(cz), r * sx, a0, a1); g.stroke(); };
@@ -38,9 +62,21 @@ function build() {
     }
     g.beginPath(); g.arc(X(0), Z(0), 0.2 * sx, 0, 7); g.fill();
   });
-  const pitch = new T.Mesh(new T.PlaneGeometry(PX, PZ), C.std(0xffffff, { map: tex, roughness: 0.95 }));
-  pitch.rotation.x = -Math.PI / 2; scene.add(pitch);
-  const ground = new T.Mesh(new T.PlaneGeometry(400, 400), C.lam(0x0b1610)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.3; scene.add(ground);
+  const detail = C.canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < (LOW ? 14000 : 24000); i++) { const v = 90 + Math.random() * 90 | 0, a = Math.random() * 6.283, l = 2 + Math.random() * 7, x = Math.random() * w, y = Math.random() * h; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + Math.random(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l * 0.3, y + Math.sin(a) * l); g.stroke(); }
+  }, true);
+  detail.encoding = T.LinearEncoding;
+  const pm = C.std(0xffffff, { map: tex, roughness: 0.93 });
+  pm.onBeforeCompile = sh => {
+    sh.uniforms.uDetail = { value: detail };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;uniform sampler2D uDetail;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat dt1=texture2D(uDetail,vWP.xz*.8).r,dt2=texture2D(uDetail,vWP.xz*.11+.37).r,dt3=texture2D(uDetail,vWP.xz*.017).r;diffuseColor.rgb*=.62+.5*dt1+.2*dt2+.3*(dt3-.5);');
+  };
+  const pitch = new T.Mesh(new T.PlaneGeometry(PX, PZ), pm);
+  pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
+  const ground = new T.Mesh(new T.PlaneGeometry(700, 700), C.lam(0x0b1610)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.3; scene.add(ground);
   // porterías
   const white = C.std(0xffffff, { roughness: 0.35 }), netTex = C.canvasTex(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16, w); g.moveTo(0, i * 16); g.lineTo(w, i * 16); g.stroke(); } }, true);
   const post = (a, b) => { const d = new T.Vector3().subVectors(b, a), m = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, d.length(), 12), white); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); scene.add(m); };
@@ -53,22 +89,60 @@ function build() {
     for (const t of [-1, 1]) { const sd = new T.Mesh(new T.PlaneGeometry(2, GH), nm(2, GH, [2, 2.4])); sd.position.set(s * (HL + 1), GH / 2, t * GW); scene.add(sd); }
   }
   // gradas alrededor con público (una sola malla instanciada)
-  const standMat = C.lam(0x182030), standMat2 = C.lam(0x1d2738);
+  const stripMat = new T.MeshBasicMaterial({ color: new T.Color(2.4, 2.35, 2.1), toneMapped: false });
+  const boxTex = C.canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#0d121b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { const x = i * 32 + 3, gr = g.createLinearGradient(0, 10, 0, 54); gr.addColorStop(0, '#ffd9a0'); gr.addColorStop(1, '#8a6a48'); g.fillStyle = Math.random() < 0.2 ? '#2a3240' : gr; g.fillRect(x, 10, 26, 44); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 34, 26, 2); } g.fillStyle = '#3a4456'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); }, true);
+  const standMat = C.std(0x1a2334, { roughness: 0.85 }), standMat2 = C.std(0x222d42, { roughness: 0.85 }), wallMat = C.std(0x0f1522, { roughness: 0.9 });
   const fans = [];
-  const side = (cx, cz, len, ang, rows) => {
+  const side = (cx, cz, len, ang, rows, keep) => {
     const ux = Math.cos(ang), uz = -Math.sin(ang), wx = Math.sin(ang), wz = Math.cos(ang); // u: a lo largo, w: hacia fuera
     for (let r = 0; r < rows; r++) {
       const top = 1.2 + (r + 1) * 0.55, d = r * 0.9 + 0.45;
       const b = new T.Mesh(new T.BoxGeometry(len, top, 0.9), r % 2 ? standMat : standMat2); b.position.set(cx + wx * d, top / 2, cz + wz * d); b.rotation.y = ang; scene.add(b);
       const n = Math.floor(len / 0.62);
-      for (let i = 0; i < n; i++) { if (Math.random() < 0.04) continue; const u = -len / 2 + (i + 0.5) * len / n; fans.push({ x: cx + ux * u + wx * (d - 0.1), y: top, z: cz + uz * u + wz * (d - 0.1), ry: ang, u, side: ang }); }
+      for (let i = 0; i < n; i++) { if (Math.random() < 0.04) continue; const u = -len / 2 + (i + 0.5) * len / n; if (keep && !keep(cx + ux * u + wx * d, cz + uz * u + wz * d)) continue; fans.push({ x: cx + ux * u + wx * (d - 0.1), y: top, z: cz + uz * u + wz * (d - 0.1), ry: ang, u, side: ang }); }
     }
-    const back = new T.Mesh(new T.BoxGeometry(len + 4, 1.2 + rows * 0.55 + 4, 1), C.lam(0x0f1520)); back.position.set(cx + wx * (rows * 0.9 + 0.5), (1.2 + rows * 0.55 + 4) / 2, cz + wz * (rows * 0.9 + 0.5)); back.rotation.y = ang; scene.add(back);
+    const bh = 26.5, back = new T.Mesh(new T.BoxGeometry(len + 4, bh, 1), wallMat); back.position.set(cx + wx * (rows * 0.9 + 0.5), bh / 2, cz + wz * (rows * 0.9 + 0.5)); back.rotation.y = ang; scene.add(back);
+    if (keep) return;
+    // palcos acristalados con luz cálida y una franja de luz bajo la cubierta
+    const t = boxTex.clone(); t.needsUpdate = true; t.repeat.set(len / 8, 1);
+    const vip = new T.Mesh(new T.PlaneGeometry(len, 3.2), new T.MeshBasicMaterial({ map: t, color: new T.Color(1.15, 1.1, 1), toneMapped: false })); vip.position.set(cx + wx * (rows * 0.9 - 0.05), 1.2 + rows * 0.55 + 2.6, cz + wz * (rows * 0.9 - 0.05)); vip.rotation.y = ang + Math.PI; scene.add(vip);
+    const band = new T.Mesh(new T.PlaneGeometry(len, 0.25), stripMat); band.position.set(vip.position.x, 1.2 + rows * 0.55 + 6.2, vip.position.z); band.rotation.y = ang + Math.PI; scene.add(band);
   };
   side(0, HW + 6, 118, 0, 26); side(0, -HW - 6, 118, Math.PI, 26); side(HL + 7, 0, 76, Math.PI / 2, 22); side(-HL - 7, 0, 76, -Math.PI / 2, 22);
-  const fg = new T.BoxGeometry(0.42, 0.62, 0.3); fg.translate(0, 0.31, 0);
+  // esquinas: gradas en diagonal que cierran el estadio
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) side(sx * (HL + 9.5), sz * (HW + 8.5), 20, Math.atan2(sx, sz), 24, (x, z) => Math.abs(x) > HL + 6.6 && Math.abs(z) > HW + 5.6);
+  // cubiertas: el borde de dentro queda por detrás de las cámaras para no tapar el juego
+  const roofMat = C.std(0x121925, { roughness: 0.7, metalness: 0.3, side: T.DoubleSide });
+  const roof = (cx, cz, len, dep, ang) => {
+    const g = new T.Group(); g.position.set(cx, 0, cz); g.rotation.y = ang; scene.add(g);
+    const r = new T.Mesh(new T.BoxGeometry(len, 0.5, dep), roofMat); r.position.set(0, 26.2, dep / 2); r.rotation.x = -0.06; g.add(r);
+    const fr = new T.Mesh(new T.BoxGeometry(len, 1.4, 0.5), roofMat); fr.position.set(0, 26.6, 0.2); g.add(fr);
+    const st = new T.Mesh(new T.BoxGeometry(len - 2, 0.22, 0.45), stripMat); st.position.set(0, 25.75, 0.6); g.add(st);
+    for (let i = 0; i <= Math.floor(len / 24); i++) { const x = -len / 2 + i * len / Math.floor(len / 24), tr = new T.Mesh(new T.BoxGeometry(0.35, 1.6, dep), roofMat); tr.position.set(x, 27.2, dep / 2); g.add(tr); }
+  };
+  roof(0, HW + 14, 118, 16, 0); roof(0, -HW - 14, 118, 16, Math.PI); roof(HL + 12, 0, 80, 14, Math.PI / 2); roof(-HL - 12, 0, 80, 14, -Math.PI / 2);
+  // aficionados: cuerpo, cabeza con tono de piel y brazos que suben cuando hay ocasión
+  const fg = (() => {
+    const parts = [[new T.BoxGeometry(0.42, 0.48, 0.28).translate(0, 0.24, 0), 0, 0], [new T.OctahedronGeometry(0.12, 0).translate(0, 0.6, 0), 1, 0]];
+    if (!LOW) for (const sx of [-1, 1]) parts.push([new T.BoxGeometry(0.09, 0.36, 0.1).translate(sx * 0.255, 0.3, 0), 0, 1]);
+    const pos = [], nor = [], hd = [], ar = [], idx = []; let o = 0;
+    for (const [g, h, a] of parts) {
+      const P = g.attributes.position, N = g.attributes.normal;
+      for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); hd.push(h); ar.push(a); }
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + o); else for (let i = 0; i < P.count; i++) idx.push(i + o);
+      o += P.count;
+    }
+    const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    b.setAttribute('aHead', new T.Float32BufferAttribute(hd, 1)); b.setAttribute('aArm', new T.Float32BufferAttribute(ar, 1)); b.setIndex(idx); return b;
+  })();
   crowdMat = C.lam(0xffffff); crowdMat.userData.u = { uTime: { value: 0 }, uExc: { value: 0 } };
-  crowdMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, crowdMat.userData.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPh;uniform float uTime,uExc;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=abs(sin(uTime*(3.+uExc*5.)+aPh*6.283))*(.04+uExc*.28);'); };
+  crowdMat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, crowdMat.userData.u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPh,aHead,aArm;uniform float uTime,uExc;varying float vHead,vSk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHead=aHead;vSk=fract(aPh*7.31);float up=step(.55,fract(aPh*3.7+floor(uTime*.5)*.13))*uExc;transformed.y+=aArm*up*(.34+.08*sin(uTime*9.+aPh*40.));transformed.y+=abs(sin(uTime*(3.+uExc*5.)+aPh*6.283))*(.04+uExc*.28);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHead,vSk;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 skn=mix(vec3(.93,.72,.56),vec3(.36,.23,.15),vSk*vSk);diffuseColor.rgb=mix(diffuseColor.rgb,skn*.85,step(.5,vHead));');
+  };
   const crowd = new T.InstancedMesh(fg, crowdMat, fans.length), m4 = new T.Matrix4(), q = new T.Quaternion(), ph = new Float32Array(fans.length);
   fans.forEach((f, i) => { m4.compose(new T.Vector3(f.x, f.y, f.z), q.setFromAxisAngle(new T.Vector3(0, 1, 0), f.ry), new T.Vector3(1, 1, 1)); crowd.setMatrixAt(i, m4); crowd.setColorAt(i, new T.Color(1, 1, 1)); ph[i] = Math.random(); });
   fg.setAttribute('aPh', new T.InstancedBufferAttribute(ph, 1));
@@ -77,26 +151,32 @@ function build() {
   const led = (len, x, z, ry) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.wrapS = T.RepeatWrapping; const m = new T.Mesh(new T.PlaneGeometry(len, 0.9), new T.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(x, 0.45, z); m.rotation.y = ry; scene.add(m); ledTex.push({ t, c, len, speed: rand(0.03, 0.06) }); };
   led(110, 0, -HW - 3.2, 0); led(110, 0, HW + 3.2, Math.PI); led(60, HL + 4.2, 0, -Math.PI / 2); led(60, -HL - 4.2, 0, Math.PI / 2);
   // torres de luz
+  const lampTex = C.canvasTex(128, 80, (g, w, h) => { g.fillStyle = '#20242c'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const cx = 12 + c * 20.8, cy = 11 + r * 19.3, gr = g.createRadialGradient(cx, cy, 0, cx, cy, 9); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#fff6dc'); gr.addColorStop(1, 'rgba(60,60,60,0)'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 9, 0, 7); g.fill(); } });
+  const beamTex = C.canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(0.8, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const beamMat = new T.MeshBasicMaterial({ map: beamTex, color: 0xfff4dc, transparent: true, opacity: 0.022, blending: T.AdditiveBlending, depthWrite: false, fog: false });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * (HL + 12), z = sz * (HW + 16);
     const tw = new T.Mesh(new T.CylinderGeometry(0.4, 0.6, 38, 8), C.lam(0x2a3140)); tw.position.set(x, 19, z); scene.add(tw);
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: C.glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0.55 })); sp.scale.set(26, 26, 1); sp.position.set(x, 38, z); scene.add(sp);
-    const pl = new T.Mesh(new T.BoxGeometry(5, 3, 0.6), new T.MeshBasicMaterial({ color: new T.Color(3, 3, 2.6), toneMapped: false })); pl.position.set(x, 38, z); pl.lookAt(0, 0, 0); scene.add(pl);
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: C.glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: 0.5 })); sp.scale.set(30, 30, 1); sp.position.set(x, 38, z); scene.add(sp);
+    const fr = new T.Mesh(new T.BoxGeometry(6.4, 4, 0.5), C.std(0x1c222e, { roughness: 0.6, metalness: 0.4 })); fr.position.set(x, 38, z); fr.lookAt(0, 0, 0); fr.translateZ(-0.3); scene.add(fr);
+    const pl = new T.Mesh(new T.PlaneGeometry(6, 3.6), new T.MeshBasicMaterial({ map: lampTex, color: new T.Color(3.2, 3.1, 2.7), toneMapped: false })); pl.position.set(x, 38, z); pl.lookAt(0, 0, 0); scene.add(pl);
+    const L = new T.Vector3(x, 38, z), D = new T.Vector3(-x * 0.35, 0, -z * 0.35).sub(L).multiplyScalar(0.42), len = D.length();
+    const cone = new T.Mesh(new T.CylinderGeometry(1.6, 8, len, 24, 1, true), beamMat); cone.position.copy(L).addScaledVector(D, 0.5); cone.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), D.normalize()); scene.add(cone);
   }
   // balón, sombras, indicador del jugador controlado
-  const shTex = C.canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  const shTex = C.canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
   shMat = new T.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false });
-  ballM = new T.Mesh(new T.SphereGeometry(BR * 1.25, 28, 18), C.ballMat); scene.add(ballM);
+  ballM = new T.Mesh(new T.SphereGeometry(BR * 1.25, 28, 18), C.ballMat); ballM.castShadow = true; scene.add(ballM);
   ballSh = new T.Mesh(shGeo, shMat); ballSh.rotation.x = -Math.PI / 2; ballSh.scale.setScalar(0.6); scene.add(ballSh);
   ring = new T.Mesh(new T.RingGeometry(0.62, 0.8, 32), new T.MeshBasicMaterial({ color: new T.Color(1.6, 2.2, 0.6), transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
   arrow = new T.Mesh(new T.ConeGeometry(0.28, 0.5, 3), new T.MeshBasicMaterial({ color: new T.Color(1.6, 2.2, 0.6), toneMapped: false })); arrow.rotation.x = Math.PI; scene.add(arrow);
   // 22 jugadores (se visten en cada partido)
   for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) {
-    const P = C.makePlayer({ keeper: i === 0, skin: '#e0b08a', hair: '#2a1a10', shadow: false }, scene);
+    const P = C.makePlayer({ keeper: i === 0, skin: '#e0b08a', hair: '#2a1a10', shadow: true }, scene);
     const sh = new T.Mesh(shGeo, shMat); sh.rotation.x = -Math.PI / 2; sh.scale.set(1.1, 0.75, 1); scene.add(sh);
     rigs.push({ P, sh });
   }
-  const ref = C.makePlayer({ shirt: '#ffd23f', shorts: '#16181c', socks: '#16181c', skin: '#e8c09a', hair: '#3b2412', boots: '#0a0a0a', shadow: false }, scene);
+  const ref = C.makePlayer({ shirt: '#ffd23f', shorts: '#16181c', socks: '#16181c', skin: '#e8c09a', hair: '#3b2412', boots: '#0a0a0a', shadow: true }, scene);
   const rsh = new T.Mesh(shGeo, shMat); rsh.rotation.x = -Math.PI / 2; scene.add(rsh); REF.P = ref; REF.sh = rsh;
   const card = new T.Mesh(new T.BoxGeometry(0.075, 0.105, 0.006), new T.MeshBasicMaterial({ color: '#ffd400' })); card.position.set(0, -0.1, 0.05); card.visible = false; ref.R.hand.add(card); REF.card = card;
   for (const c of ['#ff3b3b', '#3bb0ff']) { const l = new T.Mesh(new T.PlaneGeometry(0.18, 2 * HW + 4), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false })); l.rotation.x = -Math.PI / 2; l.position.y = 0.05; l.visible = false; scene.add(l); OFFL.push(l); }
@@ -900,6 +980,7 @@ function camera(dt) {
   cam.position.copy(camP); cam.lookAt(camL);
 }
 function render() {
+  const s = build.sun; if (s) { const q = build.sunQ, fx = Math.round(camL.x / q) * q, fz = Math.round(camL.z / q) * q; s.target.position.set(fx, 0, fz); s.position.set(fx - 40, 70, fz + 30); }
   const P = C.POST;
   if (P) P.render(scene, cam); else { C.renderer.setRenderTarget(null); C.renderer.render(scene, cam); }
 }
