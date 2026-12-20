@@ -19,6 +19,10 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 - Animaciones en los menús y en el marcador.
 - **Estadio del modo Partido**: sombras reales de los jugadores, del árbitro y del balón que siguen la jugada; césped con corte en damero, zonas gastadas en las áreas y detalle fino de la hierba de cerca; gradas cerradas en las esquinas, cubiertas con una franja de luz, palcos iluminados, torres de focos con haz de luz y cielo nocturno con el resplandor del estadio. La cámara es como la de una retransmisión de TV: fija en lo alto de la grada, gira hacia la jugada y se acerca o se aleja según dónde esté el balón. Encima del jugador que llevas sale una etiqueta con su dorsal y su apellido, la red se hunde cuando entra un gol y la imagen tiene colores más vivos. El público tiene cuerpo y cabeza con distintos tonos de piel, y en el ordenador levanta los brazos en las ocasiones.
 
+## Jugadores
+
+Cada jugador tiene su propio aspecto, siempre el mismo: tono de piel, peinado y color de pelo, barba o no, altura y complexión, y botas de un color con la suela a juego. Las camisetas, los pantalones y las medias tienen relieve de tela, las medias llevan cinta debajo de la rodilla y las manos tienen pulgar. En el modo Partido, el mejor jugador de campo de cada equipo lleva el brazalete de capitán.
+
 ## Antes de empezar
 
 En el menú de inicio eliges:

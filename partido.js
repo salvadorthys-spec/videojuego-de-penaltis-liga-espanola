@@ -247,10 +247,12 @@ function setupTeams() {
       const r = rigs[t * 11 + i], f = fms[t][i], p = i === 0 ? { name: kn, num: 1, skill: 78, pos: 'POR' } : out[(i - 1) % out.length];
       const kit = i === 0 ? kk[t] : Object.assign({}, team.kit, kits[t]);
       C.dress(r.P, team, kit, p.num, p.name.split(' ').pop(), C.lookOf(team, p)); if (i === 0) r.P.M.gloves.color.set(kk[t].gloves);
+      r.P.M.band.visible = false;
       r.P.tilt.rotation.set(0, 0, 0); r.P.root.visible = true; r.sh.visible = true;
       ents.push({ yel: 0, P: r.P, sh: r.sh, team: t, i, gk: i === 0, role: f.role, bx: f.x, bz: f.z * (t ? -1 : 1), x: 0, z: 0, vx: 0, vz: 0, face: 0, ph: Math.random() * 6, act: null, stun: 0, name: p.name, num: p.num, skill: p.skill || 75, spd: 5.5 + ((p.skill || 75) - 60) * 0.06, agg: rand(0.6, 1.4), tx: 0, tz: 0 });
     }
   });
+  for (let t = 0; t < 2; t++) { const c = ents.filter(e => e.team === t && !e.gk).sort((a, b) => b.skill - a.skill)[0]; if (c) { c.P.M.band.visible = true; c.P.M.bandM.color.set(M[t ? 'AT' : 'HT'].kit.p.toLowerCase() === '#ffd21f' ? '#ffffff' : '#ffd21f'); } }
 }
 // posición "de libro" de un jugador en coordenadas del campo (el equipo 0 ataca hacia +x)
 function homeSpot(e, attacking) {

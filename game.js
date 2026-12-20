@@ -536,7 +536,12 @@ const PG = {
     new T.SphereGeometry(0.117, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),                        // buzz cut
     mergeGeo([[new T.SphereGeometry(0.12, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), mtx(0, 0, 0)], [new T.SphereGeometry(0.045, 12, 10), mtx(0, 0.03, -0.12)]]), // bun
   ],
-  boot: mergeGeo([[new T.CapsuleGeometry(0.046, 0.15, 4, 12), mtx(0, -0.03, 0.055, 1.05, 0.72, 1, Math.PI / 2, 0, 0)]]),
+  boot: mergeGeo([[new T.CapsuleGeometry(0.046, 0.15, 4, 12), mtx(0, -0.03, 0.055, 1.05, 0.72, 1, Math.PI / 2, 0, 0)], [new T.SphereGeometry(0.03, 10, 8), mtx(0, -0.012, -0.02, 1.25, 1.1, 1.2)]]),
+  // suela con tacos, cinta de las medias, brazalete de capitán y barba
+  sole: mergeGeo([[new T.CapsuleGeometry(0.047, 0.15, 4, 12), mtx(0, -0.058, 0.055, 1.1, 0.2, 1.04, Math.PI / 2, 0, 0)], ...[-0.04, 0.03, 0.09, 0.13].flatMap(z => [-1, 1].map(x => [new T.CylinderGeometry(0.008, 0.006, 0.016, 6), mtx(x * 0.024, -0.072, z)]))]),
+  tape: new T.CylinderGeometry(0.0715, 0.0715, 0.036, 18, 1, true),
+  band: new T.CylinderGeometry(0.069, 0.069, 0.055, 18, 1, true),
+  beard: mergeGeo([[new T.SphereGeometry(0.079, 18, 10, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.42, Math.PI * 0.5), mtx(0, 0.093, 0.028, 1.1, 1.0, 1.1)], [new T.BoxGeometry(0.05, 0.011, 0.012), mtx(0, 0.097, 0.106)]]),
   knee: new T.SphereGeometry(0.068, 14, 10),
   // muscled limbs (bottom → top so the faces point outwards)
   thigh: lath([[0.001, -0.47], [0.058, -0.47], [0.066, -0.38], [0.084, -0.24], [0.095, -0.1], [0.094, 0.0], [0.08, 0.05], [0.001, 0.06]], 18),
@@ -544,12 +549,22 @@ const PG = {
   farm: lath([[0.001, -0.29], [0.032, -0.29], [0.036, -0.2], [0.05, -0.08], [0.05, -0.02], [0.04, 0.03], [0.001, 0.035]], 14),
   calf: lath([[0.001, -0.4], [0.045, -0.4], [0.048, -0.33], [0.064, -0.2], [0.07, -0.08], [0.062, 0.02], [0.001, 0.02]], 16),
 };
+const FABRIC = (() => {
+  const n = 256, hgt = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) hgt[y * n + x] = ((x + y) % 4 < 2 ? 0.18 : 0) + ((x - y + 256) % 4 < 2 ? 0.1 : 0) + 2.6 * Math.sin(x / n * 6.283 * 3 + Math.sin(y / n * 6.283 * 2) * 1.3) * Math.sin(y / n * 6.283 * 1.5 + 0.7) + Math.random() * 0.25;
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n), H = (x, y) => hgt[((y + n) % n) * n + (x + n) % n];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (H(x + 1, y) - H(x - 1, y)) * 0.5, dy = (H(x, y + 1) - H(x, y - 1)) * 0.5, l = Math.hypot(dx, dy, 1), i = (y * n + x) * 4; im.data[i] = (-dx / l * 0.5 + 0.5) * 255; im.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; im.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = ANISO; return t;
+})();
+const BOOTS = [['#111111', '#f2f2f2'], ['#f4f4f4', '#111111'], ['#ff3d7f', '#1b1b1b'], ['#ff7a1a', '#111111'], ['#1e6bff', '#ffffff'], ['#e8ff3a', '#111111'], ['#00c9a0', '#0b2a3a'], ['#c9ccd2', '#ff3d3d'], ['#ff2a2a', '#ffffff'], ['#111111', '#ff5a1f']];
 function makePlayer(k, sc) {
   const sh = k.shadow !== false;
   const M = { shirt: std(k.shirt || '#ffffff'), shorts: std(k.shorts || '#ffffff'), socks: std(k.socks || '#ffffff'), skin: std(k.skin, { roughness: 0.6 }), hair: std(k.hair, { roughness: 0.9 }), boots: std(k.boots || 0x111111, { roughness: 0.4 }), gloves: std(k.gloves || k.skin, { roughness: 0.5 }) };
   const kc = document.createElement('canvas'); kc.width = kc.height = 256;
   M.kitCanvas = kc; M.kitTex = new T.CanvasTexture(kc); M.kitTex.encoding = T.sRGBEncoding; M.kitTex.anisotropy = ANISO;
-  M.torso = std(0xffffff, { map: M.kitTex, roughness: 0.7 });
+  M.torso = std(0xffffff, { map: M.kitTex, roughness: 0.7, normalMap: FABRIC, normalScale: new T.Vector2(0.32, 0.32) });
+  for (const q of ['shirt', 'shorts', 'socks']) { M[q].normalMap = FABRIC; M[q].normalScale = new T.Vector2(0.25, 0.25); M[q].roughness = 0.72; }
+  M.sole = std(0xf2f2f2, { roughness: 0.5 }); M.tape = std(0xf0f0f0, { roughness: 0.8 }); M.bandM = std(0xffd21f, { roughness: 0.6 });
   const root = new T.Group(), tilt = joint(root, 0, 0, 0), face = joint(tilt, 0, 0, 0), pelvis = joint(face, 0, 0, 0);
   const sm = new T.Mesh(PG.shorts, M.shorts); sm.scale.set(1.05, 1, 0.9); sm.position.y = 0.0; sm.castShadow = sh; pelvis.add(sm);
   const spine = joint(pelvis, 0, 0.06, 0);
@@ -562,6 +577,7 @@ function makePlayer(k, sc) {
   head.add(new T.Mesh(PG.eyes, EYEW)); M.feat = std(0x241a14, { roughness: 0.6 }); head.add(new T.Mesh(PG.features, M.feat));
   const hairs = PG.hair.map((g, i) => { const m = new T.Mesh(g, M.hair); m.position.y = i === 2 ? 0.15 : 0.145; m.rotation.x = i === 1 ? 0 : -0.35; if (i === 2) m.scale.set(0.93, 0.8, 0.96); m.visible = i === 0; m.castShadow = sh && i === 0; head.add(m); return m; });
   M.hairs = hairs;
+  M.beard = new T.Mesh(PG.beard, M.hair); M.beard.visible = false; head.add(M.beard);
   M.num = printTex();
   const np = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), new T.MeshStandardMaterial({ map: M.num, transparent: true, roughness: 0.7, depthWrite: false }));
   np.position.set(0, 0.3, -0.136); np.rotation.y = Math.PI; spine.add(np);
@@ -571,10 +587,11 @@ function makePlayer(k, sc) {
   const arm = side => {
     const s = joint(chest, side * 0.23, -0.03, 0); const ua = new T.Mesh(PG.uarm, M.skin); ua.castShadow = sh; s.add(ua);
     const sl = new T.Mesh(PG.uarm, M.shirt); sl.scale.set(1.14, 0.55, 1.14); sl.position.y = 0.01; sl.castShadow = sh; s.add(sl); // short sleeve
+    if (side === 1) { const bd = new T.Mesh(PG.band, M.bandM); bd.position.y = -0.085; bd.visible = false; s.add(bd); M.band = bd; }
     const el = joint(s, 0, -0.29, 0); const fa = new T.Mesh(PG.farm, k.keeper ? M.shirt : M.skin); fa.castShadow = sh; el.add(fa);
     if (k.keeper) { sl.scale.set(1.08, 1.02, 1.08); }
     const hand = joint(el, 0, -0.27, 0);
-    const hm = new T.Mesh(new T.SphereGeometry(k.keeper ? 0.088 : 0.055, 12, 10), k.keeper ? M.gloves : M.skin); hm.castShadow = sh; if (k.keeper) hm.scale.set(1, 1.15, 0.7); hand.add(hm);
+    const hm = new T.Mesh(new T.SphereGeometry(k.keeper ? 0.088 : 0.055, 12, 10), k.keeper ? M.gloves : M.skin); hm.castShadow = sh; if (k.keeper) hm.scale.set(1, 1.15, 0.7); else { hm.scale.set(0.72, 1.3, 1.02); hm.position.y = -0.025; const th = new T.Mesh(new T.CapsuleGeometry(0.014, 0.035, 3, 6), M.skin); th.position.set(0, -0.02, 0.04); th.rotation.x = 0.6; hand.add(th); } hand.add(hm);
     return { s, el, hand };
   };
   const leg = side => {
@@ -582,7 +599,8 @@ function makePlayer(k, sc) {
     const ts = new T.Mesh(capGeo(0.1, 0.12), M.shorts); ts.position.y = -0.07; h.add(ts);
     const kn = joint(h, 0, -0.43, 0); const cf = new T.Mesh(PG.calf, M.socks); cf.castShadow = sh; kn.add(cf); const kc = new T.Mesh(PG.knee, M.skin); kc.position.y = 0.02; kn.add(kc);
     const an = joint(kn, 0, -0.42, 0);
-    const foot = new T.Mesh(PG.boot, M.boots); foot.castShadow = sh; an.add(foot);
+    const foot = new T.Mesh(PG.boot, M.boots); foot.castShadow = sh; an.add(foot); an.add(new T.Mesh(PG.sole, M.sole));
+    { const tp = new T.Mesh(PG.tape, M.tape); tp.position.y = -0.05; kn.add(tp); M.tapes = (M.tapes || []).concat(tp); }
     return { h, kn, an };
   };
   const P = { root, tilt, face, pelvis, spine, chest, neck, head, L: arm(1), R: arm(-1), LL: leg(1), RL: leg(-1), M };
@@ -598,7 +616,11 @@ function dress(P, team, kit, num, name, look) {
   M.num.draw(num, kit.num, name);
   const cc = M.crestTex.image; cc.width = cc.height = 96; const g = cc.getContext('2d'); g.clearRect(0, 0, 96, 96); ART.drawCrest(g, team, 96); M.crestTex.needsUpdate = true;
   M.collar.color.set(kit.pat === 'plain' ? (kit.s !== kit.p ? kit.s : kit.num) : kit.s);
-  if (look) { M.skin.color.set(look.skin); M.hair.color.set(look.hair); M.hairs.forEach((m, i) => { m.visible = i === (look.style || 0); m.castShadow = m.visible; }); }
+  if (look) {
+    P.spine.scale.set(look.w || 1, look.h || 1, look.w || 1); P.neck.scale.set(1 / (look.w || 1), 1 / (look.h || 1), 1 / (look.w || 1));
+    if (look.boot) { M.boots.color.set(look.boot[0]); M.sole.color.set(look.boot[1]); }
+    M.beard.visible = !!look.beard; if (M.tapes) { const tc = look.tape ? kit.socks : '#f0f0f0'; M.tapes.forEach(t => { t.visible = look.tape !== 2; t.material.color.set(tc); }); }
+    M.skin.color.set(look.skin); M.hair.color.set(look.hair); M.hairs.forEach((m, i) => { m.visible = i === (look.style || 0); m.castShadow = m.visible; }); }
 }
 // keeper kit: a colour that stands out from both clubs' shirts
 function keeperKit(a, b) {
@@ -1321,7 +1343,7 @@ function chooseTarget(info) {
   return { x: side * rand(1.5, 3.3), y: rand(0.6, 1.7) };
 }
 // looks (skin and hair) for a squad player, always the same for the same player
-function lookOf(team, p) { const r = D.rng(team.id + p.name); const skin = D.SKINS[Math.floor(r() * D.SKINS.length)], hair = D.HAIRS[Math.floor(r() * D.HAIRS.length)]; const q = r(); return { skin, hair, style: q < 0.42 ? 0 : q < 0.6 ? 3 : q < 0.76 ? 2 : q < 0.92 ? 1 : 4 }; }
+function lookOf(team, p) { const r = D.rng(team.id + p.name); const skin = D.SKINS[Math.floor(r() * D.SKINS.length)], hair = D.HAIRS[Math.floor(r() * D.HAIRS.length)]; const q = r(); return { skin, hair, style: q < 0.42 ? 0 : q < 0.6 ? 3 : q < 0.76 ? 2 : q < 0.92 ? 1 : 4, h: 0.95 + r() * 0.1, w: 0.94 + r() * 0.13, boot: BOOTS[Math.floor(r() * BOOTS.length)], beard: r() < 0.38, tape: Math.floor(r() * 3) }; }
 let awayOrder = [], homeOrder = [];
 function setupShooter(team, who) {
   K.cel = null;
