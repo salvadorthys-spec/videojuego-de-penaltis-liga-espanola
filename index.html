@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=pausa1">
+<link rel="stylesheet" href="style.css?v=cuenta2">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -63,14 +63,38 @@
     <button id="ppQuit" type="button" class="mini ppquit">Abandonar partido</button>
   </div>
 </div>
+<div id="acct" hidden role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <form class="acctcard" id="acctForm" novalidate>
+    <h2 id="acctTitle">Crea tu <b>cuenta</b></h2>
+    <p class="hint" id="acctSub">Para empezar a jugar necesitas un perfil. Se guarda en este dispositivo: no hace falta correo ni contraseña.</p>
+    <div class="acctph"><img id="acctAv" alt="" width="96" height="96"><label class="filebtn">Poner foto de perfil<input id="acctPhoto" type="file" accept="image/*" hidden></label><button type="button" id="acctNoPh" class="mini" hidden>Quitar foto</button></div>
+    <label>Nombre de usuario<input id="acctUser" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Por ejemplo, ElMuro_7" required></label>
+    <div class="acctrow"><label>Equipo favorito<select id="acctClub"></select></label><label class="acctnum">Dorsal<input id="acctNum" type="number" min="1" max="99" value="1" inputmode="numeric"></label></div>
+    <p id="acctErr" class="err" aria-live="polite"></p>
+    <button type="submit" class="go" id="acctGo">Crear cuenta</button>
+    <button type="button" id="acctCancel" class="mini" hidden>Cancelar</button>
+  </form>
+</div>
+<div id="notif" hidden role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+  <div class="ntcard"><div class="nthead"><h2 id="notifTitle">Notificaciones</h2><button id="notifClose" type="button" class="mini" aria-label="Cerrar">✕</button></div><div id="notifList" class="ntlist"></div></div>
+</div>
+<div id="fprof" hidden role="dialog" aria-modal="true" aria-labelledby="fpName">
+  <div class="fpcard"><button id="fpClose" type="button" class="mini fpx" aria-label="Cerrar">✕</button>
+    <div id="fpBody"></div>
+    <button id="fpChal" type="button" class="go fpchal">Retar a un partido</button>
+    <p id="fpMsg" class="olmsg" aria-live="polite"></p>
+    <button id="fpDel" type="button" class="mini ppquit">Eliminar amigo</button>
+  </div>
+</div>
 <div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
 <div id="panel">
   <div class="card menu hub" id="menuCard">
     <div class="hubtop">
       <div class="hublogo">PARADA<small>Fútbol 26/27</small></div>
       <nav class="hubtabs" role="tablist" aria-label="Secciones del menú">
-        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="amigos" aria-selected="false">Amigos</button><button role="tab" data-tab="cuenta" aria-selected="false">Cuenta</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
       </nav>
+      <div class="hubme"><button id="bell" type="button" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21h4"/></svg><b id="bellN" hidden>0</b></button><button id="meBtn" type="button" aria-label="Mi cuenta"><img id="meAv" alt="" width="40" height="40"></button></div>
       <div class="hubclub"><img id="myCrest" alt="" width="64" height="64"><div><b id="hubName"></b><small id="hubRat"></small></div></div>
     </div>
     <div class="hubpane" data-pane="jugar" role="tabpanel">
@@ -130,6 +154,27 @@
         </section>
       </div>
       <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
+    </div>
+    <div class="hubpane" data-pane="amigos" role="tabpanel" hidden>
+      <div class="frtop box">
+        <div><span class="lbl">Tu código de amigo</span><b id="myCode" class="code">········</b><small>Pásaselo a tus amigos para que te añadan. La gente contra la que juegas online se añade sola.</small></div>
+        <div class="fradd"><input id="frIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código de amigo" aria-label="Código de amigo"><button id="frAddBtn" type="button" class="go">Añadir</button></div>
+      </div>
+      <p id="frMsg" class="olmsg" aria-live="polite"></p>
+      <div id="frList" class="frlist"></div>
+    </div>
+    <div class="hubpane" data-pane="cuenta" role="tabpanel" hidden>
+      <div class="acgrid">
+        <div class="accol"><div id="acCard"></div>
+          <div class="acbtns"><label class="filebtn">Cambiar foto<input id="acPhoto" type="file" accept="image/*" hidden></label><button id="acEdit" type="button">Editar perfil</button></div>
+          <p class="hint acnote">Tu cuenta se guarda en este dispositivo. Solo la ven los amigos con los que juegas.</p>
+        </div>
+        <div class="accol">
+          <section class="box"><h3>Estadísticas</h3><div id="acStats" class="acstats"></div></section>
+          <section class="box"><h3>Por modo</h3><div id="acModes" class="acmodes"></div></section>
+          <section class="box"><h3>Logros <span id="acAchN" class="hint"></span></h3><div id="acAch" class="acach"></div></section>
+        </div>
+      </div>
     </div>
     <div class="hubpane" data-pane="ajustes" role="tabpanel" hidden>
       <section class="box">
@@ -212,10 +257,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=pausa1"></script>
-<script src="art.js?v=pausa1"></script>
-<script src="season.js?v=pausa1"></script>
-<script src="game.js?v=pausa1"></script>
-<script src="partido.js?v=pausa1"></script>
+<script src="data.js?v=cuenta2"></script>
+<script src="art.js?v=cuenta2"></script>
+<script src="season.js?v=cuenta2"></script>
+<script src="game.js?v=cuenta2"></script>
+<script src="partido.js?v=cuenta2"></script>
+<script src="cuenta.js?v=cuenta2"></script>
 </body>
 </html>

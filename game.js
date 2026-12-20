@@ -1877,10 +1877,11 @@ function partidoEnd(res) {
   const koDraw = res.ga === res.gb && (SEA ? SEA.stage === 'ko' : true);
   if (koDraw) { PEN = res; toast(`Empate ${res.ga}–${res.gb}: ¡a la tanda de penaltis!`); startMatch({ pens: true }); MX.label = 'Tanda de penaltis'; $('tour').textContent = MX.label + ' · ' + TOUR.name; return; }
   const win = res.ga > res.gb, car = SE.career();
+  if (window.CUENTA) CUENTA.record({ mode: 'partido', gf: res.ga, ga: res.gb, diff, title: SEA ? false : win, tour: !!SEA });
   car.pj++; if (win) car.w++; car.gl = (car.gl || 0) + res.ga;
   if (SEA) {
     SE.recordUser(SEA, res.ga, res.gb, 0, 0, 0, { scorers: res.scorers });
-    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    if (SEA.stage === 'done' && SEA.champ === SEA.my && !(window.CUENTA && CUENTA.title(TOUR.name))) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
     SE.save(SEA); SE.saveCareer(car); match.winner = win ? 'home' : 'away';
     if (MX.final && win && CFG.cine) { castActors(); match.home = []; match.away = []; startCine('home'); } else { castActors(); openTour(); }
     return;
@@ -1896,16 +1897,17 @@ function partidoEnd(res) {
 function endMatch(w) {
   phase = 'end'; pt = 0; match.winner = w; renderScore();
   const h = sum(match.home), a = sum(match.away), car = SE.career();
+  if (window.CUENTA) CUENTA.record(PEN ? { mode: 'partido', gf: PEN.ga, ga: PEN.gb, res: w === 'home' ? 'w' : 'l', pens: true, saves: match.saves, diff, title: !SEA && w === 'home', tour: !!SEA } : { mode: PMODE === 'tanda' ? 'tanda' : 'portero', gf: h, ga: a, res: w === 'home' ? 'w' : 'l', saves: match.saves, diff, title: !SEA && w === 'home', tour: !!SEA });
   car.pj++; if (w === 'home') car.w++; car.sv += match.rs; car.fc += match.away.length;
   if (PEN) car.gl = (car.gl || 0) + PEN.ga;
   if (SEA && PEN) {
     SE.recordUser(SEA, PEN.ga, PEN.gb, 0, 0, 0, { scorers: PEN.scorers, pa: h + (h === a && w === 'home' ? 1 : 0), pb: a + (h === a && w !== 'home' ? 1 : 0) });
     PEN = null;
-    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    if (SEA.stage === 'done' && SEA.champ === SEA.my && !(window.CUENTA && CUENTA.title(TOUR.name))) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
     SE.save(SEA);
   } else if (SEA) {
     SE.recordUser(SEA, h + (h === a && w === 'home' ? 1 : 0), a + (h === a && w !== 'home' ? 1 : 0), match.rs, match.away.length, match.home.length - h);
-    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    if (SEA.stage === 'done' && SEA.champ === SEA.my && !(window.CUENTA && CUENTA.title(TOUR.name))) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
     SE.save(SEA);
   }
   SE.saveCareer(car);

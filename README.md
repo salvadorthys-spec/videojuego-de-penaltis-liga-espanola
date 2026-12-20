@@ -33,6 +33,14 @@ El menú principal es un centro de juego con tres pestañas, con el estadio en 3
 
 Arriba a la derecha sale tu club con su escudo y su media. En el móvil, los botones para empezar quedan siempre abajo.
 
+## Cuenta, amigos y notificaciones
+
+- **Cuenta:** la primera vez que abres el juego, después de la intro, creas tu cuenta: nombre de usuario, equipo favorito, dorsal y, si quieres, foto de perfil. Se guarda en el propio dispositivo (no hay correo ni contraseña). En la pestaña **Cuenta** ves tu tarjeta de jugador con media y nivel, tus estadísticas (partidos, victorias, goles, paradas, títulos, rachas, online…), las de cada modo y tus logros.
+- **Amigos:** la gente contra la que juegas online se añade sola. También puedes añadir a alguien con su código de amigo (8 letras y números, está en la pestaña Amigos). Al tocar un amigo ves su cuenta, cuántas veces le has ganado y el botón **Retar a un partido**.
+- **Notificaciones (campana):** al amigo retado le llega el reto. Si lo acepta, su juego crea la sala y a quien retó le llega el código con el botón **Jugar ahora**; si lo rechaza, le llega el aviso. También salen los logros que desbloqueas.
+
+No hay servidor propio: los mensajes entre amigos van directamente de un dispositivo a otro, así que **el amigo tiene que tener el juego abierto** para recibirlos. Si no lo tiene, el reto se vuelve a intentar durante 10 minutos mientras tu juego esté abierto. Las cuentas y amigos se guardan por dispositivo y navegador: si borras los datos de Safari, se pierden.
+
 ## Pausa y portero rival
 
 Durante el partido hay un botón de **pausa** arriba (también <kbd>P</kbd>, <kbd>Esc</kbd> o Start en el mando). El menú de pausa permite reanudar, cambiar la dificultad, el sonido, la música y las repeticiones, ver los controles o abandonar el partido. En online el partido no se para mientras el menú está abierto.
@@ -119,6 +127,8 @@ Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o 
 - `season.js`: motor del modo torneo (calendarios, simulación, clasificaciones, cuadro y ranking).
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
 - `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques, faltas, tarjetas, fuera de juego y VAR).
+- `cuenta.js`: la cuenta del jugador, estadísticas, logros, amigos, retos y notificaciones.
+- `vendor/peerjs.min.js`: la librería [PeerJS](https://peerjs.com) 1.5.4 (licencia MIT, en `vendor/peerjs-LICENSE`) para el online.
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 
 No necesita instalación ni compilación: basta con servir la carpeta como web estática.
