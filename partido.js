@@ -12,8 +12,18 @@ const BOX_X = HL - 16.5, BOX_Z = 20.16;
 let scene = null, cam = null, ballM = null, ballSh = null, ring = null, arrow = null, crowdMat = null, ledTex = [];
 const shGeo = new T.CircleGeometry(0.5, 20);
 let shMat = null;
+const NETS = [];
+function netHit(x, y, z, a) { const n = NETS.find(q => Math.sign(x) === q.s); if (n) { n.a = a; n.t = 0; n.z = z; n.y = y; } }
+function netFrame(dt) {
+  for (const n of NETS) {
+    if (n.a <= 0.001 && !n.dirty) continue;
+    n.t += dt; const k = n.a * Math.exp(-n.t * 1.6) * (0.75 + 0.25 * Math.cos(n.t * 9)), P = n.m.geometry.attributes.position, A = P.array;
+    for (let i = 0; i < P.count; i++) { const lx = n.b[i * 3], ly = n.b[i * 3 + 1], dz = -lx - n.z, dy = ly + 0.8 - n.y; A[i * 3 + 2] = n.b[i * 3 + 2] + n.s * k * Math.exp(-(dz * dz) / 1.6 - (dy * dy) / 0.7); }
+    P.needsUpdate = true; n.dirty = k > 0.002; if (!n.dirty) n.a = 0;
+  }
+}
 function build() {
-  scene = new T.Scene(); build.scene = scene;
+  scene = new T.Scene(); build.scene = scene; scene.userData.grade = 0.6;
   const LOW = matchMedia('(pointer: coarse)').matches;
   scene.background = new T.Color('#060b16'); scene.fog = new T.Fog('#0b1324', 150, 360);
   cam = new T.PerspectiveCamera(34, 1, 2, 700);
@@ -84,7 +94,8 @@ function build() {
     const x = s * HL, bx = s * (HL + 2);
     post(new T.Vector3(x, 0, -GW), new T.Vector3(x, GH, -GW)); post(new T.Vector3(x, 0, GW), new T.Vector3(x, GH, GW)); post(new T.Vector3(x, GH, -GW), new T.Vector3(x, GH, GW));
     const nm = (w, h, rep) => { const t = netTex.clone(); t.needsUpdate = true; t.repeat.set(...rep); return new T.MeshBasicMaterial({ map: t, transparent: true, side: T.DoubleSide, depthWrite: false, opacity: 0.9 }); };
-    const back = new T.Mesh(new T.PlaneGeometry(2 * GW, 1.6), nm(2 * GW, 1.6, [7, 1.6])); back.position.set(bx, 0.8, 0); back.rotation.y = Math.PI / 2; scene.add(back);
+    const back = new T.Mesh(new T.PlaneGeometry(2 * GW, 1.6, 24, 8), nm(2 * GW, 1.6, [7, 1.6])); back.position.set(bx, 0.8, 0); back.rotation.y = Math.PI / 2; scene.add(back);
+    NETS.push({ s, m: back, b: back.geometry.attributes.position.array.slice(), a: 0, t: 0, z: 0, y: 0 });
     const top = new T.Mesh(new T.PlaneGeometry(2.1, 2 * GW), nm(2.1, 2 * GW, [2, 7])); top.position.set(s * (HL + 1), (GH + 1.6) / 2, 0); top.rotation.x = -Math.PI / 2; top.rotation.y = s * Math.atan2(GH - 1.6, 2); scene.add(top);
     for (const t of [-1, 1]) { const sd = new T.Mesh(new T.PlaneGeometry(2, GH), nm(2, GH, [2, 2.4])); sd.position.set(s * (HL + 1), GH / 2, t * GW); scene.add(sd); }
   }
@@ -648,7 +659,7 @@ function slideHits(e) {
   commitFoul(e, own, { slide: true, behind });
 }
 function goal(t) {
-  st = 'goal'; stT = 0; score[t]++; M.goalTeam = t;
+  st = 'goal'; stT = 0; score[t]++; M.goalTeam = t; netHit(ball.p.x, clamp(ball.p.y, 0.2, 1.5), clamp(ball.p.z, -GW + 0.5, GW - 0.5), 0.55 + Math.min(0.45, ball.v.length() * 0.02));
   M.goalVar = ball.offDoubt && ball.offDoubt.team === t && clock - ball.offDoubt.t < 15 ? ball.offDoubt : null; ball.offDoubt = null;
   const sc = ball.last && ball.last.team === t ? ball.last : ents.find(e => e.team === t && e.role === 'FWD');
   scorers.push({ team: t === 0 ? M.HT.id : M.AT.id, name: sc.name });
@@ -921,7 +932,7 @@ function frame(dt) {
   if (bsp > 0.05) { _ax.crossVectors(UP, ball.v).normalize(); _q.setFromAxisAngle(_ax, bsp / BR * dt * 0.5); ballM.quaternion.premultiply(_q); }
   ballSh.position.set(ball.p.x, 0.012, ball.p.z); ballSh.scale.setScalar(0.45 + Math.min(1, ball.p.y * 0.1));
   // indicador del jugador controlado
-  if (ctrl) { ring.visible = arrow.visible = true; ring.position.set(ctrl.x, 0.03, ctrl.z); arrow.position.set(ctrl.x, 2.45 + Math.sin(performance.now() / 180) * 0.08, ctrl.z); arrow.rotation.y += dt * 3; }
+  if (ctrl) { ring.visible = true; arrow.visible = false; ring.position.set(ctrl.x, 0.03, ctrl.z); arrow.position.set(ctrl.x, 2.45 + Math.sin(performance.now() / 180) * 0.08, ctrl.z); arrow.rotation.y += dt * 3; }
   for (const l of ledTex) l.t.offset.x += l.speed * dt;
   // ambiente
   if (C.A.ctx && C.AU.crowd) { C.AU.crowd.gain.setTargetAtTime(1, C.A.ctx.currentTime, 0.4); if (Math.random() < dt * 0.06) C.fans.idle(); }
@@ -970,20 +981,24 @@ function camera(dt) {
   const { W, H } = C.size, asp = W / H; cam.aspect = asp;
   const port = asp < 1;
   cam.fov = port ? 62 : asp < 1.5 ? 40 : 34; cam.updateProjectionMatrix();
-  let tx = clamp(ball.p.x, -HL + (port ? 8 : 18), HL - (port ? 8 : 18)), tz = ball.p.z;
+  let tx = clamp(ball.p.x, -HL + (port ? 8 : 18), HL - (port ? 8 : 18)), tz = ball.p.z, tv = false;
   if (st === 'stop' && pend && pend.fx != null) { const s = port ? 1.8 : 1; _cp.set(pend.fx - 3.5 * s, 3.2 + (port ? 2 : 0), pend.fz + 7.5 * s); _cl.set(pend.fx, 0.5, pend.fz); }
   else if (st === 'card' && pend && pend.card) { const o = pend.card.e, mx = (o.x + REF.x) / 2, mz = (o.z + REF.z) / 2, s = port ? 1.7 : 1; _cp.set(mx + 3.4 * s, 2.3 + (port ? 1 : 0), mz + 5.4 * s); _cl.set(mx, 1.35, mz); }
   else if (st === 'goal' && M.cel && stT > 0.8) { const e = M.cel.e; _cp.set(e.x + 3, 2.2, e.z + 7); _cl.set(e.x, 1.2, e.z); }
   else if (port) { const cx = clamp(ball.p.x, -HL + 14, HL - 10), cz = clamp(tz, -HW + 9, HW - 9); _cp.set(cx - 25, 27, cz); _cl.set(cx + 9, 0, cz); }
-  else { _cp.set(tx * 0.92, 21, tz * 0.35 + 40); _cl.set(tx, 0, tz * 0.6 - 3); }
+  else { tv = true; const bx = clamp(ball.p.x, -HL + 6, HL - 6); _cp.set(bx * 0.42, 22.5, HW + 25); _cl.set(bx, 0, tz * 0.8 - 1.5); }
   const k = camSnap ? 1 : 1 - Math.exp(-dt * (st === 'goal' ? 2.2 : 3.2)); camSnap = false; camP.lerp(_cp, k); camL.lerp(_cl, k);
   cam.position.copy(camP); cam.lookAt(camL);
+  if (tv) { const d = camP.distanceTo(camL), hw = 21, vf = 2 * Math.atan(Math.tan(Math.atan(hw / d)) / asp) * 180 / Math.PI; tvFov = tvFov ? lerp(tvFov, clamp(vf, 16, 40), 1 - Math.exp(-dt * 2)) : vf; cam.fov = tvFov; cam.updateProjectionMatrix(); } else tvFov = 0;
 }
+let tvFov = 0, netT = 0;
 function render() {
+  const now = performance.now(), ndt = netT ? Math.min(0.1, (now - netT) / 1000) : 0; netT = now; netFrame(ndt * (window.__paradaSpeed || 1));
   const s = build.sun; if (s) { const q = build.sunQ, fx = Math.round(camL.x / q) * q, fz = Math.round(camL.z / q) * q; s.target.position.set(fx, 0, fz); s.position.set(fx - 40, 70, fz + 30); }
   const P = C.POST;
   if (P) P.render(scene, cam); else { C.renderer.setRenderTarget(null); C.renderer.render(scene, cam); }
 }
+const _tv = new T.Vector3();
 function hud() {
   const min = Math.min(90, Math.floor(clock / DUR() * 90));
   $('psbH').textContent = M.HT.short + (M.reds && M.reds[0] ? ' ' + '🟥'.repeat(M.reds[0]) : ''); $('psbA').textContent = (M.reds && M.reds[1] ? '🟥'.repeat(M.reds[1]) + ' ' : '') + M.AT.short; { const sc = `${score[0]} – ${score[1]}`, el = $('psbS'); if (el.textContent !== sc) { el.textContent = sc; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } } $('psbT').textContent = `${min}'`;
@@ -991,6 +1006,9 @@ function hud() {
   $('pbPass').textContent = have ? (st === 'set' && setp.type === 'throw' ? 'Sacar' : 'Pase') : 'Cambiar';
   $('pbShoot').textContent = have ? 'Tiro' : 'Entrada';
   $('pctrl').textContent = ctrl ? `${ctrl.num} · ${ctrl.name}` : '';
+  const tg = $('ptag');
+  if (ctrl && (st === 'live' || st === 'set')) { _tv.set(ctrl.x, 2.45, ctrl.z).project(cam); const { W, H } = C.size; tg.hidden = false; tg.style.transform = `translate(${((_tv.x + 1) / 2 * W).toFixed(1)}px,${((1 - _tv.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; const tx = `${ctrl.num} ${ctrl.name.split(' ').slice(-1)[0].toUpperCase()}`; if (tg.dataset.t !== tx) { tg.dataset.t = tx; tg.firstChild.textContent = tx; } tg.classList.toggle('ball', !!have); }
+  else tg.hidden = true;
   const showPow = charging && have; $('pow').classList.toggle('on', showPow); if (showPow) { $('powFill').style.width = (charge * 100).toFixed(1) + '%'; $('pow').classList.toggle('hot', charge > 0.88); }
 }
 function finish() {

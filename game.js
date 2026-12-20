@@ -69,13 +69,13 @@ const POST = (() => {
     fragmentShader: 'uniform sampler2D tSrc;uniform float uTh;varying vec2 vUv;void main(){vec3 c=texture2D(tSrc,vUv).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(uTh,uTh*1.8,l)*min(l,12.)/max(l,1e-4),1.);}' });
   const blur = new T.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new T.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false,
     fragmentShader: 'uniform sampler2D tSrc;uniform vec2 uDir;varying vec2 vUv;void main(){vec3 c=texture2D(tSrc,vUv).rgb*.227;c+=(texture2D(tSrc,vUv+uDir*1.385).rgb+texture2D(tSrc,vUv-uDir*1.385).rgb)*.316;c+=(texture2D(tSrc,vUv+uDir*3.231).rgb+texture2D(tSrc,vUv-uDir*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}' });
-  const comp = new T.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture }, tB1: { value: A[1].texture }, tB2: { value: A[3].texture }, uExp: { value: 1.2 }, uBloom: { value: 0.55 } }, vertexShader: VS, depthTest: false, depthWrite: false,
-    fragmentShader: `uniform sampler2D tSrc,tB1,tB2;uniform float uExp,uBloom;varying vec2 vUv;
+  const comp = new T.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture }, tB1: { value: A[1].texture }, tB2: { value: A[3].texture }, uExp: { value: 1.2 }, uBloom: { value: 0.55 }, uGrade: { value: 0 } }, vertexShader: VS, depthTest: false, depthWrite: false,
+    fragmentShader: `uniform sampler2D tSrc,tB1,tB2;uniform float uExp,uBloom,uGrade;varying vec2 vUv;
       vec3 fit(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.432951)+.238081;return a/b;}
       vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.076,.0284),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));c*=uExp/.6;c=O*fit(I*c);return clamp(c,0.,1.);}
       vec3 srgb(vec3 c){return mix(c*12.92,pow(c,vec3(1./2.4))*1.055-.055,step(.0031308,c));}
       void main(){vec3 c=texture2D(tSrc,vUv).rgb+(texture2D(tB1,vUv).rgb*.6+texture2D(tB2,vUv).rgb*.9)*uBloom;
-        c=aces(c);vec2 d=vUv-.5;c*=1.-dot(d,d)*.42;c=srgb(c);
+        c=aces(c);float lu=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(lu),c,1.+.16*uGrade);c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.2*uGrade);vec2 d=vUv-.5;c*=1.-dot(d,d)*.42;c=srgb(c);
         c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}` });
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(sc, cam); };
   return {
@@ -88,7 +88,7 @@ const POST = (() => {
       B(A[0], A[1], A[0].width, A[0].height, 1); B(A[0], A[1], A[0].width, A[0].height, 2); // A[0] holds the blurred result
       bright.uniforms.tSrc.value = A[0].texture; blur.uniforms.tSrc.value = A[0].texture; blur.uniforms.uDir.value.set(0, 0); pass(blur, A[2]);
       B(A[2], A[3], A[2].width, A[2].height, 1.5); B(A[2], A[3], A[2].width, A[2].height, 2.5);
-      comp.uniforms.tB1.value = A[0].texture; comp.uniforms.tB2.value = A[2].texture;
+      comp.uniforms.uGrade.value = scn.userData.grade || 0; comp.uniforms.tB1.value = A[0].texture; comp.uniforms.tB2.value = A[2].texture;
       pass(comp, null);
     },
   };
