@@ -61,6 +61,13 @@ Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto
 - **Teclado:** `WASD` o flechas para moverte. `J` (o `Espacio`) pase o cambiar, `K` (o `Enter`) tiro o entrada, `L` pase largo o centro, `Shift` sprint y `Q` cambiar de jugador.
 - **Saques:** en banda, córner, falta, puerta o centro, apunta con el joystick y pulsa *Pase* o *Tiro*.
 
+### Árbitro, tarjetas y VAR (modo Partido)
+
+- **Faltas y caídas:** las entradas (las tuyas y las de la máquina, de pie o en plancha) pueden ser limpias o falta. Una entrada por detrás tiene más peligro. El que recibe la falta cae y se queda en el suelo dolido, y en los robos limpios a veces se tropieza. Falta dentro del área es penalti.
+- **Tarjetas:** el árbitro corre hacia el jugador y le enseña la tarjeta. Amarilla por entrada temeraria o por detrás, roja directa por juego brusco grave o por cortar una ocasión clara de gol, y la segunda amarilla es roja. El expulsado se va a la caseta y su equipo juega con uno menos (lo verás en el marcador).
+- **Fuera de juego:** si un pase llega a un jugador claramente adelantado, el asistente levanta la bandera y es falta para el rival.
+- **VAR** cuando hay duda: si la falta es en la línea del área (¿penalti o falta fuera?), si una amarilla podría ser roja, si un rival se tira en el área (lo cazan y se lleva amarilla por simulación) y en los goles con un fuera de juego muy justo (imagen congelada con las dos líneas y los centímetros). El árbitro se lleva la mano al oído, se ve la repetición a cámara lenta y después hace el gesto de la pantalla con la decisión. La repetición del VAR se puede saltar.
+
 ### Tus penaltis en la Tanda completa
 
 Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o **A** para cargar la potencia. Suelta para tirar.
@@ -72,7 +79,7 @@ Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o 
 - `data.js`: equipos, equipaciones, torneos y plantillas reales.
 - `season.js`: motor del modo torneo (calendarios, simulación, clasificaciones, cuadro y ranking).
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
-- `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques y faltas).
+- `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques, faltas, tarjetas, fuera de juego y VAR).
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 
 No necesita instalación ni compilación: basta con servir la carpeta como web estática.

@@ -343,3 +343,19 @@ button.mini{min-height:36px;padding:0 14px;font-size:14px}
 #trStar .num{display:block;font:400 clamp(26px,5vw,46px)/1 Anton,Impact,sans-serif;color:var(--sc);text-shadow:0 2px 0 #000}
 #trStar h3{margin:0;font:400 clamp(34px,7.5vw,78px)/.95 Anton,Impact,sans-serif;letter-spacing:2px;color:#fff;text-transform:uppercase;text-shadow:0 4px 18px #000;border-bottom:4px solid var(--sc);padding-bottom:4px}
 #trStar p{margin:6px 0 0;font:800 clamp(13px,2.4vw,18px) Barlow,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#dfe6ee;text-shadow:0 2px 8px #000}
+
+/* ---------- VAR y tarjetas (modo partido) ---------- */
+#pvar,#pcard{position:fixed;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 58px));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#060b14ee;border:1px solid #ffffff30;border-radius:12px;padding:10px 18px 10px 10px;z-index:4;box-shadow:0 10px 30px #000a;max-width:calc(100vw - 24px);animation:pvIn .35s cubic-bezier(.2,1.4,.4,1) both}
+#pvar[hidden],#pcard[hidden]{display:none}
+@keyframes pvIn{from{opacity:0;transform:translate(-50%,-16px) scale(.92)}to{transform:translate(-50%,0)}}
+#pvar em{font:400 24px Anton,Impact,sans-serif;font-style:normal;background:#1d4ed8;color:#fff;border-radius:8px;padding:6px 10px;letter-spacing:2px}
+#pvar.check em{animation:blink 1s ease-in-out infinite}
+#pvar b,#pcard b{display:block;font:400 clamp(20px,4.4vw,30px)/1.05 Anton,Impact,sans-serif;letter-spacing:1px;color:#fff}
+#pvar span,#pcard span{display:block;font:700 14px Barlow,sans-serif;color:#c9d6e8;margin-top:3px}
+#pvar.dec b{color:var(--lime)}
+#pvar.dec{animation:pvIn .35s cubic-bezier(.2,1.4,.4,1) both,decPop .5s ease-out}
+@keyframes decPop{0%{box-shadow:0 0 0 0 #c8f560aa}100%{box-shadow:0 0 0 18px #c8f56000}}
+#pcard i{width:30px;height:42px;border-radius:4px;background:#ffd400;transform:rotate(-8deg);box-shadow:0 4px 12px #000a;animation:cardFlip .45s cubic-bezier(.2,1.6,.4,1) both}
+#pcard.R i,#pcard.YY i{background:#e8162b}
+#pcard.YY i{box-shadow:-9px 4px 0 -1px #ffd400,0 4px 12px #000a}
+@keyframes cardFlip{from{transform:rotate(-90deg) scale(.3);opacity:0}}
