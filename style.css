@@ -447,3 +447,23 @@ button.mini{min-height:36px;padding:0 14px;font-size:14px}
 .olmsg{margin:14px 0 0;min-height:1.5em;font-weight:700;color:#e8ffc0;text-align:center}
 @media (max-width:640px){.online{grid-template-columns:1fr}.hub .oltile{min-height:0}}
 @media (max-width:640px){.hubtabs{gap:0}.hubtabs button{font-size:16px;padding:0 9px;white-space:nowrap}.hubtabs button::after{left:9px;right:9px}}
+/* pausa del partido */
+#pPause{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:4;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#060b14e6;border:1px solid #ffffff40;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 6px 20px #0008}
+#pPause[hidden]{display:none}
+#pPause i{display:block;width:5px;height:18px;border-radius:2px;background:#fff}
+#pPause:hover{border-color:var(--lime)}
+#ppause{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#02060bcc;backdrop-filter:blur(6px)}
+#ppause[hidden]{display:none}
+.ppcard{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--card,#0d1626);border:1px solid #ffffff22;border-radius:20px;padding:22px 24px;box-shadow:0 40px 100px #000c;display:grid;gap:12px}
+.ppcard h2{margin:0;font:400 40px/1 Anton,Impact,sans-serif;text-transform:uppercase;text-align:center;letter-spacing:1px}
+.ppscore{margin:0;text-align:center;font:400 22px Anton,Impact,sans-serif;color:var(--lime);letter-spacing:.5px}
+.ppcard .hint{margin:0;text-align:center}
+#ppResume{font-size:20px;min-height:56px}
+.ppopts{display:grid;gap:10px;background:#ffffff08;border:1px solid #ffffff14;border-radius:14px;padding:12px 14px}
+.ppopts h3{margin:0;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:#9fb0c3}
+.ppopts label{display:flex;gap:10px;align-items:center;font-weight:700;min-height:36px}
+.ppopts input[type=checkbox]{width:22px;height:22px}
+.ppctl summary{cursor:pointer;font-weight:800}
+.ppctl p{margin:8px 0 0;font-size:14px;color:#c6d2e0}
+.ppquit{justify-self:center;background:#ff3b5c22!important;border-color:#ff3b5c88!important;color:#ffd0d8!important}
+@media (max-width:640px){#pPause{left:auto;right:max(12px,env(safe-area-inset-right));top:max(62px,calc(env(safe-area-inset-top) + 52px));transform:none;width:44px;height:44px}}

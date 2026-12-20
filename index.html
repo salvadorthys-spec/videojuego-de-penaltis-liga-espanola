@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=online3">
+<link rel="stylesheet" href="style.css?v=pausa1">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -45,6 +45,24 @@
 <div id="ptag" hidden><span></span><i></i></div>
 <div id="pvar" hidden aria-live="polite"><em>VAR</em><div><b></b><span></span></div></div>
 <div id="pcard" hidden aria-live="polite"><i></i><div><b></b><span></span></div></div>
+<button id="pPause" type="button" hidden aria-label="Pausa y ajustes"><i></i><i></i></button>
+<div id="ppause" hidden role="dialog" aria-modal="true" aria-labelledby="ppTitle">
+  <div class="ppcard">
+    <h2 id="ppTitle">Pausa</h2>
+    <p id="ppScore" class="ppscore"></p>
+    <p id="ppNet" class="hint" hidden>En online el partido no se para: sigue mientras tienes este menú abierto.</p>
+    <button id="ppResume" type="button" class="go">Reanudar</button>
+    <section class="ppopts">
+      <h3>Dificultad</h3>
+      <div class="seg" id="ppDiff" role="radiogroup" aria-label="Dificultad"><button type="button" role="radio" data-pd="0">Fácil</button><button type="button" role="radio" data-pd="1">Normal</button><button type="button" role="radio" data-pd="2">Leyenda</button></div>
+      <label><input type="checkbox" id="ppSound"> Sonido</label>
+      <label><input type="checkbox" id="ppMusic"> Música y cánticos</label>
+      <label><input type="checkbox" id="ppRep"> Repeticiones de los goles</label>
+    </section>
+    <details class="ppctl"><summary>Controles</summary><p><b>Táctil:</b> joystick para moverte, <b>Pase</b>, <b>Tiro</b> (mantén para más potencia) y <b>Sprint</b>. Sin balón, Pase cambia de jugador y Tiro es una entrada. <b>Teclado:</b> WASD o flechas, J pase, K tiro, L pase largo, Shift sprint, Q cambiar, P o Esc pausa. <b>Mando:</b> A pase, B tiro, X pase largo, RB sprint, Start pausa.</p></details>
+    <button id="ppQuit" type="button" class="mini ppquit">Abandonar partido</button>
+  </div>
+</div>
 <div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
 <div id="panel">
   <div class="card menu hub" id="menuCard">
@@ -194,10 +212,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=online3"></script>
-<script src="art.js?v=online3"></script>
-<script src="season.js?v=online3"></script>
-<script src="game.js?v=online3"></script>
-<script src="partido.js?v=online3"></script>
+<script src="data.js?v=pausa1"></script>
+<script src="art.js?v=pausa1"></script>
+<script src="season.js?v=pausa1"></script>
+<script src="game.js?v=pausa1"></script>
+<script src="partido.js?v=pausa1"></script>
 </body>
 </html>
