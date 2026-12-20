@@ -33,6 +33,19 @@ El menú principal es un centro de juego con tres pestañas, con el estadio en 3
 
 Arriba a la derecha sale tu club con su escudo y su media. En el móvil, los botones para empezar quedan siempre abajo.
 
+## Torneos con amigos
+
+En la pestaña **Online**, **Organizar torneo** crea un torneo entre amigos:
+
+- El organizador elige el nombre, la **competición real** (Champions, Premier, Mundial, LaLiga, Copa del Rey…), el formato (liga a una vuelta o ida y vuelta, con o sin **final entre los dos primeros**), la duración de los partidos, los puntos por victoria y el máximo de jugadores, e invita a sus amigos.
+- A cada amigo le llega la invitación en Notificaciones. Al apuntarse, **elige su equipo** de la lista de equipos de esa competición (en las competiciones españolas, los de Primera y Segunda). **Un equipo no se puede repetir.**
+- El organizador puede cambiar las reglas, invitar a más gente, quitar el equipo a alguien o expulsarle mientras la inscripción está abierta, empezar el torneo, poner o corregir resultados, terminarlo antes o eliminarlo.
+- Al empezar se sortean las jornadas. Cada jugador ve sus partidos y pulsa **Jugar** para retar a su rival: se juega online con los dos equipos del torneo y **el resultado llega solo al organizador**, que actualiza la clasificación y se la manda a todos.
+- Todos ven la **clasificación** (puntos, diferencia de goles, goles y media) y los **rankings**: más victorias, más goles, mejor media del jugador, mejor equipo, menos goles encajados y más logros.
+- El campeón se lleva el **trofeo a su cuenta** (logros «Campeón con amigos» y «Dinastía»). En Amigos, el **ranking de la temporada** ordena a todos por torneos ganados entre julio y junio, después por logros y media.
+
+El torneo vive en el dispositivo del organizador: los mensajes llegan cuando los dos dispositivos tienen el juego abierto (se reintentan durante horas mientras el que envía lo tenga abierto).
+
 ## Cuenta, amigos y notificaciones
 
 - **Cuenta:** la primera vez que abres el juego, después de la intro, creas tu cuenta: nombre de usuario, equipo favorito, dorsal y, si quieres, foto de perfil. Se guarda en el propio dispositivo (no hay correo ni contraseña). En la pestaña **Cuenta** ves tu tarjeta de jugador con media y nivel, tus estadísticas (partidos, victorias, goles, paradas, títulos, rachas, online…), las de cada modo y tus logros.
@@ -127,6 +140,7 @@ Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o 
 - `season.js`: motor del modo torneo (calendarios, simulación, clasificaciones, cuadro y ranking).
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
 - `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques, faltas, tarjetas, fuera de juego y VAR).
+- `torneo.js`: los torneos online con amigos (inscripción, equipos, jornadas, clasificación, rankings y trofeos).
 - `cuenta.js`: la cuenta del jugador, estadísticas, logros, amigos, retos y notificaciones.
 - `vendor/peerjs.min.js`: la librería [PeerJS](https://peerjs.com) 1.5.4 (licencia MIT, en `vendor/peerjs-LICENSE`) para el online.
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.

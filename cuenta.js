@@ -36,9 +36,11 @@ const ACH = [
   ['rey', 'Rey del online', 'Gana 5 partidos online', s => s.modes.online.w >= 5],
   ['amigos', 'Vestuario', 'Ten 3 amigos', (s, a, nf) => nf >= 3],
   ['veterano', 'Veterano', 'Juega 25 partidos', s => s.pj >= 25],
-  ['cara', 'Con cara', 'Pon una foto de perfil', (s, a) => !!a.photo]
+  ['cara', 'Con cara', 'Pon una foto de perfil', (s, a) => !!a.photo],
+  ['copa', 'Campeón con amigos', 'Gana un torneo online con tus amigos', (s, a) => (a.trophies || []).length >= 1],
+  ['dinastia', 'Dinastía', 'Gana 3 torneos online con amigos', (s, a) => (a.trophies || []).length >= 3]
 ];
-const ACH_ICON = { debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸' };
+const ACH_ICON = { debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸', copa: '🏆', dinastia: '👑' };
 function checkAch(silent) {
   if (!acc) return;
   acc.ach = acc.ach || {}; const nf = Object.keys(friends).length;
@@ -68,7 +70,7 @@ function readPhoto(file) {
 }
 
 // ---------------------------------------------------------------- perfil público y tarjeta
-const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}) };
+const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}), trophies: (acc.trophies || []).slice(-50) };
 function cardHTML(p, opts = {}) {
   const t = TEAM(p.club), s = p.stats || blankStats(), lv = lvlOf(p.xp), nx = lvlXp(lv + 1), cur = lvlXp(lv), pct = lv >= 99 ? 100 : Math.round(((p.xp || 0) - cur) / (nx - cur) * 100);
   return `<div class="pcard" style="--k1:${t.kit.p};--k2:${t.kit.s}">
@@ -118,13 +120,19 @@ function record(r) {
   setTimeout(() => C.toast(lvlOf(acc.xp) > lv0 ? `¡Subes a nivel ${lvlOf(acc.xp)}! (+${xp} XP)` : `+${xp} XP para tu cuenta`), 3600);
   render();
 }
+function trophy(t) {
+  if (!acc) return; acc.trophies = acc.trophies || [];
+  if (acc.trophies.some(x => x.tid === t.tid)) return;
+  acc.trophies.push({ tid: t.tid, n: t.n, team: t.team, d: now() }); acc.stats.titles++; acc.xp = (acc.xp || 0) + 500;
+  save(K_ACC, acc); checkAch(); render(); C.toast(`🏆 ¡Has ganado «${t.n}»! El trofeo ya está en tu cuenta.`);
+}
 function title() { if (acc) { acc.stats.titles++; acc.xp = (acc.xp || 0) + 300; save(K_ACC, acc); checkAch(); render(); } return false; }
 
 // ---------------------------------------------------------------- amigos
 function upsertFriend(p, how) {
   if (!p || !p.id || !acc || p.id === acc.id || !/^[A-Z0-9]{8}$/.test(p.id)) return null;
   const isNew = !friends[p.id], f = friends[p.id] || (friends[p.id] = { rec: { w: 0, d: 0, l: 0 }, added: now() });
-  Object.assign(f, { id: p.id, user: String(p.user || 'Jugador').slice(0, 16), club: p.club, num: p.num, photo: typeof p.photo === 'string' && p.photo.startsWith('data:image/') && p.photo.length < 60000 ? p.photo : null, created: p.created, xp: +p.xp || 0, stats: p.stats && p.stats.modes ? p.stats : blankStats(), ach: Array.isArray(p.ach) ? p.ach.slice(0, 40) : [], seen: now() });
+  Object.assign(f, { id: p.id, user: String(p.user || 'Jugador').slice(0, 16), club: p.club, num: p.num, photo: typeof p.photo === 'string' && p.photo.startsWith('data:image/') && p.photo.length < 60000 ? p.photo : null, created: p.created, xp: +p.xp || 0, stats: p.stats && p.stats.modes ? p.stats : blankStats(), ach: Array.isArray(p.ach) ? p.ach.slice(0, 40) : [], trophies: Array.isArray(p.trophies) ? p.trophies.slice(-50).map(t => ({ tid: String(t.tid || '').slice(0, 20), n: String(t.n || '').slice(0, 40), team: String(t.team || '').slice(0, 8), d: +t.d || 0 })) : [], seen: now() });
   if (how === 'played') f.last = now();
   save(K_FR, friends); if (isNew) checkAch(); renderFriends();
   return { f, isNew };
@@ -140,13 +148,14 @@ function renderNotifs() {
   if (!notifs.length) { L.innerHTML = '<p class="hint ntempty">No tienes notificaciones. Aquí verás los retos de tus amigos, sus respuestas y tus logros.</p>'; return; }
   L.innerHTML = notifs.map(n => {
     const f = n.from && (friends[n.from.id] || n.from), when = `<time>${ago(n.t)}</time>`;
+    if (NT[n.type]) return NT[n.type].html(n, f, when, fromHTML);
     if (n.type === 'challenge') {
       const live = n.state === 'pending' && now() - n.t < 15 * 60000;
-      return `<div class="nt ${n.read ? '' : 'new'}" data-id="${n.id}"><div class="ntw">${fromHTML(f)}<span>te ha retado a un partido online. ${when}</span></div>
+      return `<div class="nt ${n.read ? '' : 'new'}" data-id="${n.id}"><div class="ntw">${fromHTML(f)}<span>${n.tm ? `te reta a jugar vuestro partido del torneo <b>${esc(n.tm.name)}</b>.` : 'te ha retado a un partido online.'} ${when}</span></div>
         ${live ? `<div class="ntb"><button class="go" data-a="accept">Aceptar</button><button data-a="reject">Rechazar</button></div>` : `<em>${n.state === 'accepted' ? 'Aceptado' : n.state === 'rejected' ? 'Rechazado' : 'Caducado'}</em>`}</div>`;
     }
     if (n.type === 'sent') return `<div class="nt" data-id="${n.id}"><div class="ntw">${fromHTML(f)}<span>${n.state === 'waiting' ? 'Reto enviado. Esperando a que tu amigo abra el juego…' : n.state === 'delivered' ? 'Reto recibido. Esperando su respuesta…' : n.state === 'failed' ? 'No se pudo entregar el reto: tu amigo no ha abierto el juego.' : 'Reto respondido.'} ${when}</span></div></div>`;
-    if (n.type === 'accepted') return `<div class="nt ${n.read ? '' : 'new'}" data-id="${n.id}"><div class="ntw">${fromHTML(f)}<span>ha aceptado tu reto. ${when}</span></div><div class="ntcode">Código <b>${esc(n.code)}</b></div>
+    if (n.type === 'accepted') return `<div class="nt ${n.read ? '' : 'new'}" data-id="${n.id}"><div class="ntw">${fromHTML(f)}<span>ha aceptado tu reto${n.tm ? ` del torneo <b>${esc(n.tm.name)}</b>` : ''}. ${when}</span></div><div class="ntcode">Código <b>${esc(n.code)}</b></div>
       ${now() - n.t < 15 * 60000 && !n.used ? '<div class="ntb"><button class="go" data-a="join">Jugar ahora</button></div>' : ''}</div>`;
     if (n.type === 'rejected') return `<div class="nt ${n.read ? '' : 'new'}"><div class="ntw">${fromHTML(f)}<span>ha rechazado tu reto. ${when}</span></div></div>`;
     if (n.type === 'friend') return `<div class="nt ${n.read ? '' : 'new'}"><div class="ntw">${fromHTML(f)}<span>te ha añadido como amigo. ${when}</span></div></div>`;
@@ -163,63 +172,82 @@ async function presence() {
   try { await PARTIDO.net.loadPeer(); } catch (e) { return; }
   const p = PRE.peer = new window.Peer('parada-u-' + acc.id, PARTIDO.net.PEER_OPT);
   p.on('open', () => { PRE.ready = true; PRE.dup = false; flush(); });
-  p.on('connection', c => c.on('data', d => onMsg(d, c)));
+  p.on('connection', c => c.on('open', () => wire(c)));
   p.on('disconnected', () => { PRE.ready = false; setTimeout(() => { if (!p.destroyed) try { p.reconnect(); } catch (e) { } }, 4000); });
   p.on('close', () => { PRE.ready = false; PRE.peer = null; setTimeout(presence, 8000); });
   p.on('error', e => { if (e && e.type === 'unavailable-id') { PRE.dup = true; PRE.ready = false; } else if (e && ['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) PRE.ready = false; });
 }
 async function ready(ms) { if (!PRE.peer) presence(); const t0 = now(); while (!PRE.ready && now() - t0 < ms) await new Promise(r => setTimeout(r, 300)); return PRE.ready; }
-async function send(to, msg, wait) {
-  if (!(await ready(20000))) throw new Error('sin conexión');
+// una conexión abierta por amigo, reutilizada para todos los mensajes; cada mensaje espera su respuesta
+const CONNS = {}, PEND = {};
+function wire(c) {
+  const id = String(c.peer || '').replace('parada-u-', ''); CONNS[id] = c;
+  c.on('data', d => { if (d && d.re && PEND[d.re]) { const f = PEND[d.re]; delete PEND[d.re]; f(d); } else onMsg(d, c); });
+  const drop = () => { if (CONNS[id] === c) delete CONNS[id]; };
+  c.on('close', drop); c.on('error', drop);
+}
+function conn(to) {
+  const ex = CONNS[to]; if (ex && ex.open) return Promise.resolve(ex);
   return new Promise((ok, ko) => {
     const P = PRE.peer, c = P.connect('parada-u-' + to, { reliable: true }); let done = false;
     const onErr = e => { if (e && e.type === 'peer-unavailable' && String(e.message || '').includes('parada-u-' + to)) fin(new Error('offline')); };
-    const fin = (err, v) => { if (done) return; done = true; clearTimeout(tm); P.off('error', onErr); setTimeout(() => { try { c.close(); } catch (e) { } }, 1500); err ? ko(err) : ok(v); };
+    const fin = err => { if (done) return; done = true; clearTimeout(tm); P.off('error', onErr); if (err) { try { c.close(); } catch (e) { } ko(err); } else ok(c); };
     const tm = setTimeout(() => fin(new Error('timeout')), 45000);
     P.on('error', onErr);
-    c.on('open', () => { try { c.send(msg); } catch (e) { return fin(e); } if (!wait) setTimeout(() => fin(null), 300); });
-    c.on('data', d => fin(null, d));
+    c.on('open', () => { wire(c); fin(); });
     c.on('error', e => fin(e || new Error('error')));
   });
 }
-function queue(to, msg, nid) { outbox.push({ to, msg, nid, until: now() + 10 * 60000 }); save(K_OUT, outbox); flush(); }
+async function send(to, msg) {
+  if (!(await ready(20000))) throw new Error('sin conexión');
+  const c = await conn(to), rq = Math.random().toString(36).slice(2, 12);
+  return new Promise((ok, ko) => {
+    const tm = setTimeout(() => { delete PEND[rq]; if (CONNS[to] === c) { delete CONNS[to]; try { c.close(); } catch (e) { } } ko(new Error('timeout')); }, 25000);
+    PEND[rq] = d => { clearTimeout(tm); ok(d); };
+    try { c.send(Object.assign({}, msg, { rq })); } catch (e) { clearTimeout(tm); delete PEND[rq]; delete CONNS[to]; ko(e); }
+  });
+}
+function queue(to, msg, nid, key, mins) { if (key) outbox = outbox.filter(o => !(o.key === key && o.to === to)); outbox.push({ to, msg, nid, key, until: now() + (mins || 10) * 60000 }); save(K_OUT, outbox); flush(); }
 let flushing = false;
 async function flush() {
   if (flushing || !PRE.ready || !outbox.length) return; flushing = true;
   const keep = [];
   for (const o of outbox) {
     if (now() > o.until) { setSent(o.nid, 'failed'); continue; }
-    try { await send(o.to, o.msg, true); setSent(o.nid, 'delivered'); } catch (e) { keep.push(o); }
+    try { const d = await send(o.to, o.msg, true); setSent(o.nid, 'delivered'); if (d && d.t === 'profile' && d.p) upsertFriend(d.p); } catch (e) { keep.push(o); }
   }
   outbox = keep; save(K_OUT, outbox); flushing = false;
 }
 setInterval(flush, 15000);
 function setSent(nid, state) { const n = notifs.find(x => x.id === nid); if (n) { n.state = state; save(K_NT, notifs); if (!$('notif').hidden) renderNotifs(); } }
+const EXT = {}, NT = {};
 function onMsg(d, c) {
   if (!d || !d.t || !acc) return;
-  const reply = m => { try { c.send(m); } catch (e) { } };
+  let answered = false; const reply = m => { if (answered) return; answered = true; try { c.send(Object.assign({}, m, { re: d.rq })); } catch (e) { } };
   if (d.t === 'profile?') { reply({ t: 'profile', p: pub() }); if (d.p) upsertFriend(d.p); return; }
+  if (EXT[d.t]) { try { EXT[d.t](d, reply, String(c.peer || '').replace('parada-u-', '')); } catch (e) { console.warn(e); } reply({ t: 'ack' }); return; }
   if (d.t === 'friend') { const r = upsertFriend(d.p); reply({ t: 'profile', p: pub() }); if (r && r.isNew) { notify({ type: 'friend', from: { id: r.f.id } }); C.toast(`${r.f.user} te ha añadido como amigo`); } return; }
   if (d.t === 'challenge') {
     const r = upsertFriend(d.p); reply({ t: 'ack' }); if (!r) return;
     if (notifs.some(n => n.type === 'challenge' && n.cid === d.cid)) return;
-    notify({ type: 'challenge', from: { id: r.f.id }, cid: d.cid, state: 'pending' });
-    C.toast(`⚔️ ${r.f.user} te ha retado a un partido. Míralo en Notificaciones.`); return;
+    const tm = d.tm && typeof d.tm === 'object' ? { tid: String(d.tm.tid).slice(0, 20), fid: String(d.tm.fid).slice(0, 20), name: String(d.tm.name || 'Torneo').slice(0, 40) } : null;
+    notify({ type: 'challenge', from: { id: r.f.id }, cid: d.cid, state: 'pending', tm });
+    C.toast(tm ? `⚔️ ${r.f.user} quiere jugar vuestro partido de «${tm.name}».` : `⚔️ ${r.f.user} te ha retado a un partido. Míralo en Notificaciones.`); return;
   }
   if (d.t === 'reply') {
     reply({ t: 'ack' }); const r = upsertFriend(d.p); const f = r ? r.f : { user: 'Tu amigo' };
     const sent = notifs.find(n => n.type === 'sent' && n.cid === d.cid); if (sent) sent.state = 'answered';
     if (d.ok && d.code) {
-      const n = notify({ type: 'accepted', from: { id: f.id }, code: String(d.code).slice(0, 4), cid: d.cid });
+      const sn = notifs.find(x => x.type === 'sent' && x.cid === d.cid), n = notify({ type: 'accepted', from: { id: f.id }, code: String(d.code).slice(0, 4), cid: d.cid, tm: sn && sn.tm || null });
       C.toast(`✅ ${f.user} ha aceptado tu reto. Código: ${n.code}`);
       if (!(window.PARTIDO && PARTIDO.active)) { $('fprof').hidden = true; cur = null; openNotifs(); }
     } else { notify({ type: 'rejected', from: { id: f.id }, cid: d.cid }); C.toast(`❌ ${f.user} ha rechazado tu reto`); }
   }
 }
-function challenge(f) {
+function challenge(f, tm) {
   const cid = Math.random().toString(36).slice(2, 10);
-  const n = notify({ type: 'sent', from: { id: f.id }, cid, state: 'waiting' }); n.read = true; save(K_NT, notifs); renderBell();
-  queue(f.id, { t: 'challenge', cid, p: pub() }, n.id);
+  const n = notify({ type: 'sent', from: { id: f.id }, cid, state: 'waiting', tm: tm || null }); n.read = true; save(K_NT, notifs); renderBell();
+  queue(f.id, { t: 'challenge', cid, p: pub(), tm: tm || undefined }, n.id);
 }
 function answer(n, ok) {
   const f = friends[n.from.id]; if (!f) return;
@@ -228,6 +256,7 @@ function answer(n, ok) {
   if (!ok) { send(f.id, { t: 'reply', cid: n.cid, ok: false, p: pub() }, true).catch(() => queue(f.id, { t: 'reply', cid: n.cid, ok: false, p: pub() })); return; }
   // quien acepta crea la sala; al que retó le llega el código para unirse
   $('notif').hidden = true; showTab('online');
+  if (n.tm && window.TORNEO) TORNEO.prepare(n.tm, f.id); else PARTIDO.net.ctx = null;
   PARTIDO.net.host(code => {
     const m = { t: 'reply', cid: n.cid, ok: true, code, p: pub() };
     send(f.id, m, true).then(() => C.toast(`${f.user} ya tiene el código ${code}. En cuanto entre, empieza el partido.`)).catch(() => { queue(f.id, m); C.toast(`Tu código es ${code}. Se lo mandaremos a ${f.user} en cuanto vuelva a estar conectado.`); });
@@ -241,9 +270,21 @@ function render() {
   $('meAv').src = avOf(acc); $('myCode').textContent = acc.id.slice(0, 4) + '-' + acc.id.slice(4);
   $('acCard').innerHTML = cardHTML(pub()); $('acStats').innerHTML = statsHTML(acc.stats); $('acModes').innerHTML = modesHTML(acc.stats);
   $('acAch').innerHTML = achHTML(acc.ach); $('acAchN').textContent = `${Object.keys(acc.ach || {}).length} de ${ACH.length}`;
+  const tr = (acc.trophies || []).slice().reverse();
+  $('acTro').innerHTML = tr.length ? tr.map(t => `<div class="tro"><img src="${C.ART.crestURL(TEAM(t.team), 48)}" alt="" width="36" height="36"><span><b>${esc(t.n)}</b><small>${esc(TEAM(t.team).name)} · ${fmtDate(t.d)}</small></span><i>🏆</i></div>`).join('') : '<p class="hint">Aún no has ganado ningún torneo con amigos. Organiza uno en la pestaña Online.</p>';
 }
 const online = {};
+// temporada: del 1 de julio al 30 de junio
+function seasonStart(t = now()) { const d = new Date(t), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return { from: new Date(y, 6, 1).getTime(), name: `${String(y).slice(2)}/${String(y + 1).slice(2)}` }; }
+function renderSeason() {
+  const el = $('seasonRank'); if (!el || !acc) return; const S = seasonStart();
+  const rows = [pub(), ...Object.values(friends)].map(p => ({ p, tro: (p.trophies || []).filter(t => t.d >= S.from).length, ach: (Array.isArray(p.ach) ? p.ach : Object.keys(p.ach || {})).length, med: mediaOf(p) }))
+    .sort((a, b) => b.tro - a.tro || b.ach - a.ach || b.med - a.med);
+  $('seasonName').textContent = S.name;
+  el.innerHTML = `<table class="rk"><thead><tr><th>#</th><th>Jugador</th><th title="Torneos ganados esta temporada">🏆</th><th>Logros</th><th>Media</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.p.id === acc.id ? 'me' : ''}"><td>${i + 1}</td><td class="pl"><img src="${avOf(r.p)}" alt="" width="28" height="28">${esc(r.p.user)}</td><td><b>${r.tro}</b></td><td>${r.ach}</td><td>${r.med}</td></tr>`).join('')}</tbody></table>`;
+}
 function renderFriends() {
+  renderSeason();
   const L = $('frList'); if (!L) return; const arr = Object.values(friends).sort((a, b) => (b.last || b.added || 0) - (a.last || a.added || 0));
   if (!arr.length) { L.innerHTML = '<p class="hint ntempty">Aún no tienes amigos. Juega un partido online o añade a alguien con su código de amigo.</p>'; return; }
   L.innerHTML = arr.map(f => { const r = f.rec || { w: 0, d: 0, l: 0 }; return `<button type="button" class="fr" data-id="${f.id}"><img src="${avOf(f)}" alt="" width="52" height="52"><i class="dot ${online[f.id] ? 'on' : ''}"></i>
@@ -316,7 +357,8 @@ function init() {
   $('notifList').addEventListener('click', e => {
     const b = e.target.closest('button[data-a]'); if (!b) return; const n = notifs.find(x => x.id === b.closest('.nt').dataset.id); if (!n) return;
     if (b.dataset.a === 'accept') answer(n, true); else if (b.dataset.a === 'reject') answer(n, false);
-    else if (b.dataset.a === 'join') { if (window.PARTIDO && PARTIDO.active) return C.toast('Termina este partido primero.'); n.used = true; save(K_NT, notifs); $('notif').hidden = true; showTab('online'); PARTIDO.net.join(n.code); }
+    else if (b.dataset.a === 'join') { if (window.PARTIDO && PARTIDO.active) return C.toast('Termina este partido primero.'); n.used = true; save(K_NT, notifs); $('notif').hidden = true; showTab('online'); PARTIDO.net.ctx = n.tm || null; PARTIDO.net.join(n.code); }
+    else if (NT[n.type] && NT[n.type].act) { NT[n.type].act(n, b.dataset.a); save(K_NT, notifs); renderNotifs(); }
   });
   $('frList').addEventListener('click', e => { const b = e.target.closest('.fr'); if (b) openFriend(b.dataset.id); });
   $('fpClose').onclick = () => { $('fprof').hidden = true; cur = null; };
@@ -329,7 +371,7 @@ function init() {
     if (acc && code === acc.id) return $('frMsg').textContent = 'Ese es tu propio código.';
     $('frMsg').textContent = 'Buscando a tu amigo… (puede tardar unos segundos)';
     send(code, { t: 'friend', p: pub() }, true).then(d => { const r = upsertFriend(d && d.p); online[code] = true; $('frMsg').textContent = r ? `${r.f.user} ya es tu amigo.` : 'No se pudo añadir.'; $('frIn').value = ''; renderFriends(); })
-      .catch(() => { $('frMsg').textContent = 'No encontramos a nadie conectado con ese código. Tu amigo tiene que tener el juego abierto mientras le añades.'; });
+      .catch(() => { queue(code, { t: 'friend', p: pub() }, null, 'fr-' + code); $('frIn').value = ''; $('frMsg').textContent = 'Tu amigo no está conectado ahora mismo. Le mandaremos la solicitud en cuanto abra el juego (lo intentamos durante 10 minutos) y aparecerá aquí.'; });
   };
   $('frAddBtn').onclick = addFriend; $('frIn').addEventListener('keydown', e => { if (e.key === 'Enter') addFriend(); });
   document.querySelector('.hubtabs [data-tab="amigos"]').addEventListener('click', () => { renderFriends(); pingFriends(); });
@@ -341,5 +383,5 @@ function init() {
   const gate = setInterval(() => { if (acc) return clearInterval(gate); if (!$('panel').hidden && !$('menuCard').hidden && $('acct').hidden && $('splash').hidden) openAcct(false); }, 400);
 }
 init();
-window.CUENTA = { record, title, met, pub, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
+window.CUENTA = { record, title, trophy, met, pub, addFriend: p => upsertFriend(p), get friendsObj() { return friends; }, esc, TEAM, fmtDate, ago, on: (t, fn) => { EXT[t] = fn; }, ntype: (t, o) => { NT[t] = o; }, send, queue, notify, challenge, showTab, avOf, mediaOf, lvlOf, cardHTML, openNotifs, get online() { return online; }, saveNotifs: () => { save(K_NT, notifs); renderNotifs(); renderBell(); }, openFriend, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
 })();
