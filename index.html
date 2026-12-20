@@ -46,24 +46,12 @@
 <div id="pvar" hidden aria-live="polite"><em>VAR</em><div><b></b><span></span></div></div>
 <div id="pcard" hidden aria-live="polite"><i></i><div><b></b><span></span></div></div>
 <div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
-
-<div id="net" hidden role="dialog" aria-modal="true" aria-labelledby="netTitle">
-  <div class="netcard">
-    <h2 id="netTitle">Partido <b>online</b></h2>
-    <p class="hint">Juega contra un amigo por internet, cada uno en su iPad, móvil u ordenador y desde donde quiera. No es pantalla partida: cada uno ve el partido entero en su pantalla. Quien crea la sala juega con su equipo; el otro lleva al rival elegido.</p>
-    <div class="netbtns"><button id="netHostBtn" type="button" class="go">Crear sala</button></div>
-    <div id="netHostBox" hidden><span class="lbl">Código de la sala</span><b id="netCode">····</b></div>
-    <div id="netJoin"><label>¿Tienes un código? <input id="netIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button id="netJoinBtn" type="button">Unirme</button></div>
-    <p id="netMsg" aria-live="polite"></p>
-    <button id="netClose" type="button" class="mini">Cerrar</button>
-  </div>
-</div>
 <div id="panel">
   <div class="card menu hub" id="menuCard">
     <div class="hubtop">
       <div class="hublogo">PARADA<small>Fútbol 26/27</small></div>
       <nav class="hubtabs" role="tablist" aria-label="Secciones del menú">
-        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
       </nav>
       <div class="hubclub"><img id="myCrest" alt="" width="64" height="64"><div><b id="hubName"></b><small id="hubRat"></small></div></div>
     </div>
@@ -109,6 +97,22 @@
         </section>
       </div>
     </div>
+    <div class="hubpane" data-pane="online" role="tabpanel" hidden>
+      <div class="online">
+        <section class="tile oltile">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22"/><path d="M10 32h44M32 10c8 8 8 36 0 44M32 10c-8 8-8 36 0 44"/></svg>
+          <b>Generar código</b><small>Crea la sala y pásale el código a tu amigo. Juegas con tu equipo de la pestaña Jugar.</small>
+          <button id="netHostBtn" type="button" class="go">Generar código</button>
+          <div id="netHostBox" hidden><span class="lbl">Tu código</span><b id="netCode">····</b></div>
+        </section>
+        <section class="tile oltile">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="20" width="48" height="24" rx="4"/><path d="M18 32h4M28 32h4M38 32h4"/></svg>
+          <b>Insertar código</b><small>Escribe el código que te ha pasado tu amigo y entra en su partido.</small>
+          <div id="netJoin"><input id="netIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Código de la sala"><button id="netJoinBtn" type="button" class="go">Unirme</button></div>
+        </section>
+      </div>
+      <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
+    </div>
     <div class="hubpane" data-pane="ajustes" role="tabpanel" hidden>
       <section class="box">
         <h3>Dificultad</h3>
@@ -137,7 +141,7 @@
     </div>
     <div class="row hubfoot">
       <p class="legal">Juego no oficial, sin relación con los clubes, los jugadores ni las competiciones. Plantillas reales de la temporada 2026-27. Escudos, balón y trofeos son diseños propios.</p>
-      <div class="btns"><button id="netOpen" type="button">Jugar online</button><button id="quick">Final rápida</button><button id="resume" hidden>Continuar torneo</button><button class="go" id="start">Empezar torneo</button></div>
+      <div class="btns"><button id="quick">Final rápida</button><button id="resume" hidden>Continuar torneo</button><button class="go" id="start">Empezar torneo</button></div>
     </div>
   </div>
   <div class="card tour" id="tourCard" hidden>

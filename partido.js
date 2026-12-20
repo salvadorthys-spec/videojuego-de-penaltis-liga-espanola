@@ -1197,7 +1197,7 @@ function loadPeer() {
   if (window.Peer) return Promise.resolve();
   return new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = ok; sc.onerror = () => ko(new Error('No se pudo cargar la conexión online. Revisa internet.')); document.head.appendChild(sc); });
 }
-function netUI(msg, hide) { const el = $('net'); if (!el) return; if (hide) { el.hidden = true; return; } el.hidden = false; $('netMsg').textContent = msg || ''; }
+function netUI(msg, hide) { const el = $('netMsg'); if (!el || hide) return; el.textContent = msg || ''; }
 function netWire(conn) {
   NET.conn = conn;
   conn.on('data', onNet);
@@ -1205,12 +1205,12 @@ function netWire(conn) {
   conn.on('error', () => {});
 }
 async function netHost() {
-  NET.close(); netUI('Preparando la sala…'); $('netCode').textContent = '····'; $('netJoin').hidden = true; $('netHostBox').hidden = false;
+  NET.close(); netUI('Preparando la sala…'); $('netCode').textContent = '····'; $('netHostBox').hidden = false;
   try { await loadPeer(); } catch (e) { return netUI(e.message); }
   const code = Array.from({ length: 4 }, () => NET_ABC[Math.floor(Math.random() * NET_ABC.length)]).join('');
   const peer = NET.peer = new window.Peer('parada-sala-' + code, PEER_OPT);
-  peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su dispositivo, esté donde esté: Jugar online → Unirme.'); });
-  peer.on('error', e => { netUI(e && e.type === 'unavailable-id' ? 'Ese código ya está en uso. Pulsa Crear otra vez.' : 'No se pudo crear la sala (' + (e && e.type || 'error') + ').'); });
+  peer.on('open', () => { $('netCode').textContent = code; netUI('Dile este código a tu amigo. En su dispositivo: Online → Insertar código → Unirme.'); });
+  peer.on('error', e => { netUI(e && e.type === 'unavailable-id' ? 'Ese código ya está en uso. Pulsa Generar código otra vez.' : 'No se pudo crear la sala (' + (e && e.type || 'error') + ').'); });
   peer.on('connection', conn => {
     if (NET.conn) { conn.close(); return; }
     conn.on('open', () => {
@@ -1233,12 +1233,10 @@ async function netJoin() {
   });
 }
 function netInit() {
-  const el = $('net'); if (!el) return;
-  $('netOpen').onclick = () => { el.hidden = false; $('netHostBox').hidden = true; $('netJoin').hidden = false; netUI('Uno crea la sala y el otro se une con el código desde su casa.'); };
+  if (!$('netHostBtn')) return;
   $('netHostBtn').onclick = netHost;
   $('netJoinBtn').onclick = netJoin;
   $('netIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') netJoin(); };
-  $('netClose').onclick = () => { NET.close(); el.hidden = true; };
 }
 netInit();
 window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, stop, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
