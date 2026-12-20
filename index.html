@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=cuenta2">
+<link rel="stylesheet" href="style.css?v=torneo2">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -86,6 +86,33 @@
     <button id="fpDel" type="button" class="mini ppquit">Eliminar amigo</button>
   </div>
 </div>
+<div id="tnew" hidden role="dialog" aria-modal="true" aria-labelledby="tnTitle">
+  <form class="acctcard tncard" id="tnForm" novalidate>
+    <h2 id="tnTitle">Organizar <b>torneo</b></h2>
+    <label>Nombre del torneo<input id="tnName" maxlength="40" placeholder="Por ejemplo, Liga del recreo"></label>
+    <label>Competición real<select id="tnTour"></select></label>
+    <p class="hint" id="tnTeamsN"></p>
+    <div class="acctrow2">
+      <label>Formato<select id="tnFmt"><option value="liga1">Liga (solo ida)</option><option value="liga2">Liga (ida y vuelta)</option></select></label>
+      <label>Partido<select id="tnDur"><option value="3">3 minutos</option><option value="4" selected>4 minutos</option><option value="6">6 minutos</option><option value="10">10 minutos</option></select></label>
+      <label>Victoria<select id="tnPts"><option value="3">3 puntos</option><option value="2">2 puntos</option></select></label>
+      <label>Máx. jugadores<select id="tnMax"><option>4</option><option selected>8</option><option>12</option><option>16</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="tnFinal" checked> Final entre los dos primeros al acabar la liga</label>
+    <div><b class="lblb">Invitar amigos</b><div id="tnFriends" class="tnfr"></div></div>
+    <p id="tnErr" class="err" aria-live="polite"></p>
+    <button type="submit" class="go" id="tnGo">Crear torneo e invitar</button>
+    <button type="button" id="tnCancel" class="mini">Cancelar</button>
+  </form>
+</div>
+<div id="tview" hidden role="dialog" aria-modal="true" aria-labelledby="tvName">
+  <div class="tvcard">
+    <div class="tvhead"><img id="tvTro" alt="" width="54" height="54"><div><h2 id="tvName"></h2><p id="tvSub"></p></div><button id="tvClose" type="button" class="mini" aria-label="Cerrar">✕</button></div>
+    <p id="tvMsg" class="tvmsg" aria-live="polite"></p>
+    <nav class="tvtabs" role="tablist"><button data-tv="tabla" role="tab">Clasificación</button><button data-tv="partidos" role="tab">Partidos</button><button data-tv="rank" role="tab">Rankings</button><button data-tv="equipos" role="tab">Equipos</button><button data-tv="ajustes" role="tab">Ajustes</button></nav>
+    <div id="tvBody" class="tvbody"></div>
+  </div>
+</div>
 <div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
 <div id="panel">
   <div class="card menu hub" id="menuCard">
@@ -154,6 +181,10 @@
         </section>
       </div>
       <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
+      <section class="box tnbox">
+        <div class="tnhead"><div><h3>Torneos con amigos</h3><p class="hint">Organiza un torneo con la gente con la que has jugado: cada uno elige un equipo distinto y los resultados llegan solos al organizador.</p></div><button id="tnNew" type="button" class="go">Organizar torneo</button></div>
+        <div id="tnList" class="tnlist"></div>
+      </section>
     </div>
     <div class="hubpane" data-pane="amigos" role="tabpanel" hidden>
       <div class="frtop box">
@@ -161,6 +192,7 @@
         <div class="fradd"><input id="frIn" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código de amigo" aria-label="Código de amigo"><button id="frAddBtn" type="button" class="go">Añadir</button></div>
       </div>
       <p id="frMsg" class="olmsg" aria-live="polite"></p>
+      <section class="box season"><h3>Ranking de la temporada <span id="seasonName"></span></h3><p class="hint">Gana quien más torneos con amigos gane esta temporada (de julio a junio). Si empatan, quien tenga más logros y después más media.</p><div id="seasonRank"></div></section>
       <div id="frList" class="frlist"></div>
     </div>
     <div class="hubpane" data-pane="cuenta" role="tabpanel" hidden>
@@ -172,6 +204,7 @@
         <div class="accol">
           <section class="box"><h3>Estadísticas</h3><div id="acStats" class="acstats"></div></section>
           <section class="box"><h3>Por modo</h3><div id="acModes" class="acmodes"></div></section>
+          <section class="box"><h3>Trofeos con amigos</h3><div id="acTro" class="trolist"></div></section>
           <section class="box"><h3>Logros <span id="acAchN" class="hint"></span></h3><div id="acAch" class="acach"></div></section>
         </div>
       </div>
@@ -257,11 +290,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=cuenta2"></script>
-<script src="art.js?v=cuenta2"></script>
-<script src="season.js?v=cuenta2"></script>
-<script src="game.js?v=cuenta2"></script>
-<script src="partido.js?v=cuenta2"></script>
-<script src="cuenta.js?v=cuenta2"></script>
+<script src="data.js?v=torneo2"></script>
+<script src="art.js?v=torneo2"></script>
+<script src="season.js?v=torneo2"></script>
+<script src="game.js?v=torneo2"></script>
+<script src="partido.js?v=torneo2"></script>
+<script src="cuenta.js?v=torneo2"></script>
+<script src="torneo.js?v=torneo2"></script>
 </body>
 </html>
