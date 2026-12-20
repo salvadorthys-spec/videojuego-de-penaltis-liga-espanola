@@ -1,8 +1,14 @@
 # Parada: final de penaltis
 
-Juego de penaltis en 3D en el que tú eres el portero en la tanda de penaltis de una final.
+Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido 11 contra 11 y tanda completa en la que también lanzas tú.
 
 **Jugar:** https://parada-penaltis-portero.netlify.app
+
+## Tres modos de juego
+
+- **Portero** (el original): solo tira el rival y tú paras. Cada partido del torneo se decide en una tanda de penaltis.
+- **Partido**: un partido de fútbol 11 contra 11 en un campo completo. Controlas al jugador marcado de tu equipo: conduces, pasas, tiras con potencia, haces pases largos y centros, metes el pie (entrada) y cambias de jugador. Hay saques de centro, de banda, de puerta, córners, faltas y penaltis. Los rivales y tus compañeros los lleva la máquina, y los porteros paran según la dificultad. El partido dura de 3 a 10 minutos reales (90 minutos de juego, con descanso). En las eliminatorias, si hay empate, se va a la tanda de penaltis. En el torneo hay tabla con empates (1 punto) y una tabla de goleadores.
+- **Tanda completa**: una tanda de penaltis en la que paras los del rival y también lanzas los de tu equipo. Apuntas con la diana y cargas la potencia. Si te pasas de potencia, el balón se va alto.
 
 ## Antes de empezar
 
@@ -40,6 +46,17 @@ Puedes tirarte en cualquier dirección y tantas veces como quieras en cada penal
 
 Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto con giro, voltereta, brazos cruzados, brazos abiertos, corazón con las manos, silencio a la grada, besar el escudo, mecer al bebé, baile y más. Cuando paras un penalti, la cámara se acerca a ti y tu portero lo celebra: puño al aire, rugido, golpes en el pecho, colgarse del larguero, salto con giro y más. La grada canta: corea el nombre de tu club con palmas y bombo, la afición rival canta desde su esquina, se oyen "oé" y "olé" tras cada parada y "campeones" al final. Hay música propia en el menú, en la victoria y en la derrota (se puede quitar en el menú). Toda la música y los cánticos se generan en el navegador, sin archivos de audio. Después de cada penalti hay una repetición a cámara lenta desde otra cámara. Cuando un equipo gana, la celebración se ve desde varias cámaras de dron. Al final puedes ver el pasillo que hace el equipo perdedor y la entrega de la copa.
 
+### Controles del modo Partido
+
+- **Móvil:** joystick para moverte. *Pase* para pasar, o para cambiar de jugador si no tienes el balón. *Tiro* para tirar (mantén pulsado para más potencia), o para hacer una entrada si no tienes el balón. *Sprint* para correr.
+- **Mando:** stick izquierdo para moverte. **A** pase o cambiar, **B** tiro o entrada, **X** pase largo o centro, **Y**/**LB** cambiar de jugador y **RB**/**RT** sprint.
+- **Teclado:** `WASD` o flechas para moverte. `J` (o `Espacio`) pase o cambiar, `K` (o `Enter`) tiro o entrada, `L` pase largo o centro, `Shift` sprint y `Q` cambiar de jugador.
+- **Saques:** en banda, córner, falta, puerta o centro, apunta con el joystick y pulsa *Pase* o *Tiro*.
+
+### Tus penaltis en la Tanda completa
+
+Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o **A** para cargar la potencia. Suelta para tirar.
+
 ## Archivos
 
 - `index.html`: la página y la interfaz (menú, marcador y controles táctiles).
@@ -47,6 +64,7 @@ Cuando el rival marca, la cámara se acerca al goleador y lo ves celebrar: salto
 - `data.js`: equipos, equipaciones, torneos y plantillas reales.
 - `season.js`: motor del modo torneo (calendarios, simulación, clasificaciones, cuadro y ranking).
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
+- `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques y faltas).
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.
 
 No necesita instalación ni compilación: basta con servir la carpeta como web estática.

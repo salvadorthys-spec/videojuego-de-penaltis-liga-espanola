@@ -53,9 +53,9 @@ function swissRounds(ids, R) {
 }
 function bracketOrder(n) { let o = [1, 2]; while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap(x => [x, m - x]); } return o; }
 
-function create(tour, my, len) {
+function create(tour, my, len, mode) {
   const f = fmtOf(tour.id), pool = D.tourTeams(tour).map(t => t.id);
-  const s = { v: 1, tour: tour.id, my, kind: f.kind, len: len || 'full', rounds: [], ri: 0, res: [], ko: [], groups: null, stage: 'table', out: null, champ: null, ks: {}, mine: [], created: Date.now() };
+  const s = { v: 1, mode: mode || 'portero', sc: {}, tour: tour.id, my, kind: f.kind, len: len || 'full', rounds: [], ri: 0, res: [], ko: [], groups: null, stage: 'table', out: null, champ: null, ks: {}, mine: [], created: Date.now() };
   if (f.kind === 'league') {
     s.teams = pool; let r = shuffle(roundRobin(pool)); if (len === 'short') r = r.slice(0, 10); s.rounds = r;
   } else if (f.kind === 'swiss') {
@@ -80,7 +80,7 @@ function table(s, ids) {
   for (const r of s.res) {
     if (r.ko || !rows[r.a] || !rows[r.b]) continue;
     const A = rows[r.a], B = rows[r.b]; A.pj++; B.pj++; A.gf += r.ga; A.gc += r.gb; B.gf += r.gb; B.gc += r.ga;
-    if (r.ga > r.gb) { A.g++; B.p++; A.pts += 3; } else { B.g++; A.p++; B.pts += 3; }
+    if (r.ga > r.gb) { A.g++; B.p++; A.pts += 3; } else if (r.gb > r.ga) { B.g++; A.p++; B.pts += 3; } else { A.e = (A.e || 0) + 1; B.e = (B.e || 0) + 1; A.pts++; B.pts++; }
   }
   return Object.values(rows).sort((x, y) => y.pts - x.pts || (y.gf - y.gc) - (x.gf - x.gc) || y.gf - x.gf || str(y.id) - str(x.id) || TM(x.id).name.localeCompare(TM(y.id).name));
 }
@@ -102,12 +102,30 @@ function simShootout(a, b) {
   }
   return { ga, gb, sa, sb, fa: kb, fb: ka };
 }
+// partido de 90 minutos simulado: goles con una distribución de Poisson según el nivel
+function poisson(l) { let k = 0, p = 1; const L = Math.exp(-l); do { k++; p *= Math.random(); } while (p > L); return k - 1; }
+function scorerOf(id) {
+  const sq = D.squad(TM(id)), w = sq.map(p => ({ DEL: 5, MED: 2.4, DEF: 0.7 }[p.pos] || 1) * (0.6 + (p.skill - 60) / 40));
+  let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < sq.length; i++) { r -= w[i]; if (r <= 0) return sq[i].name; } return sq[0].name;
+}
+function simMatch(a, b, ko) {
+  const la = 1.3 * Math.exp((str(a) - str(b)) * 0.05), lb = 1.3 * Math.exp((str(b) - str(a)) * 0.05);
+  const ga = poisson(la), gb = poisson(lb), ta = ga + poisson(2.6), tb = gb + poisson(2.6);
+  const r = { ga, gb, sa: tb - gb, sb: ta - ga, fa: tb, fb: ta, scorers: [] };
+  for (let i = 0; i < ga; i++) r.scorers.push({ team: a, name: scorerOf(a) });
+  for (let i = 0; i < gb; i++) r.scorers.push({ team: b, name: scorerOf(b) });
+  if (ko && ga === gb) { const p = simShootout(a, b); r.pa = p.ga; r.pb = p.gb; }
+  return r;
+}
 function kstat(s, id, sv, fc) { const k = s.ks[id] || (s.ks[id] = { sv: 0, fc: 0, pj: 0 }); k.sv += sv; k.fc += fc; k.pj++; }
 function put(s, fx, r, ko) {
-  s.res.push({ a: fx.a, b: fx.b, ga: r.ga, gb: r.gb, ko: ko ? 1 : 0, rd: ko ? s.ko.length - 1 : s.ri });
+  const pen = r.pa !== undefined && r.ga === r.gb;
+  s.res.push(Object.assign({ a: fx.a, b: fx.b, ga: r.ga, gb: r.gb, ko: ko ? 1 : 0, rd: ko ? s.ko.length - 1 : s.ri }, pen ? { pa: r.pa, pb: r.pb } : {}));
   kstat(s, fx.a, r.sa, r.fa); kstat(s, fx.b, r.sb, r.fb);
-  if (ko) { fx.ga = r.ga; fx.gb = r.gb; fx.w = r.ga > r.gb ? fx.a : fx.b; }
+  for (const g of r.scorers || []) { const k = g.team + '|' + g.name; (s.sc[k] = s.sc[k] || { team: g.team, name: g.name, g: 0 }).g++; }
+  if (ko) { fx.ga = r.ga; fx.gb = r.gb; if (pen) { fx.pa = r.pa; fx.pb = r.pb; } fx.w = r.ga > r.gb ? fx.a : r.gb > r.ga ? fx.b : r.pa > r.pb ? fx.a : fx.b; }
 }
+const scoreTxt = r => `${r.ga}–${r.gb}${r.pa !== undefined ? ` <small>(${r.pa}–${r.pb} pen.)</small>` : ''}`;
 
 // ---------------------------------------------------------------- avance del torneo
 function current(s) {
@@ -132,7 +150,7 @@ function next(s) {
 }
 function finishRound(s) {
   const ko = s.stage === 'ko';
-  for (const fx of current(s)) { if (ko ? fx.w : s.res.some(r => !r.ko && r.rd === s.ri && r.a === fx.a && r.b === fx.b)) continue; put(s, fx, simShootout(fx.a, fx.b), ko); }
+  for (const fx of current(s)) { if (ko ? fx.w : s.res.some(r => !r.ko && r.rd === s.ri && r.a === fx.a && r.b === fx.b)) continue; put(s, fx, s.mode === 'partido' ? simMatch(fx.a, fx.b, ko) : simShootout(fx.a, fx.b), ko); }
   advance(s);
 }
 function advance(s) {
@@ -169,11 +187,14 @@ function advance(s) {
   }
 }
 // resultado del partido del jugador (tanda jugada de verdad)
-function recordUser(s, ga, gb, saves, faced, rivalSaves) {
+function recordUser(s, ga, gb, saves, faced, rivalSaves, ex) {
+  ex = ex || {};
   const ko = s.stage === 'ko', fx = current(s).find(f => (f.a === s.my || f.b === s.my) && f.ga === undefined);
   const mineA = fx.a === s.my, r = mineA ? { ga, gb, sa: saves, sb: rivalSaves, fa: faced, fb: ga + rivalSaves } : { ga: gb, gb: ga, sa: rivalSaves, sb: saves, fa: ga + rivalSaves, fb: faced };
+  if (ex.pa !== undefined) { if (mineA) { r.pa = ex.pa; r.pb = ex.pb; } else { r.pa = ex.pb; r.pb = ex.pa; } }
+  r.scorers = ex.scorers;
   put(s, fx, r, ko);
-  s.mine.push({ opp: mineA ? fx.b : fx.a, gf: ga, gc: gb, lbl: label(s) });
+  s.mine.push({ opp: mineA ? fx.b : fx.a, gf: ga, gc: gb, pf: ex.pa, pc: ex.pb, lbl: label(s) });
   finishRound(s);
   // la ronda previa de Champions la ven pasar los 8 primeros: se simula sola
   while (!s.out && s.stage !== 'done' && !next(s)) finishRound(s);
@@ -191,8 +212,9 @@ const saveCareer = c => store(CKEY, JSON.stringify(c));
 const crest = (id, sz) => `<img class="tc" src="${ART.crestURL(TM(id), 48)}" alt="" width="${sz || 22}" height="${sz || 22}">`;
 const tname = id => esc(TM(id).name);
 function tableHTML(s, rows, zone) {
-  return `<table class="tt"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>G</th><th>P</th><th title="Goles a favor en las tandas">GF</th><th title="Goles en contra">GC</th><th>Pts</th></tr></thead><tbody>${rows.map((r, i) =>
-    `<tr class="${r.id === s.my ? 'me ' : ''}${zone ? zone(i) : ''}"><td>${i + 1}</td><td class="l">${crest(r.id)}<span>${tname(r.id)}</span></td><td>${r.pj}</td><td>${r.g}</td><td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
+  const E = s.mode === 'partido';
+  return `<table class="tt"><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>G</th>${E ? '<th>E</th>' : ''}<th>P</th><th title="Goles a favor">GF</th><th title="Goles en contra">GC</th><th>Pts</th></tr></thead><tbody>${rows.map((r, i) =>
+    `<tr class="${r.id === s.my ? 'me ' : ''}${zone ? zone(i) : ''}"><td>${i + 1}</td><td class="l">${crest(r.id)}<span>${tname(r.id)}</span></td><td>${r.pj}</td><td>${r.g}</td>${E ? `<td>${r.e || 0}</td>` : ''}<td>${r.p}</td><td>${r.gf}</td><td>${r.gc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
 }
 function viewTable(s) {
   const f = fmtOf(s.tour);
@@ -207,14 +229,14 @@ function viewTable(s) {
 function viewBracket(s) {
   if (!s.ko.length) return `<p class="hint">El cuadro de eliminatorias se forma al acabar la ${s.kind === 'groups' ? 'fase de grupos' : 'fase liga'}.</p>`;
   return s.ko.map(r => `<h4>${esc(r.name)}</h4><div class="ties">${r.ties.map(t => {
-    const sc = t.w ? `${t.ga}–${t.gb}` : 'vs', m = t.a === s.my || t.b === s.my;
+    const sc = t.w ? scoreTxt(t) : 'vs', m = t.a === s.my || t.b === s.my;
     return `<div class="tie${m ? ' me' : ''}"><span class="${t.w === t.a ? 'w' : ''}">${crest(t.a)}${tname(t.a)}</span><b>${sc}</b><span class="${t.w === t.b ? 'w' : ''}">${crest(t.b)}${tname(t.b)}</span></div>`;
   }).join('')}</div>`).join('');
 }
 function viewResults(s) {
-  const mine = s.mine.slice().reverse().map(m => `<div class="tie me"><span>${esc(m.lbl)}</span><b class="${m.gf > m.gc ? 'okw' : 'kol'}">${m.gf > m.gc ? 'V' : 'D'} ${m.gf}–${m.gc}</b><span>${crest(m.opp)}${tname(m.opp)}</span></div>`).join('') || '<p class="hint">Todavía no has jugado.</p>';
+  const mine = s.mine.slice().reverse().map(m => `<div class="tie me"><span>${esc(m.lbl)}</span><b class="${m.gf > m.gc || m.pf > m.pc ? 'okw' : m.gf === m.gc && m.pf === undefined ? '' : 'kol'}">${m.gf > m.gc || m.pf > m.pc ? 'V' : m.gf === m.gc && m.pf === undefined ? 'E' : 'D'} ${scoreTxt({ ga: m.gf, gb: m.gc, pa: m.pf, pb: m.pc })}</b><span>${crest(m.opp)}${tname(m.opp)}</span></div>`).join('') || '<p class="hint">Todavía no has jugado.</p>';
   const lr = s.res.filter(r => s.res.length && r.ko === s.res[s.res.length - 1].ko && r.rd === s.res[s.res.length - 1].rd);
-  const last = lr.map(r => `<div class="tie${r.a === s.my || r.b === s.my ? ' me' : ''}"><span class="${r.ga > r.gb ? 'w' : ''}">${crest(r.a)}${tname(r.a)}</span><b>${r.ga}–${r.gb}</b><span class="${r.gb > r.ga ? 'w' : ''}">${crest(r.b)}${tname(r.b)}</span></div>`).join('');
+  const last = lr.map(r => `<div class="tie${r.a === s.my || r.b === s.my ? ' me' : ''}"><span class="${r.ga > r.gb ? 'w' : ''}">${crest(r.a)}${tname(r.a)}</span><b>${scoreTxt(r)}</b><span class="${r.gb > r.ga ? 'w' : ''}">${crest(r.b)}${tname(r.b)}</span></div>`).join('');
   return `<h4>Tus partidos</h4><div class="ties">${mine}</div>${last ? `<h4>Última ronda (penaltis)</h4><div class="ties">${last}</div>` : ''}`;
 }
 function viewKeepers(s, me) {
@@ -228,10 +250,15 @@ function viewKeepers(s, me) {
     return `<tr class="${r.id === s.my ? 'me' : ''}"><td>${i + 1}</td><td class="l">${crest(r.id)}<span>${esc(r.name)}${r.id === s.my ? ' (tú)' : ''}</span></td><td>${r.pj}</td><td><b>${r.sv}</b></td><td>${r.fc}</td><td>${r.fc ? Math.round(r.sv / r.fc * 100) : 0}%</td></tr>`;
   }).join('')}</tbody></table><p class="hint">Ranking de porteros del torneo: penaltis parados en las tandas.</p>`;
 }
+function viewScorers(s) {
+  const rows = Object.values(s.sc).sort((a, b) => b.g - a.g || TM(a.team).name.localeCompare(TM(b.team).name)).slice(0, 15);
+  if (!rows.length) return '<p class="hint">Aún no hay goles.</p>';
+  return `<table class="tt"><thead><tr><th>#</th><th class="l">Jugador</th><th>Goles</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.team === s.my ? 'me' : ''}"><td>${i + 1}</td><td class="l">${crest(r.team)}<span>${esc(r.name)} <small style="color:#9fb0c2;font-weight:600">· ${tname(r.team)}</small></span></td><td><b>${r.g}</b></td></tr>`).join('')}</tbody></table><p class="hint">Máximos goleadores del torneo.</p>`;
+}
 function viewCareer(c, me) {
-  return `<div class="stats"><div><b>${c.pj}</b><span>Partidos</span></div><div><b>${c.w}</b><span>Victorias</span></div><div><b>${c.sv}</b><span>Paradas</span></div><div><b>${c.fc ? Math.round(c.sv / c.fc * 100) : 0}%</b><span>Penaltis parados</span></div><div><b>${c.titles.length}</b><span>Títulos</span></div><div><b>${c.tours}</b><span>Torneos jugados</span></div></div>
+  return `<div class="stats"><div><b>${c.pj}</b><span>Partidos</span></div><div><b>${c.w}</b><span>Victorias</span></div><div><b>${c.sv}</b><span>Paradas</span></div><div><b>${c.gl || 0}</b><span>Goles marcados</span></div><div><b>${c.fc ? Math.round(c.sv / c.fc * 100) : 0}%</b><span>Penaltis parados</span></div><div><b>${c.titles.length}</b><span>Títulos</span></div><div><b>${c.tours}</b><span>Torneos jugados</span></div></div>
   <h4>Palmarés de ${esc(me)}</h4>${c.titles.length ? `<ul class="palm">${c.titles.slice().reverse().map(t => `<li>🏆 <b>${esc(t.t)}</b> con ${esc(t.team)} <span class="hint">${esc(t.d)}</span></li>`).join('')}</ul>` : '<p class="hint">Aún sin títulos. ¡A por el primero!</p>'}`;
 }
 
-window.PARADA_SEASON = { create, load, save, next, label, recordUser, simulateRest, table, career, saveCareer, describe, fmtOf, views: { viewTable, viewBracket, viewResults, viewKeepers, viewCareer }, TM };
+window.PARADA_SEASON = { create, load, save, next, label, recordUser, simulateRest, table, career, saveCareer, describe, fmtOf, views: { viewScorers, viewTable, viewBracket, viewResults, viewKeepers, viewCareer }, TM };
 })();

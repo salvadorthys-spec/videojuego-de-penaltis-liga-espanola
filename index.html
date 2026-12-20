@@ -38,13 +38,23 @@
 
 <div id="joy" aria-hidden="true"><div id="knob"></div></div>
 <button id="diveBtn">Estirarse</button>
+<div id="aim" aria-hidden="true"></div>
+<div id="pow" aria-hidden="true"><span>Potencia</span><i id="powFill"></i></div>
+<div id="psb" hidden aria-live="polite"><i id="psbCh"></i><span id="psbH"></span><b id="psbS">0 – 0</b><span id="psbA"></span><i id="psbCa"></i><em id="psbT">0'</em></div>
+<div id="pctrl"></div>
+<div id="pbtns" hidden><button id="pbSprint">Sprint</button><button id="pbPass">Pase</button><button id="pbShoot">Tiro</button></div>
 
 <div id="panel">
   <div class="card menu" id="menuCard">
+    <div class="modes" role="radiogroup" aria-label="Modo de juego">
+      <button data-m="portero" role="radio"><b>Portero</b><small>Solo tira el rival. Tú paras.</small></button>
+      <button data-m="partido" role="radio"><b>Partido</b><small>11 contra 11. Pasa, tira y entra.</small></button>
+      <button data-m="tanda" role="radio"><b>Tanda completa</b><small>Paras y también lanzas tus penaltis.</small></button>
+    </div>
     <div class="mhead">
       <img id="myCrest" alt="" width="64" height="64">
       <div><h2><span id="mFmt">Torneo</span> · <b id="mTour">Copa del Rey</b></h2>
-      <p>Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis.</p></div>
+      <p id="mDesc">Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis.</p></div>
     </div>
     <div class="mgrid">
       <section class="box">
@@ -57,6 +67,7 @@
         <h3>Torneo</h3>
         <select id="selTour" aria-label="Torneo"></select>
         <label id="lenWrap" class="inline">Duración <select id="selLen" aria-label="Duración de la liga"><option value="short">Liga corta (10 jornadas)</option><option value="full">Liga completa</option></select></label>
+        <label id="durWrap" class="inline" hidden>Partido <select id="selDur" aria-label="Duración del partido"><option value="3">3 minutos</option><option value="4">4 minutos</option><option value="6">6 minutos</option><option value="10">10 minutos</option></select></label>
         <p class="hint" id="tourMetal"></p>
         <h3>Dificultad</h3>
         <div class="seg" role="radiogroup" aria-label="Dificultad">
@@ -86,6 +97,8 @@
     <details>
       <summary>Controles</summary>
       <div class="ctl">
+        <div class="wide"><h3>Partido</h3><p><b>Móvil:</b> joystick para moverte, <b>Pase</b>, <b>Tiro</b> (mantén pulsado para más potencia) y <b>Sprint</b>. Sin balón, Pase cambia de jugador y Tiro es una entrada (meter el pie). <b>Mando:</b> A pase/cambiar, B tiro/entrada, X pase largo o centro, Y o LB cambiar, RB/RT sprint. <b>Teclado:</b> <kbd>WASD</kbd>/flechas, <kbd>J</kbd> pase/cambiar, <kbd>K</kbd> tiro/entrada, <kbd>L</kbd> pase largo/centro, <kbd>Shift</kbd> sprint, <kbd>Q</kbd> cambiar. En los saques (banda, córner, falta, puerta, centro) apunta y pulsa Pase o Tiro.</p></div>
+        <div class="wide"><h3>Tanda completa: tus lanzamientos</h3><p>Apunta con el joystick, las flechas o el ratón (la diana) y mantén <b>Chutar</b>, <kbd>Espacio</kbd> o el botón A para cargar la potencia. Suelta para tirar. Demasiada potencia y se te va alta.</p></div>
         <div><h3>Móvil</h3><p>Joystick a la izquierda para deslizarte. Botón <b>Estirarse</b> para lanzarte hacia donde apunta el joystick. También puedes deslizar el dedo en cualquier dirección o tocar la portería.</p></div>
         <div><h3>Mando</h3><p>Stick izquierdo para moverte y apuntar. <b>A</b> (o cualquier botón) para estirarte. Con el stick derecho te lanzas al instante hacia ese lado.</p></div>
         <div><h3>Teclado y ratón</h3><p><kbd>A</kbd> <kbd>D</kbd> o <kbd>←</kbd> <kbd>→</kbd> para deslizarte, <kbd>W</kbd> <kbd>S</kbd> o <kbd>↑</kbd> <kbd>↓</kbd> para apuntar arriba o abajo y <kbd>Espacio</kbd> para estirarte. Haz clic en la portería para lanzarte a ese punto.</p></div>
@@ -131,5 +144,6 @@
 <script src="art.js"></script>
 <script src="season.js"></script>
 <script src="game.js"></script>
+<script src="partido.js"></script>
 </body>
 </html>

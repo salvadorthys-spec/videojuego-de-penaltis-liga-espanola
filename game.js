@@ -329,6 +329,8 @@ function stand(o) {
 stand({ ox: 0, oz: -38.9, ux: 1, uz: 0, wx: 0, wz: -1, len: 66, rows: 30, rise: 0.5, depth: 0.85, y0: 1.3, wBase: 60, wDir: 1, team: s => s > 14 ? 1 : (s > 12.4 ? -1 : 0) });
 stand({ ox: -26.6, oz: -17, ux: 0, uz: 1, wx: -1, wz: 0, len: 46, rows: 22, rise: 0.5, depth: 0.85, y0: 1.3, wBase: 2, wDir: -1, team: () => 0 });
 stand({ ox: 26.6, oz: -17, ux: 0, uz: 1, wx: 1, wz: 0, len: 46, rows: 22, rise: 0.5, depth: 0.85, y0: 1.3, wBase: 118, wDir: 1, team: () => 0 });
+// fondo detrás de la portería (se ve cuando lanzas tú en la Tanda completa)
+stand({ ox: 0, oz: 15, ux: 1, uz: 0, wx: 0, wz: 1, len: 56, rows: 24, rise: 0.5, depth: 0.85, y0: 1.3, wBase: 90, wDir: -1, team: () => 0 });
 
 // roof, towers, lights
 {
@@ -542,7 +544,7 @@ const PG = {
   farm: lath([[0.001, -0.29], [0.032, -0.29], [0.036, -0.2], [0.05, -0.08], [0.05, -0.02], [0.04, 0.03], [0.001, 0.035]], 14),
   calf: lath([[0.001, -0.4], [0.045, -0.4], [0.048, -0.33], [0.064, -0.2], [0.07, -0.08], [0.062, 0.02], [0.001, 0.02]], 16),
 };
-function makePlayer(k) {
+function makePlayer(k, sc) {
   const sh = k.shadow !== false;
   const M = { shirt: std(k.shirt || '#ffffff'), shorts: std(k.shorts || '#ffffff'), socks: std(k.socks || '#ffffff'), skin: std(k.skin, { roughness: 0.6 }), hair: std(k.hair, { roughness: 0.9 }), boots: std(k.boots || 0x111111, { roughness: 0.4 }), gloves: std(k.gloves || k.skin, { roughness: 0.5 }) };
   const kc = document.createElement('canvas'); kc.width = kc.height = 256;
@@ -584,7 +586,7 @@ function makePlayer(k) {
     return { h, kn, an };
   };
   const P = { root, tilt, face, pelvis, spine, chest, neck, head, L: arm(1), R: arm(-1), LL: leg(1), RL: leg(-1), M };
-  scene.add(root);
+  (sc || scene).add(root);
   return P;
 }
 // put a club's kit on a player: shirt pattern, shorts, socks, crest and the print on the back
@@ -1001,6 +1003,11 @@ const match = { home: [], away: [], winner: null, saves: 0, rs: 0 };
 // torneo en curso (liga, grupos o eliminatorias) y etiqueta del partido actual
 const SE = window.PARADA_SEASON;
 let SEA = SE.load(), MX = { label: 'Final', final: true };
+// modo de juego: 'portero' (solo paras), 'tanda' (paras y tiras) o 'partido' (90 minutos)
+let PMODE = 'portero';
+// lanzamiento del jugador: punto de mira en la portería y potencia
+const U = { on: false, aim: { x: 0, y: 1.1 }, charging: false, pw: 0, go: false, plan: null, kdT: 0 };
+let myKK = null, rivalKK = null;
 let phase = 'menu', pt = 0, gt = 0, shotN = 0;
 const K = { R: keeperRig, x: 0, vx: 0, st: 'stand', t: 0, d: null, lock: true, ph: 0, buffered: null, divedAt: -9, dived: false, minHand: 9 };
 const S = { R: shooterRig, x: 0, z: -15, head: 0, st: 'off', t: 0, ph: 0, spd: 0, foot: 1, plan: null, info: null, react: null };
@@ -1019,10 +1026,16 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (!$('panel').hidden) { if ((k === ' ' || k === 'enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); primary()?.click(); } return; }
   if (['replay', 'cine', 'cere'].includes(phase)) { if (k === 'escape' || k === 'enter' || k === ' ') { e.preventDefault(); skip(); } return; }
+  if (window.PARTIDO && PARTIDO.active) { if (KD[k]) { e.preventDefault(); keys.add(KD[k]); keyAxes(); } PARTIDO.key(k, true, e); return; }
   if (KD[k]) { e.preventDefault(); keys.add(KD[k]); keyAxes(); }
-  if (DIVEKEYS.includes(k)) { e.preventDefault(); if (!e.repeat) requestDive(inp.kx, inp.ky, 1); }
+  if (DIVEKEYS.includes(k)) { e.preventDefault(); if (e.repeat) return; if (U.on) uCharge(); else requestDive(inp.kx, inp.ky, 1); }
 });
-addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (KD[k]) { keys.delete(KD[k]); keyAxes(); } });
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (window.PARTIDO && PARTIDO.active) { if (KD[k]) { keys.delete(KD[k]); keyAxes(); } PARTIDO.key(k, false, e); return; }
+  if (KD[k]) { keys.delete(KD[k]); keyAxes(); }
+  if (DIVEKEYS.includes(k) && U.on) uRelease();
+});
 addEventListener('blur', () => { keys.clear(); keyAxes(); });
 
 const ray = new T.Raycaster(), ndc = new T.Vector2(), kPlane = new T.Plane(new T.Vector3(0, 0, 1), -KZ), hitP = new T.Vector3();
@@ -1041,16 +1054,20 @@ const touches = new Map();
 const cv = renderer.domElement;
 cv.addEventListener('pointerdown', e => {
   audioInit();
+  if (window.PARTIDO && PARTIDO.active) return;
+  if (U.on) { const p = screenToGoal(e.clientX, e.clientY); if (p) { U.aim.x = clamp(p.x, -4.2, 4.2); U.aim.y = clamp(p.y, 0.15, 3); } if (e.pointerType === 'mouse' && e.button === 0) uCharge(); else document.body.classList.add('touch'); return; }
   if (e.pointerType === 'mouse') { if (e.button === 0) diveToPoint(e.clientX, e.clientY); return; }
   document.body.classList.add('touch');
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), done: false });
 });
 cv.addEventListener('pointermove', e => {
+  if (U.on) { if (e.buttons && e.pointerType === 'mouse') { const p = screenToGoal(e.clientX, e.clientY); if (p) { U.aim.x = clamp(p.x, -4.2, 4.2); U.aim.y = clamp(p.y, 0.15, 3); } } return; }
   const s = touches.get(e.pointerId); if (!s || s.done) return;
   const dx = e.clientX - s.x, dy = e.clientY - s.y;
   if (Math.hypot(dx, dy) > 40) { s.done = true; requestDive(dx, -dy, 1); }
 });
-const endTouch = e => { const s = touches.get(e.pointerId); if (!s) return; touches.delete(e.pointerId); if (!s.done && e.type === 'pointerup') diveToPoint(s.x, s.y); };
+addEventListener('pointerup', e => { if (U.on && e.pointerType === 'mouse' && U.charging) uRelease(); });
+const endTouch = e => { if (U.on) return; const s = touches.get(e.pointerId); if (!s) return; touches.delete(e.pointerId); if (!s.done && e.type === 'pointerup') diveToPoint(s.x, s.y); };
 cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', endTouch);
 // virtual joystick
 {
@@ -1066,7 +1083,9 @@ cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel',
   joy.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); });
   const up = e => { if (e.pointerId !== id) return; id = null; inp.jx = inp.jy = 0; knob.style.transform = ''; };
   joy.addEventListener('pointerup', up); joy.addEventListener('pointercancel', up);
-  $('diveBtn').addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); const m = Math.hypot(inp.jx, inp.jy); requestDive(inp.jx, inp.jy, Math.max(0.65, m)); });
+  $('diveBtn').addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); if (U.on) { uCharge(); return; } const m = Math.hypot(inp.jx, inp.jy); requestDive(inp.jx, inp.jy, Math.max(0.65, m)); });
+  const bu = e => { if (U.on && U.charging) uRelease(); };
+  $('diveBtn').addEventListener('pointerup', bu); $('diveBtn').addEventListener('pointercancel', bu); $('diveBtn').addEventListener('pointerleave', bu);
 }
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 // gamepad
@@ -1082,9 +1101,11 @@ function pollPad() {
     const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
     if (b(14)) gx = -1; if (b(15)) gx = 1; if (b(12)) gy = 1; if (b(13)) gy = -1;
     inp.gx = gx; inp.gy = gy;
+    if (window.PARTIDO && PARTIDO.active) { PARTIDO.pad(gp); return; }
     const dive = [0, 1, 2, 3, 4, 5, 6, 7].some(b);
     if (!$('panel').hidden) { if ((b(0) || b(9)) && !pad.prevStart) primary()?.click(); pad.prevStart = b(0) || b(9); pad.prevBtn = dive; return; }
     if (['replay', 'cine', 'cere'].includes(phase)) { if (dive && !pad.prevBtn) skip(); pad.prevBtn = dive; return; }
+    if (U.on) { if (dive && !pad.prevBtn) uCharge(); if (!dive && pad.prevBtn && U.charging) uRelease(); pad.prevBtn = dive; return; }
     if (dive && !pad.prevBtn) requestDive(gx, gy, Math.max(0.7, Math.hypot(gx, gy)));
     pad.prevBtn = dive;
     const rx = gp.axes[2] || 0, ry = -(gp.axes[3] || 0), rm = Math.hypot(rx, ry);
@@ -1108,6 +1129,52 @@ function tryDive() {
   if (gt - b.t > 0.18) { K.buffered = null; return; }
   if (K.st !== 'stand' || K.lock || K.cel) return;
   K.buffered = null; keeperDive(b.dx, b.dy, b.str);
+}
+
+// ---------------------------------------------------------------- tu lanzamiento (modo tanda completa)
+function uCharge() { if (!U.on || phase !== 'pre' || U.go || !(S.st === 'back' || S.st === 'ready')) return; U.charging = true; U.pw = 0; }
+function uRelease() {
+  if (!U.on || !U.charging) return; U.charging = false;
+  const p = clamp(U.pw, 0.05, 1), sk = S.info ? S.info.skill : 78, g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  const err = (1 - sk / 100) * 0.9 + Math.max(0, p - 0.82) * 2.6 + (p < 0.3 ? 0.2 : 0);
+  const x = U.aim.x + g() * err * 0.9, y = Math.max(0.12, U.aim.y + g() * err * 0.5 + (p - 0.62) * 1.1);
+  U.plan = { x, y, tf: p < 0.25 ? 1.15 : lerp(0.98, 0.47, p), pw: p };
+  U.go = true; $('aim').classList.remove('on'); $('pow').classList.remove('on');
+}
+// el portero rival se lanza: lee el tiro a veces, sobre todo si va flojo
+function aiKeeper() {
+  const tg = U.plan, read = [0.28, 0.38, 0.5][diff] + (tg.tf > 0.8 ? 0.35 : tg.tf > 0.65 ? 0.12 : 0);
+  if (Math.random() < read) { const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.35, 1)); }
+  else if (Math.random() < 0.18) keeperBlock(0, MIDBLOCK, 0, 0);
+  else { const side = Math.random() < 0.5 ? -1 : 1; keeperDive(side * rand(0.6, 1), rand(-0.5, 0.9), rand(0.7, 1)); }
+}
+function dressMyKeeper() { dress(K.R, HT, myKK, CFG.num, CFG.name); K.R.M.gloves.color.set(myKK.gloves); }
+function userKick() {
+  U.on = true; U.charging = false; U.pw = 0; U.go = false; U.plan = null; U.aim = { x: 0, y: 1.1 };
+  phase = 'pre'; pt = 0;
+  B.live = false; B.held = false; B.inNet = false; B.inGoal = false; B.outside = false; B.touched = false; B.post = false; B.result = null; B.curve = 0;
+  B.p.copy(SPOT); B.v.set(0, 0, 0); ballMesh.quaternion.identity();
+  K.lock = true; K.dived = false; K.buffered = null; K.divedAt = -9; K.st = 'stand'; K.x = 0; K.cel = null; K.R.tilt.rotation.set(0, 0, 0);
+  const kn = D.keeper(AT) || 'Portero'; dress(K.R, AT, rivalKK, 1, kn.split(' ').pop(), lookOf(AT, { name: kn })); K.R.M.gloves.color.set(rivalKK.gloves);
+  const info = homeOrder[match.home.length % homeOrder.length]; setupShooter(HT, info);
+  REC.frames.length = 0; REC.on = false; renderScore();
+  ticker(`Te toca tirar con <b style="color:#fff">${esc(info.name)}</b> (${info.num}). Apunta y mantén pulsado para dar potencia`, 3600);
+  $('diveBtn').textContent = 'Tirar';
+}
+function endUserKick() { U.on = false; U.go = false; U.charging = false; $('aim').classList.remove('on'); $('pow').classList.remove('on'); $('diveBtn').textContent = 'Estirarse'; dressMyKeeper(); }
+// mira y barra de potencia sobre la portería
+const _aimV = new T.Vector3();
+function updateAimUI(dt) {
+  const show = U.on && phase === 'pre' && !U.go && (S.st === 'back' || S.st === 'ready');
+  $('aim').classList.toggle('on', show); $('pow').classList.toggle('on', show);
+  if (!show) return;
+  const [ax, ay] = axes(); U.aim.x = clamp(U.aim.x + ax * dt * 3.4, -4.2, 4.2); U.aim.y = clamp(U.aim.y + ay * dt * 2.6, 0.15, 3);
+  if (U.charging) U.pw = Math.min(1, U.pw + dt * 1.05);
+  _aimV.set(U.aim.x, U.aim.y, 0).project(camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  $('aim').style.transform = `translate(${r.left + (_aimV.x + 1) / 2 * r.width}px,${r.top + (1 - _aimV.y) / 2 * r.height}px)`;
+  $('powFill').style.width = (U.pw * 100).toFixed(1) + '%';
+  $('pow').classList.toggle('hot', U.pw > 0.82);
 }
 
 // ---------------------------------------------------------------- keeper
@@ -1243,10 +1310,11 @@ function chooseTarget(info) {
 // looks (skin and hair) for a squad player, always the same for the same player
 function lookOf(team, p) { const r = D.rng(team.id + p.name); const skin = D.SKINS[Math.floor(r() * D.SKINS.length)], hair = D.HAIRS[Math.floor(r() * D.HAIRS.length)]; const q = r(); return { skin, hair, style: q < 0.42 ? 0 : q < 0.6 ? 3 : q < 0.76 ? 2 : q < 0.92 ? 1 : 4 }; }
 let awayOrder = [], homeOrder = [];
-function setupShooter() {
+function setupShooter(team, who) {
   K.cel = null;
-  const info = awayOrder[shotN % awayOrder.length]; S.info = info;
-  dress(S.R, AT, null, info.num, info.name.split(' ').pop(), lookOf(AT, info));
+  team = team || AT;
+  const info = who || awayOrder[shotN % awayOrder.length]; S.info = info;
+  dress(S.R, team, null, info.num, info.name.split(' ').pop(), lookOf(team, info));
   S.foot = Math.random() < 0.25 ? -1 : 1;
   S.C = { x: SPOT.x + 0.1 * S.foot, z: SPOT.z - 0.55 };
   S.S0 = { x: S.C.x + S.foot * rand(1.2, 2.3), z: S.C.z - rand(3.6, 5.2) };
@@ -1342,6 +1410,7 @@ function updateShooter(dt) {
   S.R.root.position.x = S.x; S.R.root.position.z = S.z; S.R.face.rotation.y = S.head;
 }
 function decideShot() {
+  if (U.on) { S.plan = U.plan; return; }
   const d = DIFF[diff];
   let tg = chooseTarget(S.info);
   // the keeper moved too early: the striker sends it the other way
@@ -1352,13 +1421,15 @@ function decideShot() {
   S.plan = tg;
 }
 function maybeAdjust() {
+  if (U.on) return;
   const d = DIFF[diff];
   if (K.d && Math.random() < d.punish * 0.35) { const side = -Math.sign(Math.sin(K.d.th)) || 1; S.plan = { x: side * rand(1.8, 3.2), y: rand(0.3, 1.6) }; }
 }
 function launch() {
   const d = DIFF[diff], tg = S.plan;
   const tf = tg.tf || rand(...d.tf) * (tg.y > 1.6 ? 1.05 : 1);
-  const ax = tg.tf ? 0 : rand(-3.2, 3.2);
+  const ax = U.on ? rand(-1.2, 1.2) : tg.tf ? 0 : rand(-3.2, 3.2);
+  if (U.on) U.kdT = gt + rand(0.04, 0.14);
   const a = new T.Vector3(ax, -9.81, 0);
   B.p.copy(SPOT); B.v.set(tg.x - SPOT.x, tg.y - SPOT.y, 0 - SPOT.z).addScaledVector(a, -0.5 * tf * tf).divideScalar(tf);
   B.curve = ax; B.live = true; B.kickT = gt; B.target = tg;
@@ -1455,6 +1526,7 @@ function toast(text) { const t = $('toast'); t.textContent = text; t.classList.a
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function finishShot(r) {
+  if (U.on) return finishUserShot(r);
   B.result = r; B.resT = gt; phase = 'result'; pt = 0;
   const goal = r === 'goal';
   match.away.push(goal ? 1 : 0);
@@ -1479,6 +1551,25 @@ function finishShot(r) {
   else { S.st = 'celebrate'; S.t = 0; const side = S.x > 0 ? 1 : -1; S.cdir = { x: side * 0.8, z: -0.6 }; const l = Math.hypot(S.cdir.x, S.cdir.z); S.cdir.x /= l; S.cdir.z /= l; }
   renderScore();
 }
+function finishUserShot(r) {
+  B.result = r; B.resT = gt; phase = 'result'; pt = 0;
+  const goal = r === 'goal', kn = (D.keeper(AT) || 'el portero');
+  match.home.push(goal ? 1 : 0);
+  if (goal) {
+    show('¡GOL!', 'win', `${S.info.name} marca para el ${HT.short}`); CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 3, 950);
+    CHANTS.team(HT, { level: 0.6, bpm: 140, at: 0.5 }); fans.busy = fans.now() + 6;
+    S.react = 'run'; S.cel = pickCel(S.info.name);
+    setTimeout(() => { if (phase === 'result') ticker(`${esc(S.info.name)}: <b style="color:#fff">${CELS[S.cel]}</b>`, 2600); }, 1400);
+  } else {
+    show(r === 'catch' ? '¡LA ATRAPA!' : r === 'save' ? '¡PARADA!' : r === 'post' ? '¡AL PALO!' : '¡FUERA!', 'goal', r === 'save' || r === 'catch' ? `${kn} adivina el lanzamiento` : `Falla ${S.info.name}`);
+    CU.uAway.value = 1; sfx.groan(); if (r === 'post') sfx.roar(0.3, 1.5, 800);
+    if (r === 'save' || r === 'catch') { K.cel = pickKCel(false); K.ct = 0; fans.conceded(); }
+    S.react = 'sad';
+  }
+  if (S.react === 'sad') { S.st = 'sad'; S.t = 0; }
+  else { S.st = 'celebrate'; S.t = 0; const side = S.x > 0 ? 1 : -1; S.cdir = { x: side * 0.8, z: -0.6 }; const l = Math.hypot(S.cdir.x, S.cdir.z); S.cdir.x /= l; S.cdir.z /= l; }
+  renderScore();
+}
 function decided() {
   const h = match.home.reduce((a, b) => a + b, 0), a = match.away.reduce((x, y) => x + y, 0), hn = match.home.length, an = match.away.length;
   if (hn <= 5 && an <= 5 && !(hn === 5 && an === 5)) {
@@ -1490,6 +1581,7 @@ function decided() {
   return null;
 }
 function homeKick() {
+  if (PMODE !== 'portero') return userKick();
   phase = 'home'; pt = 0; K.cel = null; K.R.tilt.rotation.x = 0;
   const p = homeOrder[match.home.length % homeOrder.length], name = p.name;
   const scored = Math.random() < clamp(DIFF[diff].home + (p.skill - 77) * 0.008, 0.5, 0.95);
@@ -1557,7 +1649,11 @@ function endReplay() {
   REC.frames.length = 0;
   afterResult();
 }
-function afterResult() { const w = decided(); if (w) endMatch(w); else homeKick(); }
+function afterResult() {
+  const w = decided();
+  if (U.on) { endUserKick(); if (w) endMatch(w); else prekick(); return; }
+  if (w) endMatch(w); else homeKick();
+}
 
 // ---------------------------------------------------------------- actors for the celebrations and the ceremony
 const SIT = pose({ y: 0.36, sp: [0.55, 0, 0], nk: [0.45, 0, 0], lh: [-1.45, 0, 0.25], lk: [1.7, 0, 0], la: [0.3, 0, 0], rh: [-1.45, 0, -0.25], rk: [1.7, 0, 0], ra: [0.3, 0, 0], ls: [-0.9, 0, 0.25], le: [-0.9, 0, 0], rs: [-0.9, 0, -0.25], re: [-0.9, 0, 0] });
@@ -1739,16 +1835,46 @@ function skip() {
 $('skip').addEventListener('click', skip);
 
 // ---------------------------------------------------------------- end of the final
+// fin de un partido de 90 minutos (modo partido)
+let PEN = null;
+function partidoEnd(res) {
+  phase = 'menu'; resetScene(); applyTeams();
+  const koDraw = res.ga === res.gb && (SEA ? SEA.stage === 'ko' : true);
+  if (koDraw) { PEN = res; toast(`Empate ${res.ga}–${res.gb}: ¡a la tanda de penaltis!`); startMatch({ pens: true }); MX.label = 'Tanda de penaltis'; $('tour').textContent = MX.label + ' · ' + TOUR.name; return; }
+  const win = res.ga > res.gb, car = SE.career();
+  car.pj++; if (win) car.w++; car.gl = (car.gl || 0) + res.ga;
+  if (SEA) {
+    SE.recordUser(SEA, res.ga, res.gb, 0, 0, 0, { scorers: res.scorers });
+    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    SE.save(SEA); SE.saveCareer(car); match.winner = win ? 'home' : 'away';
+    if (MX.final && win && CFG.cine) { castActors(); match.home = []; match.away = []; startCine('home'); } else { castActors(); openTour(); }
+    return;
+  }
+  SE.saveCareer(car); match.winner = win ? 'home' : 'away';
+  phase = 'post'; castActors();
+  $('endTitle').innerHTML = win ? `¡Campeones! <b>${esc(TOUR.name)}</b>` : `Subcampeones. <b>Esta vez no.</b>`;
+  $('endText').textContent = `${HT.name} ${res.ga} – ${res.gb} ${AT.name}.` + (res.scorers.length ? ' Goles: ' + res.scorers.map(g => g.name.split(' ').pop()).join(', ') + '.' : '');
+  $('endStats').innerHTML = `<div><b>${res.ga} – ${res.gb}</b><span>Resultado final</span></div><div><b>${res.shots[0]} – ${res.shots[1]}</b><span>Tiros</span></div><div><b>${res.pos}%</b><span>Posesión</span></div>`;
+  $('endCrest').src = ART.crestURL(win ? HT : AT, 128); $('cereBtn').hidden = !win;
+  $('menuCard').hidden = true; $('endCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu');
+}
 function endMatch(w) {
   phase = 'end'; pt = 0; match.winner = w; renderScore();
   const h = sum(match.home), a = sum(match.away), car = SE.career();
   car.pj++; if (w === 'home') car.w++; car.sv += match.rs; car.fc += match.away.length;
-  if (SEA) {
+  if (PEN) car.gl = (car.gl || 0) + PEN.ga;
+  if (SEA && PEN) {
+    SE.recordUser(SEA, PEN.ga, PEN.gb, 0, 0, 0, { scorers: PEN.scorers, pa: h + (h === a && w === 'home' ? 1 : 0), pb: a + (h === a && w !== 'home' ? 1 : 0) });
+    PEN = null;
+    if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
+    SE.save(SEA);
+  } else if (SEA) {
     SE.recordUser(SEA, h + (h === a && w === 'home' ? 1 : 0), a + (h === a && w !== 'home' ? 1 : 0), match.rs, match.away.length, match.home.length - h);
     if (SEA.stage === 'done' && SEA.champ === SEA.my) car.titles.push({ t: TOUR.name, team: HT.name, d: new Date().toLocaleDateString('es-ES') });
     SE.save(SEA);
   }
   SE.saveCareer(car);
+  PEN = null;
   if (SEA && !MX.final) { // partido de liga, de grupo o eliminatoria: reacción corta y vuelta a la pantalla del torneo
     const win = w === 'home', champ = SEA.stage === 'done' && SEA.champ === SEA.my;
     if (win) { CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.7, 3, 950); confetti.burst([HT.kit.p, HT.kit.s, '#ffffff']); } else { CU.uAway.value = 1; sfx.groan(); }
@@ -1775,7 +1901,7 @@ function showEnd(afterCere) {
   $('endStats').innerHTML = `<div><b>${sum(match.home)} – ${sum(match.away)}</b><span>${esc(HT.short)} – ${esc(AT.short)} en la tanda</span></div>
     <div><b>${match.saves} de ${faced}</b><span>Penaltis parados o fallados</span></div>
     <div><b>${match.titles}</b><span>Títulos en ${DIFF[diff].name}</span></div>`;
-  $('cereBtn').textContent = afterCere ? 'Ver otra vez el pasillo y la copa' : 'Ver el pasillo y la entrega de la copa';
+  $('cereBtn').hidden = false; $('cereBtn').textContent = afterCere ? 'Ver otra vez el pasillo y la copa' : 'Ver el pasillo y la entrega de la copa';
   $('endCrest').src = ART.crestURL(win ? HT : AT, 128);
   $('menuCard').hidden = true; $('endCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu');
   $('again').focus();
@@ -1795,8 +1921,8 @@ function openTour(tab) {
     : s.out ? `Eliminados en: ${s.out}. Puedes simular el resto del torneo para ver quién gana.` : SE.describe(tour, s.len);
   $('tNext').innerHTML = nx ? `<span class="lbl">${esc(nx.label)}${nx.final ? ' · ¡la final!' : ''}</span><span class="vs"><img src="${ART.crestURL(me, 64)}" alt="" width="40" height="40"><b>${esc(me.name)}</b><i>vs</i><b>${esc(TEAM(nx.opp).name)}</b><img src="${ART.crestURL(TEAM(nx.opp), 64)}" alt="" width="40" height="40"></span>`
     : champ ? '<span class="lbl big">🏆 ¡Campeones!</span>' : done ? `<span class="lbl">Campeón: ${esc(TEAM(s.champ).name)}</span>` : '';
-  const V = SE.views, body = { tabla: () => V.viewTable(s), cuadro: () => V.viewBracket(s), resultados: () => V.viewResults(s), porteros: () => V.viewKeepers(s, CFG.name || 'Tú'), carrera: () => V.viewCareer(SE.career(), CFG.name || 'Portero') };
-  $('tTabs').innerHTML = [['tabla', s.kind === 'ko' ? '' : s.kind === 'groups' ? 'Grupos' : 'Clasificación'], ['cuadro', s.kind === 'league' ? '' : 'Cuadro'], ['resultados', 'Resultados'], ['porteros', 'Ranking de porteros'], ['carrera', 'Tu carrera']]
+  const V = SE.views, body = { tabla: () => V.viewTable(s), cuadro: () => V.viewBracket(s), resultados: () => V.viewResults(s), porteros: () => V.viewKeepers(s, CFG.name || 'Tú'), goleadores: () => V.viewScorers(s), carrera: () => V.viewCareer(SE.career(), CFG.name || 'Portero') };
+  $('tTabs').innerHTML = [['tabla', s.kind === 'ko' ? '' : s.kind === 'groups' ? 'Grupos' : 'Clasificación'], ['cuadro', s.kind === 'league' ? '' : 'Cuadro'], ['resultados', 'Resultados'], s.mode === 'partido' ? ['goleadores', 'Goleadores'] : ['porteros', 'Ranking de porteros'], ['carrera', 'Tu carrera']]
     .filter(x => x[1]).map(([k, l]) => `<button data-t="${k}" role="tab" aria-selected="${k === tourTab}">${l}</button>`).join('');
   if (!body[tourTab] || !document.querySelector(`#tTabs [data-t="${tourTab}"]`)) tourTab = 'resultados';
   $('tBody').innerHTML = body[tourTab]();
@@ -1809,7 +1935,7 @@ function openTour(tab) {
 $('tTabs').addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (t) openTour(t.dataset.t); });
 function newSeason() {
   menu.save(); const tour = D.tournaments.find(t => t.id === CFG.tour);
-  SEA = SE.create(tour, CFG.my, CFG.len); SE.save(SEA); tourTab = null;
+  SEA = SE.create(tour, CFG.my, CFG.len, CFG.mode || 'portero'); SE.save(SEA); tourTab = null;
   const car = SE.career(); car.tours++; SE.saveCareer(car);
   resetScene(); applyPreview(); openTour();
 }
@@ -1831,7 +1957,8 @@ function applyTeams() {
   homeOrder = takers.map(i => HSQ[i]).concat(HSQ.filter((p, i) => !takers.includes(i)).sort((a, b) => b.skill - a.skill));
   awayOrder = ASQ.slice().sort((a, b) => b.skill - a.skill);
   // kits
-  const kk = keeperKit(HT, AT);
+  const kk = myKK = keeperKit(HT, AT);
+  rivalKK = keeperKit(AT, HT); if (rivalKK.p === kk.p) rivalKK = Object.assign({}, rivalKK, { p: kk.p === '#151515' ? '#ffe14d' : '#151515', s: kk.p === '#151515' ? '#ffe14d' : '#151515', socks: kk.p === '#151515' ? '#ffe14d' : '#151515', num: kk.p === '#151515' ? '#16181c' : '#ffffff', shorts: kk.p === '#151515' ? '#16181c' : '#f2f2f2' });
   dress(K.R, HT, kk, CFG.num, CFG.name); K.R.M.gloves.color.set(kk.gloves);
   lineup.forEach(l => { const sq = l.home ? HSQ : ASQ, p = sq[l.idx % sq.length], tm = l.home ? HT : AT; dress(l.P, tm, null, p.num, p.name.split(' ').pop(), lookOf(tm, p)); lineupHome(l); });
   // stadium
@@ -1859,9 +1986,13 @@ function resetScene() {
   lineup.forEach(lineupHome); K.R.tilt.rotation.set(0, 0, 0); K.st = 'stand'; K.x = 0; K.vx = 0; K.cel = null;
   S.R.tilt.rotation.set(0, 0, 0); cineUI(false); document.body.classList.remove('replay');
 }
-function startMatch() {
+function startMatch(opts) {
   audioInit(); resetScene();
   if (SEA) { const nx = SE.next(SEA); MX = { label: nx.label, final: nx.final }; } else MX = { label: 'Final', final: true };
+  PMODE = opts && opts.mode || (SEA ? SEA.mode : CFG.mode) || 'portero';
+  if (PMODE === 'partido' && !(opts && opts.pens)) { applyTeams(); return window.PARTIDO.start({ HT, AT, TOUR, MX, HSQ, ASQ, CFG, diff }); }
+  if (opts && opts.pens) PMODE = 'tanda';
+  U.on = false; U.go = false; U.charging = false; $('diveBtn').textContent = 'Estirarse';
   applyTeams();
   match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null;
   $('panel').hidden = true; document.body.classList.remove('menu');
@@ -1919,6 +2050,18 @@ const menu = (() => {
     $('tourMetal').textContent = SE.describe(t, $('selLen').value) + (t.metal === 'gold' ? ' Trofeo dorado.' : ' Trofeo de plata.');
   };
   $('selLen').onchange = trophyPrev;
+  const MODED = {
+    portero: 'Tú eres el portero. Elige la competición y tu equipo y juega el torneo entero, jornada a jornada, hasta levantar la copa. Cada partido se decide en una tanda de penaltis en la que solo tira el rival.',
+    partido: 'Juega partidos de verdad, 11 contra 11: controlas a tu equipo, pasas, tiras, haces entradas y sacas de banda, córners y faltas. En las eliminatorias, si hay empate, se va a la tanda de penaltis.',
+    tanda: 'Tanda de penaltis completa: paras los penaltis del rival y también lanzas los de tu equipo, apuntando y cargando la potencia. Juega el torneo entero, jornada a jornada.'
+  };
+  let mode = CFG.mode || 'portero';
+  const setMode = m => {
+    mode = m; document.querySelectorAll('#menuCard .modes button').forEach(b => b.setAttribute('aria-checked', b.dataset.m === m));
+    $('mDesc').textContent = MODED[m]; $('durWrap').hidden = m !== 'partido';
+    $('quick').textContent = m === 'partido' ? 'Partido rápido' : 'Final rápida';
+  };
+  document.querySelectorAll('#menuCard .modes button').forEach(b => { b.onclick = () => setMode(b.dataset.m); });
   function drawForm() {
     const cv = $('formCv'), g = cv.getContext('2d'), w = cv.width, h = cv.height, team = TEAM(selMy.value), sq = mySquad(team, $('inNum').value || CFG.num);
     g.fillStyle = '#1b5a2c'; g.fillRect(0, 0, w, h);
@@ -1976,11 +2119,12 @@ const menu = (() => {
     $('optRep').checked = !!CFG.replays; $('optCine').checked = !!CFG.cine; $('optMusic').checked = CFG.music !== false;
     document.querySelectorAll('#menuCard .seg button').forEach(x => x.setAttribute('aria-checked', +x.dataset.d === diff));
     selTour.onchange(); takers = null; teamChanged();
+    setMode(CFG.mode || 'portero'); $('selDur').value = String(CFG.dur || 4);
   }
   function save() {
     const name = ($('inName').value || 'PORTERO').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 12) || 'PORTERO';
     const num = clamp(Math.round(+$('inNum').value || 1), 1, 99);
-    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, len: $('selLen').value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked, music: $('optMusic').checked });
+    Object.assign(CFG, { my: selMy.value, team: selMy.value, rival: selRival.value, tour: selTour.value, formation: selForm.value, len: $('selLen').value, takers: takers.slice(), name, num, replays: $('optRep').checked, cine: $('optCine').checked, music: $('optMusic').checked, mode, dur: +$('selDur').value || 4 });
     store('parada-cfg', JSON.stringify(CFG));
   }
   return { refresh, save };
@@ -2055,6 +2199,11 @@ function updateCamera(dt) {
     celCam.p.lerp(lookTmp.set(fx, 1.5, fz), 1 - Math.exp(-dt * 3)); camera.position.copy(celCam.p); camera.lookAt(kp.x, hy, KZ); return;
   }
   celCam.on = false;
+  if (U.on && phase !== 'intro') { // detrás del lanzador
+    setFov(baseFov * 0.62); const bx = phase === 'flight' || phase === 'result' ? B.p.x * 0.12 : 0;
+    camera.position.set(lerp(camera.position.x, S.x * 0.25 + bx, 0.1), 2.05, SPOT.z - 7.2 + (phase === 'run' ? Math.min(pt, 1) * 0.8 : 0));
+    camera.lookAt(bx * 0.6, 1.15, 0); return;
+  }
   setFov(0);
   camX = lerp(camX, K.x * 0.16, 1 - Math.exp(-dt * 3));
   const target = new T.Vector3(camX, camBase.y, camBase.z);
@@ -2078,14 +2227,17 @@ function frame() {
   const now = performance.now() / 1000, dt = Math.min(0.05, now - last) * (window.__paradaSpeed || 1); last = now;
   gt += dt; pt += dt; CU.uTime.value = gt;
   pollPad();
+  if (window.PARTIDO && PARTIDO.active) { PARTIDO.frame(dt); requestAnimationFrame(frame); return; }
   // phases
   if (phase === 'intro' && pt > 2.8) prekick();
   if (phase === 'pre') {
-    if (pt > 1.3 && K.lock) K.lock = false;
+    if (pt > 1.3 && K.lock && !U.on) K.lock = false;
     if (S.st === 'ready' && pt > 2.2 && !S.whistled) { S.whistled = true; sfx.whistle(); refWhistle = 0.7; S.whistleAt = gt; }
-    if (S.whistled && gt - S.whistleAt > S.wait) { phase = 'run'; S.st = 'run'; S.t = 0; S.whistled = false; REC.on = true; REC.frames.length = 0; if (Math.random() < 0.6) sfx.pitos(); }
+    if (S.whistled && (U.on ? U.go : gt - S.whistleAt > S.wait)) { phase = 'run'; S.st = 'run'; S.t = 0; S.whistled = false; REC.on = true; REC.frames.length = 0; if (Math.random() < 0.6) sfx.pitos(); }
   }
   if (phase === 'run' && S.st === 'kick' && B.live) phase = 'flight';
+  if (U.on && (phase === 'flight') && !K.dived && gt >= U.kdT && K.st === 'stand') aiKeeper();
+  updateAimUI(dt);
   if (phase === 'result' && pt > 1.4) REC.on = false;
   if (phase === 'result' && pt > (window.__paradaCam ? 2.4 : S.cel && B.result === 'goal' ? 5.2 : K.cel ? 5.4 : 2.4)) { if (!(CFG.replays && startReplay())) afterResult(); }
   if (phase === 'home' && pt > 3.3) { const w = decided(); if (w) endMatch(w); else prekick(); }
@@ -2113,7 +2265,7 @@ function frame() {
     net.update(dt);
     recFrame();
     // line-ups on halfway
-    for (const l of lineup) { const p = mix(STAND, pose({ ls: [0, 0, 0.5], rs: [0, 0, -0.5], le: [-0.2, 0, 0], re: [-0.2, 0, 0] }), 0.5); p.sp = [0.05 + Math.sin(gt * 1.3 + l.ph) * 0.04, 0, Math.sin(gt * 0.9 + l.ph) * 0.05]; const cheer = phase === 'result' && ((B.result === 'goal' && !l.home) || (B.result !== 'goal' && l.home)) || (phase === 'end' && (match.winner === 'home') === l.home); if (cheer) { p.ls = [-0.2, 0, 2.6]; p.rs = [-0.2, 0, -2.6]; p.y += Math.abs(Math.sin(gt * 9 + l.ph)) * 0.25; } apply(l.P, p); }
+    for (const l of lineup) { const p = mix(STAND, pose({ ls: [0, 0, 0.5], rs: [0, 0, -0.5], le: [-0.2, 0, 0], re: [-0.2, 0, 0] }), 0.5); p.sp = [0.05 + Math.sin(gt * 1.3 + l.ph) * 0.04, 0, Math.sin(gt * 0.9 + l.ph) * 0.05]; const cheer = phase === 'result' && ((B.result === 'goal') === (U.on ? l.home : !l.home)) || (phase === 'end' && (match.winner === 'home') === l.home); if (cheer) { p.ls = [-0.2, 0, 2.6]; p.rs = [-0.2, 0, -2.6]; p.y += Math.abs(Math.sin(gt * 9 + l.ph)) * 0.25; } apply(l.P, p); }
   }
   // referee
   refWhistle = Math.max(0, refWhistle - dt);
@@ -2138,5 +2290,9 @@ function boot() {
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (phase === 'menu') applyTeams(); drawBoard(false); renderScore(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
 window.__paradaAudio = { A, AU, music, fans, CHANTS };
-window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
+// piezas compartidas con el modo partido (partido.js)
+window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
+  sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
+  get diff() { return diff; }, setPhase(p) { phase = p; }, onEnd: res => partidoEnd(res) };
+window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();
