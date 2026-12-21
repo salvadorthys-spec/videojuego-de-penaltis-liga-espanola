@@ -6,10 +6,10 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 
 ## Carrera de manager
 
-En la pestaña **Manager** eres el entrenador de un club que empieza en **Segunda División**.
+Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cuenta es la del manager. En la pestaña **Manager** diriges a ese club, que empieza en **Segunda División**.
 
 - **Tu club:** puedes crear el tuyo, con nombre, abreviatura, estadio, colores, diseño de la camiseta y escudo. El escudo lo puedes diseñar tú (forma, símbolo, iniciales y colores) o usar uno ya hecho. También puedes dirigir un club real de Segunda.
-- **Tu entrenador:** tiene nombre y aspecto propios, que eliges en el armario. Hay prendas que se compran con créditos.
+- **Tu entrenador:** tiene nombre y aspecto propios, de cuerpo entero. En el armario eliges piel, complexión, altura, ojos, cejas, boca, barba, peinado y color de pelo, la ropa de arriba con su color, corbata, pantalón con su color, calzado, gafas, gorros y complementos. Hay prendas que se compran con monedas.
 - **Jugadores con ficha completa:** cada uno tiene POR, DEF, MED y DEL, media, nombre, edad, nacionalidad, potencial, valor, sueldo, pierna buena, altura, posición, contrato, forma física, moral y límite de faltas.
 - **Dinero (€) y créditos (🪙):**
   - Los euros sirven para fichajes, sueldos e instalaciones.
@@ -21,7 +21,7 @@ En la pestaña **Manager** eres el entrenador de un club que empieza en **Segund
 - **Club:**
   - Instalaciones: estadio, entrenamiento, cantera, servicio médico y red de ojeadores.
   - La directiva te pone objetivos. Si no los cumples, te despide y te llegan ofertas de otros clubes.
-- **Tienda:** jugadores a la venta, ofertas relámpago de vez en cuando y una ruleta de recompensas (dinero, créditos, jugador misterioso, mejora de un jugador, etc.).
+- **Tienda** (también como pestaña del menú): monedas 🪙 como dinero digital, con cambio a euros y al revés. Tiene recompensas diarias (racha de 7 días), ofertas del día, ofertas relámpago, jugadores en venta, especiales y una ruleta de recompensas con una tirada gratis al día (dinero, monedas, jugador misterioso, mejora de un jugador, etc.).
 - **Tácticas:**
   - Sistema y fichas que arrastras por la pizarra.
   - Mentalidad, anchura, línea defensiva, presión y ritmo.
