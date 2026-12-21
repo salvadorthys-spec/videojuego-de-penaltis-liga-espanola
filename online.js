@@ -39,7 +39,7 @@
   async function onReto(d, counts, r) {
     const s = retoScore(r); hit('reto');
     if (!counts || R.first[d] != null) { toast(`Entrenamiento del reto: ${r.saves} paradas (no cuenta).`); return; }
-    R.first[d] = s; saveR(); toast(`📅 Reto de hoy: ${r.saves} paradas · ${s} puntos. ¡Mira la clasificación en Online!`);
+    R.first[d] = s; saveR(); addPts(Math.max(1, Math.round(s / 10)), 'reto'); toast(`📅 Reto de hoy: ${r.saves} paradas · ${s} puntos. ¡Mira la clasificación en Online!`);
     try {
       await NB().token(); const me = { n: NB().name(), c: prof().c, t: Date.now() };
       await NB().setDoc(`retos/${d}/r/${uid()}`, Object.assign({ s }, me));
@@ -133,7 +133,7 @@
   function teamOf(m, id) { const x = m[id], tid = 'lg' + id.slice(0, 6).toLowerCase(); const d = D(); if (d.STRENGTH) d.STRENGTH[tid] = x.r || 72; return { id: tid, name: x.c, short: x.sh, div: 1, kit: { p: x.kp, s: x.ks, pat: 'plain' }, crest: x.cr || undefined, sq: x.sq, gkName: x.gk }; }
   async function saveResult(code, f, gh, ga) {
     const lg = await NB().getDoc(`ligas/${code}`); if (lg.r && lg.r[f.k]) { lgMsg('Ese partido ya lo jugó tu rival.', true); return renderLigas(); }
-    await NB().patch(`ligas/${code}`, { r: { [f.k]: `${gh}-${ga}` } }, ['r.' + f.k], true); hit('liga'); lgMsg(`Resultado guardado: ${gh}–${ga}.`); renderLigas();
+    await NB().patch(`ligas/${code}`, { r: { [f.k]: `${gh}-${ga}` } }, ['r.' + f.k], true); hit('liga'); { const me = f.h === uid() ? gh - ga : ga - gh; addPts(me > 0 ? 3 : me === 0 ? 1 : 0, me > 0 ? 'win' : ''); } lgMsg(`Resultado guardado: ${gh}–${ga}.`); renderLigas();
   }
   const poisson = l => { const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L && k < 10); return k - 1; };
   async function simFix(code, f) {
@@ -185,8 +185,131 @@
     });
   }
 
+
+  // ---------------------------------------------------------------- temporada online (una por mes, con divisiones)
+  const monthId = (d = new Date()) => d.toISOString().slice(0, 7);
+  const lastMonthId = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return monthId(d); };
+  const DIVS = [{ n: 'Bronce', min: 0, ic: '🥉', cr: 100 }, { n: 'Plata', min: 20, ic: '🥈', cr: 250 }, { n: 'Oro', min: 60, ic: '🥇', cr: 500 }, { n: 'Diamante', min: 120, ic: '💎', cr: 800 }, { n: 'Élite', min: 200, ic: '👑', cr: 1200 }];
+  const divOf = p => { let d = DIVS[0]; for (const x of DIVS) if (p >= x.min) d = x; return d; };
+  let TP = load('parada-temp', { m: {}, claimed: {} });
+  const saveTP = () => store('parada-temp', TP);
+  let CL = load('parada-club', null); const saveCL = () => store('parada-club', CL);
+  async function addPts(n, why) {
+    n = Math.max(0, n | 0); const m = monthId(), r = TP.m[m] = TP.m[m] || { p: 0, w: 0 }; r.p += n; if (why === 'win') r.w++; saveTP();
+    if (n) toast(`📆 Temporada online: +${n} puntos (${r.p}, ${divOf(r.p).n})`);
+    if (r.p >= 60) hit('tempo');
+    if (!NB()) return;
+    try {
+      await NB().token(); await NB().setDoc(`temp/${m}/r/${uid()}`, { n: NB().name(), c: prof().c, p: r.p, w: r.w, cl: CL ? String(CL.name).slice(0, 30) : '', t: Date.now() });
+      if (CL) { const me = { n: NB().name(), p: r.p, mes: m }; const c = await NB().getDoc(`clubes/${CL.code}`); if (c && c.m && c.m[uid()]) { const mm = Object.assign({}, c.m, { [uid()]: me }); await NB().patch(`clubes/${CL.code}`, { m: { [uid()]: me }, pts: clubPts(mm) }, ['m.' + uid(), 'pts'], true); } }
+    } catch (e) { }
+  }
+  const clubPts = m => Object.values(m || {}).reduce((a, x) => a + (x && x.mes === monthId() ? x.p | 0 : 0), 0);
+  function claimMonth() {
+    const lm = lastMonthId(), r = TP.m[lm]; if (!r || TP.claimed[lm]) return; TP.claimed[lm] = true; saveTP();
+    const d = divOf(r.p); if (window.MGR && MGR.S) { MGR.S.cr += d.cr; MGR.save(); toast(`📆 Temporada ${lm} terminada en ${d.ic} ${d.n}: +${d.cr} 🪙`); } else toast(`📆 Temporada ${lm}: ${d.ic} ${d.n}. Crea tu club en el modo Manager para cobrar los premios.`);
+  }
+  async function renderTemp() {
+    const el = $('tempBox'); if (!el) return; claimMonth();
+    const m = monthId(), r = TP.m[m] || { p: 0, w: 0 }, d = divOf(r.p), nx = DIVS[DIVS.indexOf(d) + 1];
+    const end = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1)), days = Math.max(0, Math.ceil((end - Date.now()) / 864e5));
+    el.innerHTML = `<p class="hint">Cada mes empieza una temporada nueva. Suma puntos ganando partidos online (3), empatando (1), en el reto diario y en las ligas entre amigos. Al acabar el mes cobras según tu división: ${DIVS.map(x => `${x.ic} ${x.n} ${x.cr} 🪙`).join(' · ')}.</p>
+      <div class="tempme"><b class="tdiv">${d.ic} ${d.n}</b><span>${r.p} puntos · ${r.w} ${r.w === 1 ? "victoria" : "victorias"} online</span>${nx ? `<div class="xpbar"><i style="width:${Math.round((r.p - d.min) / (nx.min - d.min) * 100)}%"></i></div><small>${nx.min - r.p} puntos para ${nx.ic} ${nx.n}</small>` : '<small>¡División máxima!</small>'}<small>Quedan ${days} días de la temporada ${m}.</small></div>
+      <div class="seg3" id="tempDiv">${DIVS.map((x, i) => `<button type="button" data-dv="${i}" class="${x === d ? 'on' : ''}">${x.ic} ${x.n}</button>`).join('')}</div><div id="tempTop"><p class="hint">Cargando…</p></div>`;
+    let all = [];
+    const show = i => { const x = DIVS[i], hi = DIVS[i + 1] ? DIVS[i + 1].min : 1e9, list = all.filter(y => y.p >= x.min && y.p < hi).slice(0, 30); $('tempTop').innerHTML = table(list, 'Puntos', y => `${y.p}${y.cl ? ` <small>🛡️ ${esc(y.cl)}</small>` : ''}`); el.querySelectorAll('#tempDiv button').forEach(b => b.classList.toggle('on', +b.dataset.dv === i)); };
+    el.querySelectorAll('#tempDiv button').forEach(b => b.onclick = () => show(+b.dataset.dv));
+    try { all = await NB().topIn(`temp/${m}`, 'r', 'p', 200); show(DIVS.indexOf(d)); } catch (e) { $('tempTop').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+  }
+
+  // ---------------------------------------------------------------- clubes de jugadores
+  const newCode5 = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => CODEC[b % 32]).join('');
+  function clMsg(m, bad) { const el = $('clMsg'); if (el) { el.textContent = m; el.className = 'olmsg ' + (bad ? 'bad' : ''); } }
+  const meCl = () => { const r = TP.m[monthId()] || { p: 0 }; return { n: NB().name(), p: r.p, mes: monthId() }; };
+  async function createClub() {
+    const nm = ($('clName').value || '').trim().slice(0, 30); if (!nm) return clMsg('Ponle un nombre al club.', true);
+    try { await NB().token(); const code = newCode5(), me = meCl(); await NB().setDoc(`clubes/${code}`, { name: nm, owner: uid(), m: { [uid()]: me }, pts: clubPts({ x: me }), t: Date.now() }); CL = { code, name: nm }; saveCL(); hit('clubon'); renderClub(); }
+    catch (e) { clMsg(e.message, true); }
+  }
+  async function joinClub() {
+    const code = ($('clCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) return clMsg('El código del club tiene 5 letras o números.', true);
+    try { await NB().token(); const c = await NB().getDoc(`clubes/${code}`); if (!c) return clMsg('No hay ningún club con ese código.', true);
+      if (Object.keys(c.m || {}).length >= 20 && !(c.m || {})[uid()]) return clMsg('Ese club ya está lleno (20 jugadores).', true);
+      const me = meCl(), mm = Object.assign({}, c.m, { [uid()]: me }); await NB().patch(`clubes/${code}`, { m: { [uid()]: me }, pts: clubPts(mm) }, ['m.' + uid(), 'pts'], true); CL = { code, name: c.name }; saveCL(); hit('clubon'); renderClub(); }
+    catch (e) { clMsg(e.message, true); }
+  }
+  async function leaveClub() {
+    if (!CL || !confirm('¿Salir del club?')) return; const code = CL.code;
+    try { const c = await NB().getDoc(`clubes/${code}`); if (c) { if (c.owner === uid() && Object.keys(c.m || {}).length <= 1) await NB().api('DELETE', `/clubes/${code}`); else { const mm = Object.assign({}, c.m); delete mm[uid()]; await NB().patch(`clubes/${code}`, { pts: clubPts(mm) }, ['m.' + uid(), 'pts'], true); } } } catch (e) { }
+    CL = null; saveCL(); renderClub();
+  }
+  async function renderClub() {
+    const el = $('clubBox'); if (!el) return;
+    el.innerHTML = `<p class="hint">Crea un club con tus amigos (hasta 20). Los puntos que cada uno gana en la temporada online suman para el club, y los clubes compiten en su propia clasificación mensual.</p>
+      ${CL ? `<div id="clMine"><p class="hint">Cargando tu club…</p></div>` : `<div class="lgform"><input id="clName" maxlength="30" placeholder="Nombre del club"><button type="button" class="go" id="clNew">Crear club</button></div><div class="lgform"><input id="clCode" maxlength="5" placeholder="Código (5 letras)" autocapitalize="characters" spellcheck="false"><button type="button" id="clJoin">Unirme</button></div>`}
+      <p id="clMsg" class="olmsg" aria-live="polite"></p><h4>Mejores clubes del mes</h4><div id="clTop"><p class="hint">Cargando…</p></div>`;
+    if (!CL) { $('clNew').onclick = createClub; $('clJoin').onclick = joinClub; }
+    try {
+      if (CL) { const c = await NB().getDoc(`clubes/${CL.code}`); const box = $('clMine'); if (!c || !(c.m || {})[uid()]) { CL = null; saveCL(); return renderClub(); }
+        const mem = Object.entries(c.m).map(([id, x]) => Object.assign({ id }, x, { p: x.mes === monthId() ? x.p : 0 })).sort((a, b) => b.p - a.p);
+        box.innerHTML = `<div class="lgcard"><div class="lghead"><b>🛡️ ${esc(c.name)}</b><span class="code">${esc(CL.code)}</span><button type="button" class="mini" id="clLeave">Salir</button></div><p class="hint">Pasa el código <b>${esc(CL.code)}</b> a tus amigos. ${mem.length}/20 jugadores · <b>${clubPts(c.m)}</b> puntos este mes.</p>${table(mem, 'Puntos', x => x.p)}</div>`;
+        $('clLeave').onclick = leaveClub; }
+      const top = await NB().top('clubes', 'pts', 20);
+      $('clTop').innerHTML = top.length ? `<div class="tscroll"><table class="mt"><tr><th>#</th><th>Club</th><th>Jugadores</th><th>Puntos</th></tr>${top.map((c, i) => `<tr class="${CL && c.id === CL.code ? 'me' : ''}"><td>${i + 1}</td><td><b>${esc(c.name)}</b></td><td>${Object.keys(c.m || {}).length}</td><td><b>${clubPts(c.m)}</b></td></tr>`).join('')}</table></div>` : '<p class="hint">Todavía no hay clubes. ¡Crea el primero!</p>';
+    } catch (e) { $('clTop').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+  }
+
+  // ---------------------------------------------------------------- mercado de traspasos entre amigos (con monedas 🪙)
+  let MK = load('parada-mkt', { mine: {} }); const saveMK = () => store('parada-mkt', MK);
+  function mkMsg(m, bad) { const el = $('mkMsg'); if (el) { el.textContent = m; el.className = 'olmsg ' + (bad ? 'bad' : ''); } }
+  const mkId = () => uid().slice(0, 8) + Date.now().toString(36);
+  async function mkSell() {
+    const G = window.MGR; if (!G || !G.S) return mkMsg('Primero crea tu club en el modo Manager.', true);
+    const pid = +$('mkPid').value, pr = Math.round(+$('mkPr').value); if (!pid) return mkMsg('Elige un jugador.', true); if (!(pr >= 1 && pr <= 100000)) return mkMsg('Pon un precio entre 1 y 100000 🪙.', true);
+    const r = G.mktOut(pid); if (!r.ok) return mkMsg(r.why, true);
+    try { await NB().token(); const id = mkId(); await NB().setDoc(`mercado/${id}`, { s: uid(), sn: NB().name(), sc: prof().c, p: r.o, pr, st: 'open', t: Date.now() }); MK.mine[id] = { pid, pr }; saveMK(); mkMsg(`${r.o.n} está a la venta por ${pr} 🪙. Cuando alguien lo compre, cobrarás aquí.`); renderMkt(); }
+    catch (e) { G.mktBack(pid); mkMsg(e.message, true); }
+  }
+  async function mkBuy(id) {
+    const G = window.MGR; if (!G || !G.S) return mkMsg('Primero crea tu club en el modo Manager.', true);
+    try {
+      await NB().token(); const o = await NB().getDoc(`mercado/${id}`); if (!o || o.st !== 'open') { mkMsg('Ese jugador ya no está a la venta.', true); return renderMkt(); }
+      if (o.s === uid()) return mkMsg('No puedes comprar tu propio jugador.', true);
+      if ((G.S.cr | 0) < o.pr) return mkMsg(`Te faltan monedas: cuesta ${o.pr} 🪙.`, true);
+      await NB().patch(`mercado/${id}`, { st: 'sold', b: uid(), bn: NB().name() }, ['st', 'b', 'bn'], true);
+      const r = G.mktIn(o.p, o.pr); hit('mercado'); mkMsg(r.ok ? `¡${o.p.n} ficha por tu club!` : r.why, !r.ok); renderMkt();
+    } catch (e) { mkMsg(e.status === 403 ? 'Alguien lo ha comprado antes que tú.' : e.message, true); renderMkt(); }
+  }
+  async function mkCancel(id) {
+    const G = window.MGR, x = MK.mine[id];
+    try { await NB().token(); const o = await NB().getDoc(`mercado/${id}`); if (o && o.st === 'sold') return mkCollect(); await NB().api('DELETE', `/mercado/${id}`); } catch (e) { return mkMsg(e.message, true); }
+    if (x && G) G.mktBack(x.pid); delete MK.mine[id]; saveMK(); mkMsg('Has retirado al jugador del mercado.'); renderMkt();
+  }
+  async function mkCollect() { // cobra las ventas hechas mientras no estabas
+    const G = window.MGR; if (!G || !G.S) return; let n = 0;
+    for (const id of Object.keys(MK.mine)) {
+      let o; try { o = await NB().getDoc(`mercado/${id}`); } catch (e) { continue; }
+      if (!o) { G.mktBack(MK.mine[id].pid); delete MK.mine[id]; continue; }
+      if (o.st === 'sold') { G.mktSold(MK.mine[id].pid, o.pr); delete MK.mine[id]; n++; hit('mercado'); toast(`💱 ${o.bn || 'Alguien'} ha comprado a ${o.p.n}: +${o.pr} 🪙`); try { await NB().api('DELETE', `/mercado/${id}`); } catch (e) { } }
+    }
+    saveMK(); return n;
+  }
+  async function renderMkt() {
+    const el = $('mktBox'); if (!el) return; const G = window.MGR, S = G && G.S;
+    const sq = S ? G.squad(S.club).slice().sort((a, b) => G.ovr(b) - G.ovr(a)) : [];
+    el.innerHTML = `<p class="hint">Vende jugadores de tu club del modo Manager a otros jugadores a cambio de monedas 🪙, o ficha a los que ellos venden. El dinero se cobra solo cuando alguien compra.</p>
+      ${S ? `<div class="lgform"><select id="mkPid"><option value="">Elige un jugador…</option>${sq.map(p => `<option value="${p.id}">${esc(p.n)} · ${p.pos} · ${G.ovr(p)}</option>`).join('')}</select><input id="mkPr" type="number" min="1" max="100000" step="10" placeholder="Precio 🪙" inputmode="numeric"><button type="button" class="go" id="mkSell">Vender</button></div><p class="hint">Tienes ${S.cr} 🪙.</p>` : '<p class="hint">Crea tu club en el modo Manager para comprar y vender.</p>'}
+      <p id="mkMsg" class="olmsg" aria-live="polite"></p><div id="mkList"><p class="hint">Cargando el mercado…</p></div>`;
+    if (S) $('mkSell').onclick = mkSell;
+    try {
+      await NB().token(); await mkCollect();
+      const all = (await NB().top('mercado', 't', 60)).filter(o => o.st === 'open');
+      $('mkList').innerHTML = all.length ? `<div class="tscroll"><table class="mt"><tr><th>Jugador</th><th>Media</th><th>Vende</th><th>Precio</th><th></th></tr>${all.map(o => `<tr class="${o.s === uid() ? 'me' : ''}"><td><b>${esc(o.p.n)}</b><small>${esc(o.p.pos)} · ${o.p.age} años · pot. ${o.p.pot}</small></td><td><b>${o.p.o}</b></td><td>${esc(o.sn)}<small>${esc(o.sc || '')}</small></td><td><b>${o.pr} 🪙</b></td><td>${o.s === uid() ? `<button type="button" class="mini" data-mk="cancel" data-id="${esc(o.id)}">Retirar</button>` : `<button type="button" class="mini go" data-mk="buy" data-id="${esc(o.id)}">Comprar</button>`}</td></tr>`).join('')}</table></div>` : '<p class="hint">No hay nadie a la venta ahora mismo.</p>';
+      $('mkList').querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { b.disabled = true; (b.dataset.mk === 'buy' ? mkBuy : mkCancel)(b.dataset.id); });
+    } catch (e) { $('mkList').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
+  }
   // ---------------------------------------------------------------- arranque
-  async function renderAll() { if (!NB()) return; try { await NB().token(); } catch (e) { } pushProfile().catch(() => { }); renderReto(); renderSem(); renderGk(); renderLigas(); }
+  async function renderAll() { if (!NB()) return; try { await NB().token(); } catch (e) { } pushProfile().catch(() => { }); renderReto(); renderSem(); renderGk(); renderLigas(); renderTemp(); renderClub(); renderMkt(); }
   function init() {
     const on = document.querySelector('.hubtabs [data-tab="online"]'); if (on) on.addEventListener('click', renderAll);
     document.addEventListener('click', e => { const tr = e.target.closest && e.target.closest('tr[data-uid]'); if (tr && tr.dataset.uid) openProfile(tr.dataset.uid); });
@@ -194,5 +317,5 @@
     const dl = $('perfDlg'); if (dl) dl.addEventListener('click', e => { if (e.target === dl) dl.hidden = true; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.ONLINE = { renderAll, playReto, openProfile, weekId, dayId, fixtures, standings };
+  window.ONLINE = { renderAll, playReto, openProfile, weekId, dayId, monthId, fixtures, standings, addPts, divOf, DIVS };
 })();

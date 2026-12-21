@@ -39,6 +39,22 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','s','dd','t']) && nm(request.resource.data) && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 3500;
     }
+    match /temp/{mes}/r/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','p','w','cl','t']) && nm(request.resource.data) && request.resource.data.p is int && request.resource.data.p >= 0 && request.resource.data.p <= 5000;
+    }
+    match /clubes/{code} {
+      allow read: if true;
+      allow create: if signed() && code.size() == 5 && request.resource.data.owner == request.auth.uid && request.resource.data.m.size() == 1 && request.resource.data.name is string && request.resource.data.name.size() <= 30;
+      allow update: if signed() && request.resource.data.owner == resource.data.owner && request.resource.data.name == resource.data.name && request.resource.data.m.size() <= 20 && (request.auth.uid in request.resource.data.m || request.auth.uid in resource.data.m);
+      allow delete: if signed() && resource.data.owner == request.auth.uid;
+    }
+    match /mercado/{id} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.s == request.auth.uid && request.resource.data.st == 'open' && request.resource.data.pr is int && request.resource.data.pr >= 1 && request.resource.data.pr <= 100000;
+      allow update: if signed() && resource.data.st == 'open' && request.resource.data.st == 'sold' && request.resource.data.b == request.auth.uid && request.resource.data.s == resource.data.s && request.resource.data.pr == resource.data.pr && request.resource.data.p == resource.data.p;
+      allow delete: if signed() && resource.data.s == request.auth.uid;
+    }
     match /ligas/{code} {
       allow get: if true;
       allow list: if false;

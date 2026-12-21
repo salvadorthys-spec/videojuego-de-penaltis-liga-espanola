@@ -63,9 +63,16 @@ const ACH = [
   ['reto', 'Reto cumplido', 'Juega un reto diario', (s, a, n, x) => (x.reto || 0) >= 1],
   ['reto7', 'Constante', 'Juega 7 retos diarios', (s, a, n, x) => (x.reto || 0) >= 7],
   ['ligaam', 'Liga de amigos', 'Juega un partido de una liga entre amigos', (s, a, n, x) => (x.liga || 0) >= 1],
-  ['app', 'Instalada', 'Instala PARADA como app en tu móvil u ordenador', (s, a, n, x) => (x.app || 0) >= 1]
+  ['app', 'Instalada', 'Instala PARADA como app en tu móvil u ordenador', (s, a, n, x) => (x.app || 0) >= 1],
+  ['tuto', 'Alumno aplicado', 'Completa el tutorial interactivo', (s, a, n, x) => (x.tuto || 0) >= 1],
+  ['entreno', 'Horas extra', 'Completa 5 entrenamientos', (s, a, n, x) => (x.entreno || 0) >= 5],
+  ['pro', 'Mi carrera', 'Juega un partido en el modo Carrera de jugador', (s, a, n, x) => (x.pro || 0) >= 1],
+  ['prohat', 'Estrella', 'Marca un hat-trick en tu carrera de jugador', (s, a, n, x) => (x.prohat || 0) >= 1],
+  ['tempo', 'Temporada online', 'Llega a la división Oro en una temporada online', (s, a, n, x) => (x.tempo || 0) >= 1],
+  ['clubon', 'Compañeros', 'Únete a un club de jugadores', (s, a, n, x) => (x.clubon || 0) >= 1],
+  ['mercado', 'Negociante', 'Compra o vende un jugador en el mercado entre amigos', (s, a, n, x) => (x.mercado || 0) >= 1]
 ];
-const ACH_ICON = { bici: '🤸', chip: '🎩', rosca: '🌀', lluvia: '🌧️', manos: '🧤', canon: '💥', ascenso: '📈', ligam: '🏆', europa: '🌍', banq: '🪑', fichador: '✍️', sobres: '🃏', psico: '🗣️', oro: '🥇', diamante: '💎', nube: '☁️', mundial: '🌐', reto: '📅', reto7: '🗓️', ligaam: '🤝', app: '📲', debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸', copa: '🏆', dinastia: '👑' };
+const ACH_ICON = { bici: '🤸', chip: '🎩', rosca: '🌀', lluvia: '🌧️', manos: '🧤', canon: '💥', ascenso: '📈', ligam: '🏆', europa: '🌍', banq: '🪑', fichador: '✍️', sobres: '🃏', psico: '🗣️', oro: '🥇', diamante: '💎', nube: '☁️', mundial: '🌐', reto: '📅', reto7: '🗓️', ligaam: '🤝', app: '📲', tuto: '🎓', entreno: '🏋️', pro: '🧑', prohat: '🌟', tempo: '📆', clubon: '🛡️', mercado: '💱', debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸', copa: '🏆', dinastia: '👑' };
 function checkAch(silent) {
   if (!acc) return;
   acc.ach = acc.ach || {}; const nf = Object.keys(friends).length;

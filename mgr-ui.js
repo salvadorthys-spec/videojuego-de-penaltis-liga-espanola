@@ -139,7 +139,7 @@ function closetHTML(L, own, act, wizard) {
 
 // ---------------------------------------------------------------- piezas comunes
 function bar(v, max, cls) { return `<span class="mbar ${cls || ''}"><i style="width:${Math.max(0, Math.min(100, v / (max || 100) * 100))}%"></i></span>`; }
-function stateTag(p) { return p.loan ? `<span class="tag lst">${p.loan.from === (S() && S().club) ? 'Cedido fuera' : 'Cedido'}</span>` : p.inj ? `<span class="tag inj" title="${esc(p.injT)}">Lesión ${p.inj}</span>` : p.sus ? `<span class="tag sus">Sanción</span>` : p.list ? '<span class="tag lst">Transferible</span>' : ''; }
+function stateTag(p) { return p.loan ? `<span class="tag lst">${p.loan.from === (S() && S().club) ? 'Cedido fuera' : 'Cedido'}</span>` : p.inj ? `<span class="tag inj" title="${esc(p.injT)}">${p.injG === 'Grave' ? 'Lesión grave' : 'Lesión'} ${p.inj}</span>` : p.sus ? `<span class="tag sus">Sanción</span>` : p.list ? '<span class="tag lst">Transferible</span>' : (S() && p.t === S().club && G.riskOf(p) === 'alto') ? '<span class="tag risk" title="Va muy cargado: riesgo alto de lesión. Déjale descansar.">Cansado</span>' : ''; }
 function playerRow(p, cols) {
   const o = ovr(p);
   return `<tr data-pid="${p.id}" tabindex="0"><td class="num">${p.num || ''}</td><td class="pn"><b>${esc(p.n)}</b>${stateTag(p)}</td><td><span class="pos ${posCls(p.pos)}">${p.pos}</span></td><td>${p.age}</td><td title="${esc(DB.NATN[p.nat] || p.nat)}">${DB.flag(p.nat)}</td><td><b class="ovr ${rcls(o)}">${o}</b></td><td class="hint">${G.potTxt(p)}</td>
@@ -188,6 +188,7 @@ function render() {
   $('mgrBody').innerHTML = `<p class="tabhelp">${TABHELP[tab] || ''}</p>` + f();
   if (tab === 'tactica') wirePitch();
   if (tab === 'tienda') drawWheel();
+  if (tab === 'historia') vitrina();
   const nx = G.myFixture();
   $('mgrPlay').hidden = !nx; $('mgrSim').textContent = nx ? 'Simular partido' : s.pre ? 'Empezar la temporada' : 'Continuar';
 }
@@ -243,12 +244,29 @@ function tourDlg(i) {
   dlg(`<div class="tourd"><div class="tic">${ic}</div><h3>${esc(h)}</h3><p>${esc(p)}</p><div class="tdots">${TOUR.map((_, j) => `<i class="${j === tourI ? 'on' : ''}"></i>`).join('')}</div>
     <div class="row end">${last ? '' : '<button type="button" data-act="tourend">Saltar</button>'}${tourI ? '<button type="button" data-act="tourgo" data-i="' + (tourI - 1) + '">Atrás</button>' : ''}<button type="button" class="go" data-act="${last ? 'tourend' : 'tourgo'}" data-i="${tourI + 1}">${last ? '¡A jugar!' : 'Siguiente'}</button></div></div>`, 'tour');
 }
+function natCard() {
+  const s = S(), n = s.nat;
+  if (s.natOff) return `<section class="box natc"><h3>📞 La Federación te llama</h3><p>Quieren que seas el <b>seleccionador nacional</b> sin dejar tu club. Jugarás partidos internacionales cada pocas jornadas y un torneo cada dos veranos.</p><div class="row end"><button type="button" data-act="natno">No, gracias</button><button type="button" class="go" data-act="natyes">Aceptar</button></div></section>`;
+  if (!n) return '';
+  const pd = s.natPend, call = G.natCalled();
+  return `<section class="box natc"><h3>🌍 Selección nacional</h3><p>${n.pj} partidos · ${n.w} V · ${n.d} E · ${n.l} D · ${n.gf}–${n.ga}${n.tro.length ? ' · 🏆 ' + n.tro.map(t => esc(t.t) + ' ' + t.y).join(', ') : ''}</p>
+    ${pd ? `<p><b>${esc(pd.kind)}:</b> España vs ${esc(G.natName(pd.opp))} · media ${Math.round(G.natStr())}</p><p class="hint">Convocados: ${call.slice(0, 11).map(p => esc(p.n.split(' ').slice(-1)[0])).join(', ')}…</p><div class="row end"><button type="button" data-act="natsim">Simular</button><button type="button" class="go" data-act="nat3d">Jugar en 3D</button></div>` : '<p class="hint">Sin partido ahora. La próxima ventana internacional llegará en unas jornadas.</p>'}
+    <button type="button" class="mini" data-act="natquit">Dejar la selección</button></section>`;
+}
+function natPlay3D() {
+  const s = S(), pd = s.natPend, D2 = window.PARADA_DATA; if (!pd || !window.__parada || !D2) return;
+  const HT = D2.teams.find(t => t.id === G.NATT), AT = D2.teams.find(t => t.id === pd.opp); if (!HT || !AT) return say('No se encuentra la selección.', true);
+  const used = new Set([1]); let nx = 2;
+  const HSQ = G.natCalled().filter(p => DB.GROUP[p.pos] !== 'POR').map(p => { let num = p.num && !used.has(p.num) ? p.num : 0; while (!num || used.has(num)) num = nx++; used.add(num); return { name: p.n, num, pos: DB.GROUP[p.pos], skill: Math.min(95, ovr(p) + 2) }; });
+  $('panel').hidden = true;
+  window.__parada.startPartido({ cb: r => { C.toMenu(); showMgr(); const x = G.natResult(r.ga, r.gb); render(); if (x) say(`Selección: España ${x.gf}–${x.ga}`, x.gf < x.ga); } }, { HT, AT, HSQ, label: `${pd.kind} · Selección`, final: false });
+}
 function vInicio() {
   const s = S(), b = s.board, div = G.T(s.club).div, lg = s.L[div], tb = lg ? G.table(lg) : [], me = tb.findIndex(r => r.id === s.club);
   const around = tb.slice(Math.max(0, me - 3), Math.max(0, me - 3) + 7);
   const last = [];
   for (let i = s.ci - 1; i >= 0 && last.length < 5; i--) { const fx = G.eventMatches(s.cal[i]).find(f => f.r && (f.h === s.club || f.a === s.club)); if (fx) last.push(fx); }
-  return `${stepsCard()}${alertsCard()}<div class="mgrid2">${nextCard()}${missionsHTML(true)}
+  return `${stepsCard()}${alertsCard()}<div class="mgrid2">${nextCard()}${natCard()}${missionsHTML(true)}
     <section class="box"><h3>Directiva</h3><p class="conf">Confianza ${bar(b.conf, 100, b.conf < 30 ? 'low' : b.conf > 70 ? 'hi' : '')} <b>${Math.round(b.conf)}%</b></p>
       <ul class="objs"><li>🏆 ${esc(b.league.txt)} ${b.league.pos < 99 ? `<span class="hint">(ahora ${me + 1}.º)</span>` : ''}</li><li>🥇 ${esc(b.cup.txt)}</li><li>💶 ${esc(b.money.txt)}</li></ul></section>
     <section class="box"><h3>Clasificación</h3><table class="mt">${around.map(r => `<tr class="${r.id === s.club ? 'me' : ''}"><td>${tb.indexOf(r) + 1}</td><td><img src="${crest(r.id, 32)}" alt="" width="18" height="18"> ${esc(tshort(r.id))}</td><td>${r.pj}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></section>
@@ -484,10 +502,35 @@ function vCantera() {
   <section class="box"><h3>Informes</h3>${sc.reports.map(r => `<h4>${esc({ POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' }[r.f.g] || 'Todas las posiciones')} · hasta ${r.f.age} años</h4>${r.ids.map(id => G.P(id)).filter(Boolean).map(p => `<p class="lr" data-pid="${p.id}"><b class="ovr ${rcls(ovr(p))}">${ovr(p)}</b> ${esc(p.n)} <small>${p.pos} · ${p.age} años · potencial <b>${p.pot}</b> · ${esc(p.t ? tshort(p.t) : 'Libre')} · ${money(DB.valueOf(p))}</small></p>`).join('')}`).join('') || '<p class="hint">Aún no hay informes.</p>'}</section></div>`;
 }
 // ---- historia
+// vitrina 3D: una copa por título (la forma depende de la competición)
+let VIT = null;
+function vitrina() {
+  const cv = $('vitrina'), T = window.THREE; if (!cv || !T) return;
+  if (VIT) { VIT.r.dispose(); VIT.stop = true; VIT = null; }
+  let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return; }
+  const W = cv.clientWidth || 640, H = Math.round(W * 0.42); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(W, H, false);
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(36, W / H, 0.1, 100); cam.position.set(0, 2.2, 8.5); cam.lookAt(0, 1, 0);
+  sc.add(new T.HemisphereLight(0xffffff, 0x334455, 0.9)); const dl = new T.DirectionalLight(0xffffff, 0.9); dl.position.set(3, 6, 5); sc.add(dl); const sp = new T.PointLight(0xffe2a0, 0.8, 20); sp.position.set(0, 4, 3); sc.add(sp);
+  const g = new T.Group(); sc.add(g);
+  const wood = new T.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.7 }), glass = new T.MeshStandardMaterial({ color: 0x99ccff, transparent: true, opacity: 0.12, roughness: 0.05 });
+  const tro = S().mgr.trophies, n = tro.length, per = 6, rows = Math.max(1, Math.ceil(n / per));
+  for (let i = 0; i < rows; i++) { const sh = new T.Mesh(new T.BoxGeometry(7, 0.12, 1.6), wood); sh.position.y = i * 1.7; g.add(sh); }
+  const back = new T.Mesh(new T.BoxGeometry(7.2, rows * 1.7 + 0.3, 0.1), new T.MeshStandardMaterial({ color: 0x14253d, roughness: 0.9 })); back.position.set(0, rows * 0.85 - 0.2, -0.8); g.add(back);
+  const front = new T.Mesh(new T.BoxGeometry(7.2, rows * 1.7 + 0.3, 0.04), glass); front.position.set(0, rows * 0.85 - 0.2, 0.82); g.add(front);
+  const mat = t => /mundial|euro|champions|europa|supercopa europea/i.test(t) ? new T.MeshStandardMaterial({ color: 0xe8edf5, metalness: 0.55, roughness: 0.28, emissive: 0x222831 }) : new T.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.6, roughness: 0.28, emissive: 0x3a2a05 });
+  const shape = t => { const p = []; if (/liga|primera|segunda/i.test(t)) { p.push([0.32, 0], [0.32, 0.12], [0.12, 0.18], [0.08, 0.45], [0.3, 0.62], [0.36, 1.0], [0.33, 1.02], [0.26, 0.66], [0.05, 0.5], [0, 0.5]); } else if (/copa/i.test(t)) { p.push([0.28, 0], [0.28, 0.1], [0.1, 0.16], [0.07, 0.5], [0.22, 0.6], [0.3, 0.95], [0.27, 0.97], [0.18, 0.64], [0, 0.6]); } else { p.push([0.3, 0], [0.3, 0.14], [0.14, 0.2], [0.09, 0.3], [0.26, 0.5], [0.3, 0.78], [0.16, 0.95], [0.18, 1.05], [0, 1.08]); } return p.map(x => new T.Vector2(x[0], x[1])); };
+  tro.forEach((t, i) => { const row = Math.floor(i / per), col = i % per, cnt = Math.min(per, n - row * per); const cup = new T.Mesh(new T.LatheGeometry(shape(t.t), 28), mat(t.t)); cup.scale.setScalar(1.15); cup.position.set((col - (cnt - 1) / 2) * 1.1, row * 1.7 + 0.06, 0); const base = new T.Mesh(new T.CylinderGeometry(0.34, 0.38, 0.14, 20), new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 })); base.position.set(cup.position.x, row * 1.7 + 0.13, 0); cup.position.y += 0.2; if (/copa/i.test(t.t)) { [-1, 1].forEach(sx => { const h = new T.Mesh(new T.TorusGeometry(0.16, 0.035, 8, 16, Math.PI), mat(t.t)); h.position.set(cup.position.x + sx * 0.32, cup.position.y + 0.72, 0); h.rotation.z = sx > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(h); }); } g.add(base, cup); });
+  if (!n) { const e = new T.Mesh(new T.TorusGeometry(0.4, 0.05, 8, 24), new T.MeshStandardMaterial({ color: 0x555b66 })); e.position.y = 0.7; g.add(e); }
+  cam.position.y = 1.2 + rows * 0.85; cam.position.z = 6.5 + rows * 1.6; cam.lookAt(0, rows * 0.75, 0);
+  let rot = 0, drag = null, vel = 0.004; const st = { r, stop: false }; VIT = st;
+  cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag == null) return; vel = 0; rot += (e.clientX - drag) * 0.01; drag = e.clientX; }; cv.onpointerup = cv.onpointercancel = () => { drag = null; vel = 0.004; };
+  const loop = () => { if (st.stop || !cv.isConnected) { r.dispose(); return; } rot += vel; g.rotation.y = Math.sin(rot) * 0.6; r.render(sc, cam); requestAnimationFrame(loop); };
+  loop();
+}
 function vHistoria() {
   const s = S(), h = s.hist.slice().reverse(), m = s.mgr;
   const AWN = { balon: 'Balón de Oro PARADA', mvp: 'Mejor jugador de Primera', pichichi: 'Pichichi de Primera', pich2: 'Pichichi de Segunda', zamora: 'Zamora', joven: 'Mejor joven', coach: 'Entrenador del año' };
-  return `<div class="mgrid2"><section class="box"><h3>Tu palmarés</h3>${m.trophies.length ? m.trophies.map(t => `<p class="tro">🏆 <b>${esc(t.t)}</b> <small>${t.y}/${String(t.y + 1).slice(2)} · ${esc(t.club)}</small></p>`).join('') : '<p class="hint">Todavía sin títulos. ¡A por el ascenso!</p>'}
+  return `<section class="box vitr"><h3>🏆 Vitrina de trofeos</h3><canvas id="vitrina" width="640" height="260" aria-label="Vitrina 3D con tus ${m.trophies.length} trofeos"></canvas><p class="hint">${m.trophies.length ? 'Arrastra para girarla.' : 'Gana títulos para llenar la vitrina.'}</p></section><div class="mgrid2"><section class="box"><h3>Tu palmarés</h3>${m.trophies.length ? m.trophies.map(t => `<p class="tro">🏆 <b>${esc(t.t)}</b> <small>${t.y}/${String(t.y + 1).slice(2)} · ${esc(t.club)}</small></p>`).join('') : '<p class="hint">Todavía sin títulos. ¡A por el ascenso!</p>'}
     <h4>Tu carrera de entrenador</h4><table class="mt"><tr><th>Temp.</th><th>Club</th><th>Puesto</th><th>V-E-D</th></tr>${m.hist.slice().reverse().map(x => `<tr><td>${x.y}</td><td>${esc(x.club)}</td><td>${x.end ? esc(x.end) : (x.pos ? x.pos + '.º ' : '') + (x.div === 1 ? 'Primera' : 'Segunda')}</td><td>${x.w || 0}-${x.d || 0}-${x.l || 0}</td></tr>`).join('') || '<tr><td colspan="4">Primera temporada en curso.</td></tr>'}</table>
     <p class="hint">${m.pj} partidos · ${m.w} victorias · ${m.d} empates · ${m.l} derrotas · reputación ${Math.round(m.rep)}</p></section>
   <section class="box"><h3>Temporadas</h3>${h.map(x => `<details><summary><b>${x.y}/${String(x.y + 1).slice(2)}</b> · Liga: ${esc(tshort(x.champs[1]))} · Copa: ${esc(tshort(x.champs.copa) || '—')} · Champions: ${esc(tshort(x.champs.ucl) || '—')}${x.champs.uecl ? ` · Conference: ${esc(tshort(x.champs.uecl))}` : ''}</summary>
@@ -540,7 +583,7 @@ function playerDlg(pid) {
     <button type="button" class="go" data-act="bid" data-pid="${p.id}">${p.t ? 'Enviar oferta' : 'Fichar'}</button> <span class="hint">o en la Tienda por ${G.crPrice(p)} 🪙</span>${p.t ? ` <button type="button" class="mini" data-act="loanin" data-pid="${p.id}">Pedir cedido</button>` : ''}</div>`; }
   dlg(`<div class="pcardm"><div class="pch"><b class="ovr big ${rcls(o)}">${o}</b><div><h3>${esc(p.n)}</h3><p>${DB.flag(p.nat)} ${esc(DB.NATN[p.nat] || p.nat)} · ${p.age} años · ${p.h} cm · pierna ${p.ft.toLowerCase()}</p><p><span class="pos ${posCls(p.pos)}">${p.pos}</span> ${esc(DB.POSN[p.pos])} · ${p.t ? esc(tname(p.t.replace('#y', ''))) + (yth ? ' (cantera)' : '') : 'Sin equipo'} · dorsal ${p.num || '—'}</p></div></div>
     <div class="pgrid"><div>${at}<p class="hint">También rinde de ${best.slice(1).map(b => `${b[0]} (${b[1]})`).join(', ')}.</p></div>
-    <div><table class="mt"><tr><td>Potencial</td><td><b>${G.potTxt(p)}</b></td></tr><tr><td>Valor</td><td><b>${money(DB.valueOf(p))}</b></td></tr><tr><td>Sueldo</td><td>${p.w} mil €/sem</td></tr><tr><td>Contrato</td><td>hasta ${p.c + 1}</td></tr><tr><td>Forma física</td><td>${bar(p.fit)} ${Math.round(p.fit)}</td></tr><tr><td>Moral</td><td>${bar(p.mor)} ${Math.round(p.mor)}</td></tr><tr><td>Límite de faltas</td><td>${p.flim} por partido</td></tr>${p.inj ? `<tr><td>Lesión</td><td class="bad">${esc(p.injT)} · ${p.inj} partidos</td></tr>` : ''}</table></div></div>
+    <div><table class="mt"><tr><td>Potencial</td><td><b>${G.potTxt(p)}</b></td></tr><tr><td>Valor</td><td><b>${money(DB.valueOf(p))}</b></td></tr><tr><td>Sueldo</td><td>${p.w} mil €/sem</td></tr><tr><td>Contrato</td><td>hasta ${p.c + 1}</td></tr><tr><td>Forma física</td><td>${bar(p.fit)} ${Math.round(p.fit)}</td></tr><tr><td>Moral</td><td>${bar(p.mor)} ${Math.round(p.mor)}</td></tr><tr><td>Límite de faltas</td><td>${p.flim} por partido</td></tr>${p.inj ? `<tr><td>Lesión</td><td class="bad">${esc(p.injT)} · ${p.inj} partidos${p.injG ? ` (${p.injG.toLowerCase()})` : ''}${p.reca ? ' · tratamiento acelerado' : ''}</td></tr>` : mine ? `<tr><td>Riesgo de lesión</td><td class="${G.riskOf(p) === 'alto' ? 'bad' : G.riskOf(p) === 'medio' ? '' : 'good'}">${G.riskOf(p)}</td></tr>` : ''}</table>${mine && p.inj && !p.reca ? `<button type="button" class="mini" data-act="accelinj" data-pid="${p.id}">⚡ Acelerar recuperación · ${money(Math.round(p.inj * 0.12 * 100) / 100)}</button><p class="hint">Vuelve antes, pero con un 30 % de riesgo de recaída.</p>` : ''}</div></div>
     <h4>Esta temporada</h4><p>${sc.pj} partidos · ${sc.g} goles · ${sc.as} asistencias · nota media ${sc.pj ? (sc.rt / sc.pj).toFixed(1) : '—'} · ${sc.yc} 🟨 ${sc.rc} 🟥</p>
     <h4>Carrera</h4><table class="mt"><tr><th>Temp.</th><th>Club</th><th>PJ</th><th>Goles</th><th>Asist.</th></tr>${p.car.slice().reverse().map(c => `<tr><td>${c[0]}/${String(c[0] + 1).slice(2)}</td><td>${esc(c[1])}</td><td>${c[2]}</td><td>${c[3]}</td><td>${c[4] || 0}</td></tr>`).join('') || '<tr><td colspan="5">Primera temporada en el juego.</td></tr>'}</table><p class="hint">Total: ${p.tpj} partidos y ${p.tg} goles · media más alta ${p.peak}</p>
     ${act}<p id="pdMsg" class="mgrmsg" hidden></p></div>`, 'pd');
@@ -592,6 +635,12 @@ function finish3D(f, r) {
   const y = s.year; G.advance(res); pendSeason = S().year !== y; render();
   resultDlg(f, res, true);
 }
+function pressBox(won, lost) {
+  const q = G.pressQ && G.pressQ();
+  if (!q) return `<section class="box press"><h4>🎤 Rueda de prensa</h4><p>«${esc(won ? '¿Qué destacaría de la victoria de hoy?' : lost ? '¿Qué le ha faltado hoy a su equipo?' : '¿Está satisfecho con el empate?')}»</p><div class="talks">${Object.entries(G.PRESS).map(([k, v]) => `<button type="button" data-act="press" data-k="${k}"><b>${esc(v.n)}</b><small>${esc(v.d)}</small></button>`).join('')}</div></section>`;
+  const opt = k => G.PRESS2[k] || G.PRESS[k], pn = q.pid != null && G.P(q.pid) ? G.P(q.pid).n : '';
+  return `<section class="box press"><h4>🎤 Rueda de prensa</h4><p>«${esc(q.q)}»</p><div class="talks">${q.opts.map(k => `<button type="button" data-act="press" data-k="${k}"${q.pid != null ? ` data-pid="${q.pid}"` : ''}><b>${esc(opt(k).n)}${k === 'p_elogio' && pn ? ' (' + esc(pn) + ')' : ''}</b><small>${esc(opt(k).d)}</small></button>`).join('')}</div><p class="hint">Lo que digas sale en los periódicos: afecta a la moral, a la directiva y a la afición.</p></section>`;
+}
 function resultDlg(f, res, played) {
   const s = S(), mine = f.h === s.club ? 0 : 1, gf = mine ? res.ag : res.hg, ga = mine ? res.hg : res.ag;
   const won = gf > ga || (res.pens && G.winnerOf(res) === s.club), lost = gf < ga || (res.pens && G.winnerOf(res) !== s.club);
@@ -600,7 +649,7 @@ function resultDlg(f, res, played) {
   dlg(`<div class="resd ${won ? 'won' : lost ? 'lost' : 'draw'}"><h3>${won ? '¡Victoria!' : lost ? 'Derrota' : 'Empate'}</h3><div class="vsrow"><div><img src="${crest(f.h, 72)}" alt="" width="56" height="56"><b>${esc(tname(f.h))}</b></div><span class="score">${res.hg} – ${res.ag}</span><div><img src="${crest(f.a, 72)}" alt="" width="56" height="56"><b>${esc(tname(f.a))}</b></div></div>
     ${res.pens ? `<p class="center">Penaltis: ${res.pens[0]}–${res.pens[1]}</p>` : res.et ? '<p class="center">Tras la prórroga</p>' : ''}<ul class="evl">${evs || '<li>Sin goles</li>'}</ul>
     <p class="hint center">Tiros ${res.sh[0]}–${res.sh[1]} · Posesión ${res.pos}%–${100 - res.pos}%${res.gate ? ` · ${res.gate.toLocaleString('es-ES')} espectadores` : ''}</p><p class="center">Mejores de tu equipo: ${top}</p>
-    <p class="center hint">+${won ? 40 : lost ? 5 : 15 + 0} 🪙 · confianza de la directiva ${Math.round(s.board.conf)}%</p><section class="box press"><h4>🎤 Rueda de prensa</h4><p>«${esc(won ? '¿Qué destacaría de la victoria de hoy?' : lost ? '¿Qué le ha faltado hoy a su equipo?' : '¿Está satisfecho con el empate?')}»</p><div class="talks">${Object.entries(G.PRESS).map(([k, v]) => `<button type="button" data-act="press" data-k="${k}"><b>${esc(v.n)}</b><small>${esc(v.d)}</small></button>`).join('')}</div></section>
+    <p class="center hint">+${won ? 40 : lost ? 5 : 15 + 0} 🪙 · confianza de la directiva ${Math.round(s.board.conf)}%</p>${pressBox(won, lost)}
     <button type="button" class="go" data-act="closedlg">Continuar</button></div>`);
 }
 let pendSeason = false;
@@ -706,7 +755,12 @@ function act(el, e) {
   if (a === 'sfire') { if (!confirm('¿Despedir a este miembro del cuerpo técnico? Pagarás una indemnización.')) return; const r = G.fireStaff(el.dataset.k); if (!r.ok) say(r.why, true); return render(); }
   if (a === 'advice') { s.tac.ment = +el.dataset.m; G.save(); return preMatchDlg(); }
   if (a === 'talk') { const r = G.teamTalk(el.dataset.k); s.talk.txt = r.txt; G.save(); return preMatchDlg(); }
-  if (a === 'press') { const r = G.press(el.dataset.k); const box = el.closest('.press'); if (box) box.innerHTML = `<h4>🎤 Rueda de prensa</h4><p class="${r.ok ? 'good' : 'bad'}">${esc(r.ok ? r.txt : r.why)}</p>`; return; }
+  if (a === 'accelinj') { const r = G.accelInj(+el.dataset.pid); pdSay(r.ok ? r.txt : r.why, !r.ok); if (r.ok) render(); return; }
+  if (a === 'natyes' || a === 'natno') { G.natAnswer(a === 'natyes'); render(); return; }
+  if (a === 'natquit') { if (confirm('¿Dejar el puesto de seleccionador?')) { G.natQuit(); render(); } return; }
+  if (a === 'natsim') { const r = G.natSim(); if (r) say(`España ${r.gf}–${r.ga} ${G.natName(S().natPend ? S().natPend.opp : '')}`.replace(/ $/, ''), r.gf < r.ga); render(); return; }
+  if (a === 'nat3d') return natPlay3D();
+  if (a === 'press') { const r = G.press(el.dataset.k, el.dataset.pid != null ? +el.dataset.pid : null); const box = el.closest('.press'); if (box) box.innerHTML = `<h4>🎤 Rueda de prensa</h4><p class="${r.ok ? 'good' : 'bad'}">${esc(r.ok ? r.txt : r.why)}</p>`; return; }
   if (a === 'ptalk') { const r = G.talkPlayer(+el.dataset.pid, el.dataset.k); return pdSay(r.ok ? r.txt : r.why, !r.ok); }
   if (a === 'loanout') { const r = G.loanOut(+el.dataset.pid); if (!r.ok) return pdSay(r.why, true); closeDlg(); say(`Cedido al ${r.to}. Pagan el ${Math.round(r.share * 100)} % de su sueldo.`); return render(); }
   if (a === 'loanin') { const r = G.loanIn(+el.dataset.pid); if (!r.ok) return pdSay(r.why, true); closeDlg(); say('¡Cesión cerrada! Ya está en tu plantilla.'); return render(); }
