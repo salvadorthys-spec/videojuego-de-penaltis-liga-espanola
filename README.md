@@ -25,7 +25,12 @@ Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cu
 - **Club:**
   - Instalaciones: estadio, entrenamiento, cantera, servicio médico y red de ojeadores.
   - La directiva te pone objetivos. Si no los cumples, te despide y te llegan ofertas de otros clubes.
-- **Tienda** (también como pestaña del menú): monedas 🪙 como dinero digital, con cambio a euros y al revés. Tiene recompensas diarias (racha de 7 días), ofertas del día, ofertas relámpago, jugadores en venta, especiales y una ruleta de recompensas que solo se puede girar una vez al día (dinero, monedas, jugador misterioso, mejora de un jugador, etc.).
+- **Tienda** (también como pestaña del menú), con monedas 🪙 como dinero digital (se cambian por euros y al revés), en cinco secciones:
+  - **Diario:** recompensa diaria (racha de 7 días), 3 misiones del día con premio (y 200 🪙 extra si haces las tres) y la ruleta, que solo se puede girar una vez al día.
+  - **Ofertas y jugadores:** ofertas del día, ofertas relámpago y jugadores en venta, que se pueden fichar aunque el mercado esté cerrado.
+  - **Sobres:** de bronce, plata y oro, con un jugador al azar según el nivel de tu equipo (joyas jóvenes y cracks).
+  - **Mejoras del club:** taquilla, primas por victoria, negociador, recuperación, captación de cantera y vestuario fuerte, con 3 niveles cada una.
+  - **Especiales:** jugador misterioso, fichaje estrella, mejora de jugador y de crack, renovación exprés, campus de cantera, base de datos de ojeadores, obra exprés, concentración de equipo, recurso de sanción, recuperación total, charla motivadora y patrocinio.
 - **Entrenamiento:** cada semana eliges el enfoque (equilibrado, ataque, defensa, táctica, físico o descanso) y la intensidad (suave, normal o intensa). Los jóvenes mejoran poco a poco durante la temporada, y puedes darles un entrenamiento individual. Entrenar fuerte tiene riesgo de lesión.
 - **Cuerpo técnico:** segundo entrenador, preparador físico, fisioterapeuta, entrenador de jóvenes, analista y ojeador jefe, con niveles de 1 a 5 y sueldo. Cuanta más reputación, mejores candidatos.
 - **Química del equipo:** sube con las semanas y baja con cada fichaje. Influye en el rendimiento.
