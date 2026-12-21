@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=mgr8">
+<link rel="stylesheet" href="style.css?v=mgr9">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -186,6 +186,7 @@
       </div>
       <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
       <section class="box rkbox"><h3>Competitivo</h3><p class="hint">Partidos online contra gente de tu nivel, con rangos de Bronce a Leyenda. Pulsa Buscar partida y el juego te empareja solo.</p><div id="rkBox"></div></section>
+      <section class="box"><h3>🌍 Clasificación mundial</h3><div id="mundoBox"></div></section>
       <section class="box tnbox">
         <div class="tnhead"><div><h3>Torneos con amigos</h3><p class="hint">Organiza un torneo con la gente con la que has jugado: cada uno elige un equipo distinto y los resultados llegan solos al organizador.</p></div><button id="tnNew" type="button" class="go">Organizar torneo</button></div>
         <div id="tnList" class="tnlist"></div>
@@ -241,6 +242,10 @@
         <p class="hint">Tu cuenta, tus amigos, torneos y la carrera de manager se guardan en este dispositivo. Si borras los datos del navegador se pierden: descarga una copia y cárgala aquí o en otro dispositivo.</p>
         <div class="ctlrow"><button type="button" id="bkSave" class="go">Descargar copia</button><label class="filebtn">Cargar copia<input id="bkLoad" type="file" accept=".json,application/json" hidden></label></div>
         <p id="bkMsg" class="hint" aria-live="polite"></p>
+      </section>
+      <section class="box">
+        <h3>☁️ Partida en la nube</h3>
+        <div id="nubeBox"></div>
       </section>
     <div class="opts">
       <label><input type="checkbox" id="optRep"> Repeticiones a cámara lenta</label>
@@ -324,17 +329,18 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=mgr8"></script>
-<script src="art.js?v=mgr8"></script>
-<script src="season.js?v=mgr8"></script>
-<script src="game.js?v=mgr8"></script>
-<script src="controles.js?v=mgr8"></script>
-<script src="partido.js?v=mgr8"></script>
-<script src="cuenta.js?v=mgr8"></script>
-<script src="torneo.js?v=mgr8"></script>
-<script src="mgr-db.js?v=mgr8"></script>
-<script src="mgr-core.js?v=mgr8"></script>
-<script src="mgr-ui.js?v=mgr8"></script>
-<script src="ranked.js?v=mgr8"></script>
+<script src="data.js?v=mgr9"></script>
+<script src="art.js?v=mgr9"></script>
+<script src="season.js?v=mgr9"></script>
+<script src="game.js?v=mgr9"></script>
+<script src="controles.js?v=mgr9"></script>
+<script src="partido.js?v=mgr9"></script>
+<script src="cuenta.js?v=mgr9"></script>
+<script src="torneo.js?v=mgr9"></script>
+<script src="mgr-db.js?v=mgr9"></script>
+<script src="mgr-core.js?v=mgr9"></script>
+<script src="mgr-ui.js?v=mgr9"></script>
+<script src="ranked.js?v=mgr9"></script>
+<script src="nube.js?v=mgr9"></script>
 </body>
 </html>

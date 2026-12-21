@@ -888,3 +888,7 @@ body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgint
 .pcardx{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:18px 26px;border-radius:16px;background:linear-gradient(160deg,#2a3a55,#121a28);border:2px solid #f0c64a77;animation:pkin .7s cubic-bezier(.2,1.4,.4,1)}
 .pcardx h3{margin:6px 0 0}@keyframes pkin{from{transform:rotateY(90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .perk .lvl{color:#f0c64a;letter-spacing:2px}
+/* nube y clasificación mundial */
+.nkey{font:700 18px/1.2 ui-monospace,Menlo,monospace;letter-spacing:1px;color:var(--lime)}
+#nbCode{min-width:220px;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace}
+.wtabs{margin-bottom:10px}.wtab td small{display:block;opacity:.7}.wtab tr.me{background:#c8f56022}
