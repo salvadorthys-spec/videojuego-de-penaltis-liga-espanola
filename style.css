@@ -930,3 +930,5 @@ table.clk tr[data-uid],#mundoBox tr[data-uid]{cursor:pointer}table.clk tr[data-u
 .lgcard{border:1px solid #ffffff22;border-radius:12px;padding:10px 12px;margin:10px 0}.lghead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lghead b{flex:1}.lghead .code{font-family:monospace;letter-spacing:2px;background:#ffffff14;padding:2px 8px;border-radius:6px}
 .lgfx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}.lgfx span{flex:1;min-width:140px}
 .chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+/* sin zoom por doble toque en móvil (se puede seguir desplazando) */
+:where(body *:not(canvas)){touch-action:manipulation}

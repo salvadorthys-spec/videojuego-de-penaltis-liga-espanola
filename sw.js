@@ -1,6 +1,6 @@
 // PARADA · funciona sin conexión: guarda el juego en el dispositivo
-const V = 'parada-mgr11';
-const CORE = ['./', 'index.html', 'style.css?v=mgr11', 'data.js?v=mgr11', 'art.js?v=mgr11', 'season.js?v=mgr11', 'game.js?v=mgr11', 'controles.js?v=mgr11', 'partido.js?v=mgr11', 'cuenta.js?v=mgr11', 'torneo.js?v=mgr11', 'mgr-db.js?v=mgr11', 'mgr-core.js?v=mgr11', 'mgr-ui.js?v=mgr11', 'ranked.js?v=mgr11', 'nube.js?v=mgr11', 'app.js?v=mgr11', 'online.js?v=mgr11', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const V = 'parada-mgr12';
+const CORE = ['./', 'index.html', 'style.css?v=mgr12', 'data.js?v=mgr12', 'art.js?v=mgr12', 'season.js?v=mgr12', 'game.js?v=mgr12', 'controles.js?v=mgr12', 'partido.js?v=mgr12', 'cuenta.js?v=mgr12', 'torneo.js?v=mgr12', 'mgr-db.js?v=mgr12', 'mgr-core.js?v=mgr12', 'mgr-ui.js?v=mgr12', 'ranked.js?v=mgr12', 'nube.js?v=mgr12', 'app.js?v=mgr12', 'online.js?v=mgr12', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting())); });
