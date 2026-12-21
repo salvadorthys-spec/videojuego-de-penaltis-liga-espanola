@@ -56,10 +56,36 @@ function drawCrest(g, team, S) {
   g.beginPath(); g.arc(S / 2, S * 0.6, S * 0.1, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = S * 0.015; g.strokeStyle = '#141414'; g.stroke();
   g.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; g.lineTo(S / 2 + Math.cos(a) * S * 0.04, S * 0.6 + Math.sin(a) * S * 0.04); } g.closePath(); g.fillStyle = '#141414'; g.fill();
 }
+// escudo creado por el jugador en el modo Manager: forma, colores, símbolo e iniciales
+const SYM = {
+  ball: (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = r * 0.12; g.strokeStyle = '#141414'; g.stroke(); g.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; g.lineTo(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42); } g.closePath(); g.fillStyle = '#141414'; g.fill(); },
+  star: (g, x, y, r, c) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fillStyle = c; g.fill(); },
+  crown: (g, x, y, r, c) => { g.beginPath(); g.moveTo(x - r, y + r * 0.6); g.lineTo(x - r, y - r * 0.3); g.lineTo(x - r * 0.5, y + r * 0.1); g.lineTo(x, y - r * 0.7); g.lineTo(x + r * 0.5, y + r * 0.1); g.lineTo(x + r, y - r * 0.3); g.lineTo(x + r, y + r * 0.6); g.closePath(); g.fillStyle = c; g.fill(); },
+  bolt: (g, x, y, r, c) => { g.beginPath(); g.moveTo(x + r * 0.2, y - r); g.lineTo(x - r * 0.6, y + r * 0.15); g.lineTo(x - r * 0.05, y + r * 0.15); g.lineTo(x - r * 0.25, y + r); g.lineTo(x + r * 0.6, y - r * 0.2); g.lineTo(x + r * 0.05, y - r * 0.2); g.closePath(); g.fillStyle = c; g.fill(); },
+  castle: (g, x, y, r, c) => { g.fillStyle = c; g.fillRect(x - r * 0.8, y - r * 0.2, r * 1.6, r); for (let i = 0; i < 3; i++) g.fillRect(x - r * 0.8 + i * r * 0.6, y - r * 0.6, r * 0.4, r * 0.4); g.fillStyle = '#00000088'; g.fillRect(x - r * 0.2, y + r * 0.3, r * 0.4, r * 0.5); },
+  anchor: (g, x, y, r, c) => { g.strokeStyle = c; g.lineWidth = r * 0.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - r * 0.7); g.lineTo(x, y + r * 0.8); g.moveTo(x - r * 0.5, y - r * 0.3); g.lineTo(x + r * 0.5, y - r * 0.3); g.stroke(); g.beginPath(); g.arc(x, y + r * 0.1, r * 0.7, 0.3, Math.PI - 0.3); g.stroke(); g.beginPath(); g.arc(x, y - r * 0.85, r * 0.18, 0, 7); g.stroke(); },
+  tree: (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.75, y + r * 0.4); g.lineTo(x - r * 0.75, y + r * 0.4); g.closePath(); g.fill(); g.fillRect(x - r * 0.12, y + r * 0.4, r * 0.24, r * 0.5); },
+  lion: (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, q = i % 2 ? r * 0.8 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.fillStyle = '#00000055'; g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y + r * 0.05, r * 0.45, 0, 7); g.fill(); g.fillStyle = '#111'; g.fillRect(x - r * 0.25, y - r * 0.12, r * 0.12, r * 0.12); g.fillRect(x + r * 0.13, y - r * 0.12, r * 0.12, r * 0.12); },
+  wave: (g, x, y, r, c) => { g.strokeStyle = c; g.lineWidth = r * 0.22; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); for (let i = -10; i <= 10; i++) g.lineTo(x + i / 10 * r, y + k * r * 0.5 + Math.sin(i / 10 * 6) * r * 0.15); g.stroke(); } },
+};
+function drawCustomCrest(g, team, S) {
+  const c = team.crest, real = c.real && window.PARADA_DATA && window.PARADA_DATA.teams.find(t => t.id === c.real);
+  if (real) return drawCrest(g, real, S);
+  const k = { p: c.c1 || team.kit.p, s: c.c2 || team.kit.s, pat: c.pat || 'plain' };
+  g.save(); shieldPath(g, S, c.shape || 0); g.clip();
+  fillPattern(g, k, 0, 0, S, S, 5);
+  g.fillStyle = c.c2 || '#ffffff'; g.fillRect(0, 0, S, S * 0.3);
+  g.restore();
+  g.lineWidth = S * 0.06; g.strokeStyle = c.c3 || '#e9c46a'; shieldPath(g, S, c.shape || 0); g.stroke();
+  g.lineWidth = S * 0.018; g.strokeStyle = '#111'; g.stroke();
+  g.fillStyle = ink(c.c2 || '#ffffff'); g.font = `800 ${S * 0.16}px Barlow, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(c.txt || team.short || '').slice(0, 4).toUpperCase(), S / 2, S * 0.17);
+  const sym = SYM[c.sym || 'ball']; if (sym) sym(g, S / 2, S * 0.6, S * 0.19, c.c3 || '#ffd21f');
+}
 const crestCache = {};
 function crestURL(team, S = 96) {
-  const key = team.id + S; if (crestCache[key]) return crestCache[key];
-  const c = document.createElement('canvas'); c.width = c.height = S; drawCrest(c.getContext('2d'), team, S);
+  const key = team.id + S + (team.crest ? JSON.stringify(team.crest) : ''); if (crestCache[key]) return crestCache[key];
+  const c = document.createElement('canvas'); c.width = c.height = S; if (team.crest) drawCustomCrest(c.getContext('2d'), team, S); else drawCrest(c.getContext('2d'), team, S);
   return (crestCache[key] = c.toDataURL());
 }
 // Textura de la camiseta para el torso (u alrededor del cuerpo, frente en u = 0.5)
@@ -122,5 +148,5 @@ function drawFlag(g, team, W, H) {
   const c = document.createElement('canvas'); c.width = c.height = 96; drawCrest(c.getContext('2d'), team, 96);
   g.drawImage(c, W / 2 - H * 0.35, H * 0.15, H * 0.7, H * 0.7);
 }
-window.PARADA_ART = { drawCrest, crestURL, drawKit, drawKitPreview, drawBall, drawNet, drawFlag, lum, ink, fillPattern };
+window.PARADA_ART = { SYMS: Object.keys(SYM), drawCrest, crestURL, drawKit, drawKitPreview, drawBall, drawNet, drawFlag, lum, ink, fillPattern };
 })();
