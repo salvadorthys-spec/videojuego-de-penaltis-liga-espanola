@@ -2,7 +2,74 @@
 
 Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido 11 contra 11 y tanda completa en la que también lanzas tú.
 
-**Jugar:** https://parada-penaltis-portero.netlify.app
+**Jugar:** https://salvadorthys-spec.github.io/videojuego-de-penaltis-liga-espanola/
+
+## Carrera de manager
+
+En la pestaña **Manager** eres el entrenador de un club que empieza en **Segunda División**.
+
+- **Tu club:** puedes crear el tuyo, con nombre, abreviatura, estadio, colores, diseño de la camiseta y escudo. El escudo lo puedes diseñar tú (forma, símbolo, iniciales y colores) o usar uno ya hecho. También puedes dirigir un club real de Segunda.
+- **Tu entrenador:** tiene nombre y aspecto propios, que eliges en el armario. Hay prendas que se compran con créditos.
+- **Jugadores con ficha completa:** cada uno tiene POR, DEF, MED y DEL, media, nombre, edad, nacionalidad, potencial, valor, sueldo, pierna buena, altura, posición, contrato, forma física, moral y límite de faltas.
+- **Dinero (€) y créditos (🪙):**
+  - Los euros sirven para fichajes, sueldos e instalaciones.
+  - Los créditos se ganan jugando y sirven para la tienda, la ruleta y el armario.
+- **Fichajes y economía:**
+  - El mercado tiene ventanas de fichajes, ofertas y contraofertas, y fichajes que hace la propia máquina.
+  - Llegan ofertas por tus jugadores.
+  - Hay contratos, renovaciones, rescisiones, sueldos, taquilla, televisión y patrocinio.
+- **Club:**
+  - Instalaciones: estadio, entrenamiento, cantera, servicio médico y red de ojeadores.
+  - La directiva te pone objetivos. Si no los cumples, te despide y te llegan ofertas de otros clubes.
+- **Tienda:** jugadores a la venta, ofertas relámpago de vez en cuando y una ruleta de recompensas (dinero, créditos, jugador misterioso, mejora de un jugador, etc.).
+- **Tácticas:**
+  - Sistema y fichas que arrastras por la pizarra.
+  - Mentalidad, anchura, línea defensiva, presión y ritmo.
+  - Lanzadores de penaltis, faltas y córners, y capitán.
+  - Hasta 6 tácticas guardadas.
+- **Competiciones:**
+  - Liga de Segunda (con ascenso directo y playoff) y de Primera, Copa del Rey, Champions y Europa League.
+  - Cada partido se puede simular o jugar en 3D, con tu táctica.
+- **Evolución:**
+  - Las temporadas se encadenan.
+  - Los jugadores mejoran, envejecen y se retiran, y salen nuevos talentos de la cantera.
+  - Hay premios anuales (Balón de Oro, Pichichi, Zamora, mejor joven, entrenador del año), historia, palmarés, Salón de la Fama y leyendas del club.
+- **Lesiones y estado físico:**
+  - Cada jugador tiene un límite de faltas por partido. Si lo pasa, se lesiona y se pierde varias jornadas.
+  - También hay lesiones normales, sanciones por tarjetas y cansancio.
+- **Dificultad:** Principiante, Profesional, Experto y Leyenda. Cambian el dinero, la paciencia de la directiva, el nivel de la máquina en el mercado y en los partidos, y las lesiones.
+- **Cuenta:** la pestaña Cuenta muestra las estadísticas de tu club.
+
+Las edades, atributos, valores y nacionalidades de los jugadores reales son estimaciones hechas por el juego, no datos oficiales.
+
+## Mecánicas del partido
+
+- Pase, **pase al hueco**, pase largo, **tiro potente** (manteniendo el botón), **tiro colocado**, **regate** (amago y arrancada) y **presión** (manteniendo el botón).
+- **Fatiga:** cada jugador gasta energía al correr y esprintar, y la presión alta gasta más. Cansado, corre menos. La energía se ve junto al nombre (⚡).
+- **Moral:** la moral de los jugadores influye en su nivel durante el partido.
+- **Sustituciones:** hasta 5 cambios desde el menú de pausa. La máquina también hace cambios.
+- **Límite de faltas:** si un jugador lo pasa, se lesiona y sale del campo.
+
+## Controles personalizables, aspecto y copia de seguridad
+
+En **Ajustes** puedes:
+
+- Elegir un formato de controles ya hecho: Clásico, Simple, Completo o Zurdo.
+- Crear tu propio formato: renombrar los botones, arrastrarlos a otro sitio, cambiar su tamaño y elegir qué acción hace cada uno.
+- Cambiar las teclas del teclado y los botones del mando.
+- Elegir modo oscuro, claro o automático.
+- Descargar una copia de seguridad de todo lo guardado (cuenta, amigos, torneos y carrera) y cargarla en este o en otro dispositivo.
+
+## Competitivo
+
+En **Online → Competitivo**:
+
+- Hay rangos de Bronce a Leyenda, con puntos (PR).
+- **Buscar partida** te empareja automáticamente con alguien de tu rango o de uno cercano.
+- Ganar a un rival de más nivel da más puntos.
+- Hay una clasificación con tus amigos.
+
+Limitación: no hay un servidor propio. El emparejamiento usa el servicio público de PeerJS, y el dispositivo que crea la sala es el que manda en el partido. Por eso los resultados no se pueden validar contra trampas, y las cuentas solo existen en el dispositivo (para eso está la copia de seguridad).
 
 ## Tres modos de juego
 
@@ -141,6 +208,11 @@ Apunta con el joystick, las flechas o el ratón y mantén *Chutar*, `Espacio` o 
 - `art.js`: dibujos generados con código: escudos, equipaciones, balón y red.
 - `partido.js`: el modo Partido (campo completo, 22 jugadores, física del balón, IA, saques, faltas, tarjetas, fuera de juego y VAR).
 - `torneo.js`: los torneos online con amigos (inscripción, equipos, jornadas, clasificación, rankings y trofeos).
+- `mgr-db.js`: base de datos de jugadores del modo manager (atributos, valor, nacionalidad, generación de jugadores).
+- `mgr-core.js`: el motor de la carrera de manager (temporadas, simulación, mercado, economía, directiva, evolución, premios).
+- `mgr-ui.js`: las pantallas del modo manager.
+- `controles.js`: los controles personalizables y el modo claro u oscuro.
+- `ranked.js`: el modo competitivo y la copia de seguridad.
 - `cuenta.js`: la cuenta del jugador, estadísticas, logros, amigos, retos y notificaciones.
 - `vendor/peerjs.min.js`: la librería [PeerJS](https://peerjs.com) 1.5.4 (licencia MIT, en `vendor/peerjs-LICENSE`) para el online.
 - `game.js`: el juego (estadio, afición, jugadores, física del balón y de la red, repeticiones, celebraciones, trofeos, controles y sonido). Usa [three.js](https://threejs.org) 0.149.0 desde jsDelivr.

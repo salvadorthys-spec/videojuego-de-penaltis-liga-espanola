@@ -460,5 +460,5 @@ const SKINS = ['#f1c9a5', '#e0b08a', '#c58b62', '#8d5a3b', '#6b4028', '#e8c09a',
 const HAIRS = ['#2a1a10', '#111111', '#d9b25a', '#1d120b', '#0e0e0e', '#5a3a1c', '#1a1a1a', '#3b2412', '#7a4a22'];
 const FORMATIONS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2'];
 const tourTeams = t => t && t.pool ? t.pool.map(id => teams.find(x => x.id === id)).filter(Boolean) : teams.filter(x => x.div <= 3);
-window.PARADA_DATA = { tourTeams, STRENGTH, teams, DIVS, tournaments, squad, keeper, rng, SKINS, HAIRS, FORMATIONS };
+window.PARADA_DATA = { tourTeams, STRENGTH, teams, DIVS, tournaments, squad, keeper, rng, SKINS, HAIRS, FORMATIONS, PLAYERS, POOLS };
 })();

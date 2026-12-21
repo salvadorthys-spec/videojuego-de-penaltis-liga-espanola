@@ -70,7 +70,7 @@ function readPhoto(file) {
 }
 
 // ---------------------------------------------------------------- perfil público y tarjeta
-const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}), trophies: (acc.trophies || []).slice(-50) };
+const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}), trophies: (acc.trophies || []).slice(-50), rk: window.RANKED ? { rp: RANKED.R.rp } : undefined, mg: (() => { try { const m = window.MGR && MGR.S && MGR.S.club && MGR.teamObj(MGR.S.club); return m ? { club: m.name, div: m.div, y: MGR.S.year } : undefined; } catch (e) { return undefined; } })() };
 function cardHTML(p, opts = {}) {
   const t = TEAM(p.club), s = p.stats || blankStats(), lv = lvlOf(p.xp), nx = lvlXp(lv + 1), cur = lvlXp(lv), pct = lv >= 99 ? 100 : Math.round(((p.xp || 0) - cur) / (nx - cur) * 100);
   return `<div class="pcard" style="--k1:${t.kit.p};--k2:${t.kit.s}">

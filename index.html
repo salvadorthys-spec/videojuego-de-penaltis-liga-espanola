@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=torneo2">
+<link rel="stylesheet" href="style.css?v=mgr3">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -52,6 +52,7 @@
     <p id="ppScore" class="ppscore"></p>
     <p id="ppNet" class="hint" hidden>En online el partido no se para: sigue mientras tienes este menú abierto.</p>
     <button id="ppResume" type="button" class="go">Reanudar</button>
+    <section id="ppSubs" class="ppsubs" hidden></section>
     <section class="ppopts">
       <h3>Dificultad</h3>
       <div class="seg" id="ppDiff" role="radiogroup" aria-label="Dificultad"><button type="button" role="radio" data-pd="0">Fácil</button><button type="button" role="radio" data-pd="1">Normal</button><button type="button" role="radio" data-pd="2">Leyenda</button></div>
@@ -59,7 +60,7 @@
       <label><input type="checkbox" id="ppMusic"> Música y cánticos</label>
       <label><input type="checkbox" id="ppRep"> Repeticiones de los goles</label>
     </section>
-    <details class="ppctl"><summary>Controles</summary><p><b>Táctil:</b> joystick para moverte, <b>Pase</b>, <b>Tiro</b> (mantén para más potencia) y <b>Sprint</b>. Sin balón, Pase cambia de jugador y Tiro es una entrada. <b>Teclado:</b> WASD o flechas, J pase, K tiro, L pase largo, Shift sprint, Q cambiar, P o Esc pausa. <b>Mando:</b> A pase, B tiro, X pase largo, RB sprint, Start pausa.</p></details>
+    <details class="ppctl"><summary>Controles</summary><p>Por defecto: <b>Teclado</b> WASD o flechas, J pase, K tiro potente, U tiro colocado, L pase largo, I pase al hueco, O regate, Shift sprint, F presión (mantén), Q cambiar, P o Esc pausa. <b>Mando:</b> A pase, B tiro, X largo, Y al hueco, RT colocado, RB sprint, LT presión, L3/R3 regate, LB cambiar. Todo se puede cambiar en Ajustes → Controles.</p></details>
     <button id="ppQuit" type="button" class="mini ppquit">Abandonar partido</button>
   </div>
 </div>
@@ -119,7 +120,7 @@
     <div class="hubtop">
       <div class="hublogo">PARADA<small>Fútbol 26/27</small></div>
       <nav class="hubtabs" role="tablist" aria-label="Secciones del menú">
-        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="amigos" aria-selected="false">Amigos</button><button role="tab" data-tab="cuenta" aria-selected="false">Cuenta</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="manager" aria-selected="false">Manager</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="amigos" aria-selected="false">Amigos</button><button role="tab" data-tab="cuenta" aria-selected="false">Cuenta</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
       </nav>
       <div class="hubme"><button id="bell" type="button" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21h4"/></svg><b id="bellN" hidden>0</b></button><button id="meBtn" type="button" aria-label="Mi cuenta"><img id="meAv" alt="" width="40" height="40"></button></div>
       <div class="hubclub"><img id="myCrest" alt="" width="64" height="64"><div><b id="hubName"></b><small id="hubRat"></small></div></div>
@@ -147,6 +148,7 @@
         </section>
       </div>
     </div>
+    <div class="hubpane" data-pane="manager" role="tabpanel" hidden><div id="mgrPane"></div></div>
     <div class="hubpane" data-pane="equipo" role="tabpanel" hidden>
       <div class="mgrid">
         <section class="box wide">
@@ -181,6 +183,7 @@
         </section>
       </div>
       <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
+      <section class="box rkbox"><h3>Competitivo</h3><p class="hint">Partidos online contra gente de tu nivel, con rangos de Bronce a Leyenda. Pulsa Buscar partida y el juego te empareja solo.</p><div id="rkBox"></div></section>
       <section class="box tnbox">
         <div class="tnhead"><div><h3>Torneos con amigos</h3><p class="hint">Organiza un torneo con la gente con la que has jugado: cada uno elige un equipo distinto y los resultados llegan solos al organizador.</p></div><button id="tnNew" type="button" class="go">Organizar torneo</button></div>
         <div id="tnList" class="tnlist"></div>
@@ -203,6 +206,7 @@
         </div>
         <div class="accol">
           <section class="box"><h3>Estadísticas</h3><div id="acStats" class="acstats"></div></section>
+          <section class="box"><h3>Mi club (modo Manager)</h3><div id="acMgr"></div></section>
           <section class="box"><h3>Por modo</h3><div id="acModes" class="acmodes"></div></section>
           <section class="box"><h3>Trofeos con amigos</h3><div id="acTro" class="trolist"></div></section>
           <section class="box"><h3>Logros <span id="acAchN" class="hint"></span></h3><div id="acAch" class="acach"></div></section>
@@ -215,6 +219,21 @@
         <div class="seg" role="radiogroup" aria-label="Dificultad">
           <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
         </div>
+      </section>
+      <section class="box">
+        <h3>Aspecto</h3>
+        <div class="seg" id="themeSeg" role="radiogroup" aria-label="Modo claro u oscuro"><button type="button" role="radio" data-theme="oscuro">🌙 Oscuro</button><button type="button" role="radio" data-theme="claro">☀️ Claro</button><button type="button" role="radio" data-theme="auto">Automático</button></div>
+      </section>
+      <section class="box">
+        <h3>Controles del partido</h3>
+        <p class="hint">Elige un formato ya hecho o crea el tuyo: renombra los botones, cámbialos de sitio, de tamaño y elige qué hace cada uno. También el teclado y el mando.</p>
+        <div id="ctlEditor" class="ctled"></div>
+      </section>
+      <section class="box">
+        <h3>Copia de seguridad</h3>
+        <p class="hint">Tu cuenta, tus amigos, torneos y la carrera de manager se guardan en este dispositivo. Si borras los datos del navegador se pierden: descarga una copia y cárgala aquí o en otro dispositivo.</p>
+        <div class="ctlrow"><button type="button" id="bkSave" class="go">Descargar copia</button><label class="filebtn">Cargar copia<input id="bkLoad" type="file" accept=".json,application/json" hidden></label></div>
+        <p id="bkMsg" class="hint" aria-live="polite"></p>
       </section>
     <div class="opts">
       <label><input type="checkbox" id="optRep"> Repeticiones a cámara lenta</label>
@@ -254,6 +273,13 @@
       <button class="go" id="tPlay">Jugar</button>
     </div>
   </div>
+  <div class="card mgr" id="mgrCard" hidden>
+    <div class="mhead2" id="mgrHead"></div>
+    <nav class="mgrtabs" id="mgrTabs" role="tablist" aria-label="Secciones del manager"></nav>
+    <p id="mgrMsg" class="mgrmsg" hidden aria-live="polite"></p>
+    <div class="mgrbody" id="mgrBody"></div>
+    <div class="row end mgrfoot"><button type="button" id="mgrMenu">Menú</button><button type="button" id="mgrPlay" hidden>Jugar el partido en 3D</button><button type="button" class="go" id="mgrSim">Continuar</button></div>
+  </div>
   <div class="card" id="endCard" hidden>
     <div class="mhead"><img id="endCrest" alt="" width="72" height="72"><h2 id="endTitle"></h2></div>
     <p id="endText"></p>
@@ -266,6 +292,7 @@
   </div>
 </div>
 
+<div id="mgrDlg" class="mgrdlg" hidden role="dialog" aria-modal="true"><div class="mgrdlgin"><button type="button" id="mgrDlgClose" class="x" aria-label="Cerrar">✕</button><div id="mgrDlgBody"></div></div></div>
 <div id="cineui" hidden><span class="rec"></span><span id="cinelbl">REPETICIÓN</span><button id="skip">Saltar ⏭</button></div>
 <div id="fade"></div>
 <div id="vs" hidden aria-live="polite"></div>
@@ -290,12 +317,17 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=torneo2"></script>
-<script src="art.js?v=torneo2"></script>
-<script src="season.js?v=torneo2"></script>
-<script src="game.js?v=torneo2"></script>
-<script src="partido.js?v=torneo2"></script>
-<script src="cuenta.js?v=torneo2"></script>
-<script src="torneo.js?v=torneo2"></script>
+<script src="data.js?v=mgr3"></script>
+<script src="art.js?v=mgr3"></script>
+<script src="season.js?v=mgr3"></script>
+<script src="game.js?v=mgr3"></script>
+<script src="controles.js?v=mgr3"></script>
+<script src="partido.js?v=mgr3"></script>
+<script src="cuenta.js?v=mgr3"></script>
+<script src="torneo.js?v=mgr3"></script>
+<script src="mgr-db.js?v=mgr3"></script>
+<script src="mgr-core.js?v=mgr3"></script>
+<script src="mgr-ui.js?v=mgr3"></script>
+<script src="ranked.js?v=mgr3"></script>
 </body>
 </html>
