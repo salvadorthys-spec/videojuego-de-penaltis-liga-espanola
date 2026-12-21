@@ -44,9 +44,12 @@ const INJ = ['Esguince de tobillo', 'Rotura fibrilar', 'Sobrecarga muscular', 'G
 let S = null;
 const listeners = new Set();
 const emit = () => listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
-function save() { if (!S) return; S.nid = DB.next; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('No se pudo guardar la carrera', e); } }
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { S = s; DB.setNext(S.nid); } } catch (e) { S = null; } return S; }
-function wipe() { S = null; try { localStorage.removeItem(KEY); } catch (e) { } emit(); }
+function saveNow() { clearTimeout(save.t); save.t = 0; if (!S) return; S.nid = DB.next; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('No se pudo guardar la carrera', e); } }
+// la carrera ocupa ~1 MB: se guarda una vez cuando dejas de tocar cosas (y siempre al salir o cambiar de app)
+function save() { if (!S) return; clearTimeout(save.t); save.t = setTimeout(saveNow, 600); }
+addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden && save.t) saveNow(); });
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { S = s; DB.setNext(S.nid); ensure(); } } catch (e) { S = null; } return S; }
+function wipe() { clearTimeout(save.t); save.t = 0; S = null; try { localStorage.removeItem(KEY); } catch (e) { } emit(); }
 
 // ---------------------------------------------------------------- utilidades
 const P = id => S.P[id];
@@ -61,7 +64,7 @@ function teamObj(id) { const t = S.TM[id]; return t ? { id: t.id, name: t.name, 
 const avail = p => !p.inj && !p.sus;
 function addNews(title, body, o) { S.inbox.unshift(Object.assign({ id: Date.now() + Math.random(), title, body, y: S.year, ci: S.ci, read: false }, o || {})); if (S.inbox.length > 80) S.inbox.length = 80; }
 const known = p => p.t === S.club || p.t === S.club + '#y' || S.scout.known[p.id] || S.fac.ojo >= 5;
-function potTxt(p) { if (known(p)) return String(p.pot); const w = Math.max(2, 14 - S.fac.ojo * 3), lo = clamp(p.pot - Math.floor(w / 2) - (p.id % 3), ovr(p), 95); return `${lo}–${Math.min(95, lo + w)}`; }
+function potTxt(p) { if (known(p)) return String(p.pot); const w = Math.max(2, 14 - S.fac.ojo * 3 - st('ojo')), lo = clamp(p.pot - Math.floor(w / 2) - (p.id % 3), ovr(p), 95); return `${lo}–${Math.min(95, lo + w)}`; }
 
 // ---------------------------------------------------------------- alineaciones y fuerza
 function bestXI(id, form, tac) {
@@ -90,6 +93,7 @@ function strength(id, line) {
   const m = (tac.ment || 0), pr = (tac.press || 0) * 0.5;
   att += m * 1.4 + pr; def += -m * 1.1 + pr * 0.6 + (tac.line || 0) * 0.3;
   const ai = S.club === id ? 0 : DIFFS[S.diff].ai;
+  if (S.club === id && S.train) { const b = myBonus(); att += b.att; def += b.def; }
   return { att: att + ai, def: def + ai, all: (att + def) / 2 + ai };
 }
 function lineFor(id) {
@@ -160,11 +164,12 @@ function applyMatch(res, comp) {
     else if (pl.y && comp === 'L') { p.yc += pl.y; if (p.yc >= 5) { p.yc = 0; p.sus = 1; } }
     if (pl.inj) {
       const med = p.t === S.club ? S.fac.med : 2;
-      p.inj = Math.max(1, Math.round((pl.inj === 2 ? ri(1, 3) : ri(1, 7)) * (1 - med * 0.09))); p.injT = pl.inj === 2 ? 'Sobrecarga por exceso de faltas' : INJ[ri(0, INJ.length - 1)];
+      p.inj = Math.max(1, Math.round((pl.inj === 2 ? ri(1, 3) : ri(1, 7)) * (1 - med * 0.09 - (p.t === S.club ? st('med') * 0.06 : 0)))); p.injT = pl.inj === 2 ? 'Sobrecarga por exceso de faltas' : INJ[ri(0, INJ.length - 1)];
       if (p.t === S.club) addNews(`Lesión: ${p.n}`, `${p.injT}. Estará fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}.${pl.inj === 2 ? ` Hizo ${pl.f} faltas y su límite es ${p.flim}.` : ''}`, { kind: 'inj' });
     }
   }
   if (!isMe) return;
+  S.lastMatch = S.ci; S.talk = null;
   const mine = h === S.club ? 0 : 1, gf = mine ? res.ag : res.hg, ga = mine ? res.hg : res.ag;
   const w = winnerOf(res), won = w ? w === S.club : null;
   S.rec.pj++; S.rec.gf += gf; S.rec.ga += ga; if (won === true || (gf > ga)) S.rec.w++; else if (gf === ga && !res.pens) S.rec.d++; else S.rec.l++;
@@ -343,6 +348,7 @@ function weekly() {
   if (S.scout.pend && S.ci >= S.scout.pend.due) deliverScout();
   // ofertas relámpago de la tienda
   if (Math.random() < 0.22) shopFlash();
+  weeklyPlus();
 }
 function checkBoard() {
   if (S.ci < 8 || S.fired) return;
@@ -414,7 +420,8 @@ function sell(pid, to, fee) {
   S.news.push({ y: S.year, txt: `${p.n}: ${T(S.club).short} → ${S.TM[to].short} (${money(fee)})` });
   fixXI(); save(); emit();
 }
-function release(pid) { const p = P(pid), cost = Math.max(0, p.c - S.year + 1) * p.w * 52 / 1000 * 0.5; S.money -= cost; p.t = null; p.list = false; addNews(`Rescisión: ${p.n}`, `Pagas ${money(cost)} de indemnización. Ahora es jugador libre.`, { kind: 'mkt' }); fixXI(); save(); emit(); return cost; }
+function release(pid) { const p = P(pid); if (p.loan) return 0;
+  const cost = Math.max(0, p.c - S.year + 1) * p.w * 52 / 1000 * 0.5; S.money -= cost; p.t = null; p.list = false; addNews(`Rescisión: ${p.n}`, `Pagas ${money(cost)} de indemnización. Ahora es jugador libre.`, { kind: 'mkt' }); fixXI(); save(); emit(); return cost; }
 function renew(pid, wage, years) {
   const p = P(pid), dem = Math.round(DB.wageOf(p) * (p.mor < 40 ? 1.25 : 1.05));
   if (p.age >= 34 && years > 1) return { ok: false, why: `Con ${p.age} años solo acepta un año más.` };
@@ -428,7 +435,7 @@ function aiMarket() {
     const sq = squad(b.id); if (sq.length >= 28) continue;
     const need = ['POR', 'DEF', 'MED', 'DEL'].map(g => [g, sq.filter(p => DB.GROUP[p.pos] === g).length / ({ POR: 3, DEF: 8, MED: 8, DEL: 5 }[g])]).sort((x, y) => x[1] - y[1])[0][0];
     const lvl = teamRating(b.id);
-    const cands = Object.values(S.P).filter(p => !p.ret && p.t !== b.id && p.t !== S.club && !String(p.t).includes('#') && DB.GROUP[p.pos] === need && ovr(p) >= lvl - 1 && ovr(p) <= lvl + 5 && p.age < 32).slice(0, 400);
+    const cands = Object.values(S.P).filter(p => !p.ret && p.t !== b.id && p.t !== S.club && !p.loan && !String(p.t).includes('#') && DB.GROUP[p.pos] === need && ovr(p) >= lvl - 1 && ovr(p) <= lvl + 5 && p.age < 32).slice(0, 400);
     if (!cands.length) continue;
     const p = cands[ri(0, cands.length - 1)], fee = p.t ? askingPrice(p) : 0;
     if (fee > b.money) continue;
@@ -456,7 +463,7 @@ function scoutOrder(f) {
   const cost = 0.08 + S.fac.ojo * 0.02;
   if (S.scout.pend) return { ok: false, why: 'Tus ojeadores ya están trabajando en un informe.' };
   if (S.money < cost) return { ok: false, why: 'No tienes dinero para el informe.' };
-  S.money -= cost; S.scout.pend = Object.assign({ due: S.ci + (S.fac.ojo >= 4 ? 1 : 2) }, f); save(); emit(); return { ok: true, cost };
+  S.money -= cost; S.scout.pend = Object.assign({ due: S.ci + (S.fac.ojo >= 4 || st('ojo') >= 3 ? 1 : 2) }, f); save(); emit(); return { ok: true, cost };
 }
 function deliverScout() {
   const f = S.scout.pend; S.scout.pend = null;
@@ -524,10 +531,10 @@ const WHEEL = [
   { n: '¡Bote! +20 M€', w: 1.5, f: () => { S.money += 20; } }, { n: '+50 🪙', w: 12, f: () => { S.cr += 50; } },
 ];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const spinFree = () => S.roulette.last !== today() || (S.roulette.extra || 0) > 0;
+const spinFree = () => S.roulette.last !== today();
 function spin() {
-  const free = spinFree(); if (!free && S.cr < 100) return { ok: false, why: 'Hoy ya has usado tu tirada gratis. Otra cuesta 100 🪙 (o vuelve mañana).' };
-  if (free) { if (S.roulette.last !== today()) S.roulette.last = today(); else S.roulette.extra--; } else S.cr -= 100;
+  if (!spinFree()) return { ok: false, why: 'La ruleta solo se puede girar una vez al día. ¡Vuelve mañana!' };
+  S.roulette.last = today();
   const i = WHEEL.indexOf(pickW(WHEEL, x => x.w)), extra = WHEEL[i].f() || '';
   addNews('Ruleta de recompensas', `Premio: ${WHEEL[i].n}${extra ? ' · ' + extra : ''}`, { kind: 'shop' }); save(); emit();
   return { ok: true, i, prize: WHEEL[i].n, extra };
@@ -535,7 +542,7 @@ function spin() {
 // ---------------------------------------------------------------- recompensas diarias (racha de 7 días)
 const DAILY = [
   { n: '100 🪙', f: () => { S.cr += 100; } }, { n: '1 M€', f: () => { S.money += 1; } }, { n: '150 🪙', f: () => { S.cr += 150; } },
-  { n: 'Tirada extra en la ruleta', f: () => { S.roulette.extra = (S.roulette.extra || 0) + 1; } }, { n: '250 🪙', f: () => { S.cr += 250; } },
+  { n: '200 🪙', f: () => { S.cr += 200; } }, { n: '250 🪙', f: () => { S.cr += 250; } },
   { n: 'Jugador misterioso', f: () => { const p = mysteryPlayer(); return p ? `${p.n} (${ovr(p)}) se une a tu equipo` : (S.cr += 300, '+300 🪙'); } },
   { n: '500 🪙 + 3 M€', f: () => { S.cr += 500; S.money += 3; } },
 ];
@@ -646,6 +653,7 @@ function evolve() {
     if (p.ret) continue;
     p.car.push([S.year, p.t && S.TM[p.t.replace('#y', '')] ? S.TM[p.t.replace('#y', '')].short + (String(p.t).includes('#y') ? ' (cantera)' : '') : 'Libre', p.s.pj, p.s.g, p.s.as]);
     if (p.car.length > 25) p.car.shift();
+    if (p.loan) { const back = p.loan.from; if (back === S.club) addNews(`${p.n} vuelve de su cesión`, `Termina su préstamo y vuelve a tu plantilla.`, { kind: 'mkt' }); p.t = S.TM[back] ? back : null; delete p.loan; }
     p.age++;
     const o = ovr(p), mins = p.s.pj, mine = p.t === S.club || p.t === S.club + '#y';
     let d;
@@ -690,6 +698,177 @@ function evolve() {
   S.next = S.next || {}; return retired;
 }
 
+
+// ================================================================ funciones de manager avanzadas
+// entrenamiento, cuerpo técnico, química, charlas, rueda de prensa, conversaciones y cesiones
+const TRAIN = {
+  equil: { n: 'Equilibrado', d: 'Un poco de todo. Sin ventajas ni riesgos.' },
+  ata: { n: 'Ataque', d: 'Finalización y jugadas de ataque: el equipo crea más peligro.' },
+  def: { n: 'Defensa', d: 'Repliegue y marcajes: el equipo encaja menos.' },
+  tac: { n: 'Táctica', d: 'Automatismos: la química del equipo sube más rápido.' },
+  fis: { n: 'Físico', d: 'Resistencia: más forma física y menos lesiones.' },
+  rec: { n: 'Descanso', d: 'Recuperación total, pero los jugadores no mejoran esa semana.' },
+};
+const INTS = ['Suave', 'Normal', 'Intensa'];
+const STAFF = {
+  seg: { n: 'Segundo entrenador', d: 'El equipo rinde un poco mejor en todos los partidos.' },
+  fis: { n: 'Preparador físico', d: 'Más recuperación de forma y menos lesiones en los entrenamientos.' },
+  med: { n: 'Fisioterapeuta', d: 'Las lesiones duran menos.' },
+  ent: { n: 'Entrenador de jóvenes', d: 'Los jugadores jóvenes mejoran más rápido.' },
+  ana: { n: 'Analista', d: 'Informe del rival más completo y una pequeña ventaja táctica.' },
+  ojo: { n: 'Ojeador jefe', d: 'Ves mejor el potencial y los informes llegan antes.' },
+};
+const SWAGE = [0, 2, 4, 7, 12, 20];
+const SNAMES = ['Paco', 'Luis', 'Javi', 'Toni', 'Rafa', 'Sergio', 'Marta', 'Laura', 'Óscar', 'Iker', 'Dani', 'Nacho', 'Carmen', 'Álvaro', 'Pablo', 'Rubén', 'Elena', 'Jorge', 'Unai', 'Bea'];
+const SAPEL = ['García', 'López', 'Martín', 'Sánchez', 'Ruiz', 'Díaz', 'Moreno', 'Navarro', 'Romero', 'Torres', 'Gil', 'Vidal', 'Castro', 'Ortega', 'Marín', 'Iglesias', 'Arrieta', 'Etxeberria'];
+function ensure() {
+  if (!S) return;
+  S.train = S.train || { f: 'equil', i: 1, ind: {} };
+  S.staff = S.staff || {};
+  if (S.coh == null) S.coh = 60;
+  S.staffC = S.staffC || null;
+}
+const st = k => (S && S.staff && S.staff[k] ? S.staff[k].lvl : 0);
+const staffMax = () => clamp(1 + Math.floor((T(S.club).rep + S.mgr.rep) / 35), 1, 5);
+function staffCands() {
+  if (S.staffC && S.staffC.y === S.year && S.staffC.ci === Math.floor(S.ci / 10)) return S.staffC.c;
+  const c = {};
+  for (const k in STAFF) { const top = staffMax(); c[k] = [0, 1, 2].map(j => { const lvl = clamp(top - j + ri(-1, 0), 1, 5); return { n: SNAMES[ri(0, SNAMES.length - 1)] + ' ' + SAPEL[ri(0, SAPEL.length - 1)], lvl, w: SWAGE[lvl] + ri(0, lvl) }; }); }
+  S.staffC = { y: S.year, ci: Math.floor(S.ci / 10), c }; return c;
+}
+function hireStaff(k, i) {
+  const c = staffCands()[k] && staffCands()[k][i]; if (!c) return { ok: false, why: 'Ese candidato ya no está disponible.' };
+  const fee = Math.round(c.w * 8) / 1000;
+  if (S.money < fee) return { ok: false, why: `Necesitas ${money(fee)} para la prima de fichaje.` };
+  S.money -= fee; S.fin.wages += fee; S.staff[k] = { n: c.n, lvl: c.lvl, w: c.w };
+  staffCands()[k].splice(i, 1);
+  addNews(`Nuevo ${STAFF[k].n.toLowerCase()}`, `${c.n} (nivel ${c.lvl}) se une a tu cuerpo técnico por ${c.w} mil € a la semana.`, { kind: 'board' });
+  save(); emit(); return { ok: true };
+}
+function fireStaff(k) { if (!S.staff[k]) return { ok: false, why: 'No tienes a nadie en ese puesto.' }; const c = S.staff[k], pay = Math.round(c.w * 4) / 1000; S.money -= pay; delete S.staff[k]; addNews('Cambio en el cuerpo técnico', `${c.n} deja el club. Indemnización: ${money(pay)}.`, { kind: 'board' }); save(); emit(); return { ok: true }; }
+function setTrain(f, i) { if (f && TRAIN[f]) S.train.f = f; if (i != null) S.train.i = clamp(+i, 0, 2); save(); emit(); }
+function setInd(pid, a) { if (a === '' || a == null) delete S.train.ind[pid]; else S.train.ind[pid] = +a; save(); emit(); }
+// bonus del equipo del usuario en el simulador
+function myBonus() {
+  const f = S.train.f, coh = (S.coh - 50) * 0.04, b = st('seg') * 0.3 + st('ana') * 0.15 + coh + talkBonus();
+  return { att: b + (f === 'ata' ? 0.9 : 0), def: b + (f === 'def' ? 0.9 : 0) };
+}
+// ---- charla previa al partido
+const TALKS = {
+  motiva: { n: '¡Salid a por todas!', d: 'Funciona mejor si la moral está baja.' },
+  calma: { n: 'Tranquilos, jugad como sabemos', d: 'Ideal si el rival es mejor que vosotros.' },
+  presion: { n: 'Hoy hay que ganar sí o sí', d: 'Muy bueno si sois favoritos. Si no, puede salir mal.' },
+  nada: { n: 'No decir nada', d: 'Ni ventaja ni riesgo.' },
+};
+function talkEffect(k) {
+  const f = myFixture(); if (!f) return { b: 0, txt: '' };
+  const op = f.h === S.club ? f.a : f.h, me = teamRating(S.club), them = teamRating(op);
+  const mor = squad(S.club).reduce((a, p) => a + p.mor, 0) / Math.max(1, squad(S.club).length);
+  if (k === 'motiva') return mor < 65 ? { b: 1.1, txt: 'Los jugadores salen enchufados. ¡Buena charla!' } : { b: 0.4, txt: 'Ya estaban motivados: la charla ayuda un poco.' };
+  if (k === 'calma') return them >= me ? { b: 0.9, txt: 'El equipo sale sin miedo al rival. ¡Bien!' } : { b: 0.2, txt: 'Algunos se relajan un poco de más.' };
+  if (k === 'presion') return me >= them + 2 ? { b: 1.6, txt: 'El equipo asume el papel de favorito. ¡Salen a comerse el campo!' } : { b: -0.7, txt: 'La presión pesa: algunos jugadores parecen nerviosos.' };
+  return { b: 0, txt: 'Sin charla: el equipo sale como siempre.' };
+}
+function teamTalk(k) { const e = talkEffect(k); S.talk = { k, ci: S.ci, b: e.b }; save(); return e; }
+const talkBonus = () => (S.talk && S.talk.ci === S.ci ? S.talk.b : 0);
+// ---- informe del rival
+function rivalReport() {
+  const f = myFixture(); if (!f) return null;
+  const op = f.h === S.club ? f.a : f.h, l = lineFor(op), me = teamRating(S.club), them = teamRating(op);
+  const best = l.xi.filter(Boolean).map(pid => S.P[pid]).sort((a, b) => ovr(b) - ovr(a)).slice(0, 1 + Math.min(2, st('ana')));
+  const form = []; for (let i = S.ci - 1; i >= 0 && form.length < 5; i--) { const fx = eventMatches(S.cal[i]).find(x => x.r && (x.h === op || x.a === op)); if (fx) { const gf = fx.h === op ? fx.r[0] : fx.r[1], ga = fx.h === op ? fx.r[1] : fx.r[0]; form.push(gf > ga ? 'V' : gf < ga ? 'D' : 'E'); } }
+  const sl = strength(op, l), att = sl.att, def = sl.def;
+  const diff = them - me, advice = diff >= 4 ? { ment: -1, txt: 'Son mejores: juega más defensivo y sal a la contra.' } : diff <= -4 ? { ment: 1, txt: 'Sois mejores: sal a atacar desde el principio.' } : { ment: 0, txt: 'Partido igualado: mentalidad equilibrada.' };
+  return { op, home: f.h === S.club, form: l.form, me, them, best: best.map(p => ({ id: p.id, n: p.n, pos: p.pos, o: ovr(p) })), last: form, strong: att > def + 2 ? 'ataque' : def > att + 2 ? 'defensa' : 'equilibrado', advice };
+}
+// ---- rueda de prensa después del partido
+const PRESS = {
+  elogio: { n: 'Elogiar a los jugadores', d: 'La moral de la plantilla sube.' },
+  exige: { n: 'Exigir más al equipo', d: 'A la directiva le gusta; a algunos jugadores no.' },
+  humilde: { n: 'Respuesta prudente', d: 'Tu reputación como entrenador sube un poco.' },
+};
+function press(k) {
+  if (S.pressCi === S.lastMatch) return { ok: false, why: 'Ya has hablado con la prensa.' };
+  S.pressCi = S.lastMatch;
+  if (k === 'elogio') for (const p of squad(S.club)) p.mor = clamp(p.mor + 3, 5, 100);
+  if (k === 'exige') { S.board.conf = clamp(S.board.conf + 2, 0, 100); for (const p of squad(S.club)) p.mor = clamp(p.mor + (p.mor > 60 ? 1 : -3), 5, 100); }
+  if (k === 'humilde') S.mgr.rep = clamp(S.mgr.rep + 0.5, 1, 100);
+  save(); emit(); return { ok: true, txt: { elogio: 'Los jugadores agradecen tus palabras.', exige: 'La directiva valora tu exigencia.', humilde: 'La prensa valora tu prudencia.' }[k] };
+}
+// ---- conversaciones con jugadores
+const PTALK = { elogio: 'Elogiar su rendimiento', critica: 'Criticar su rendimiento', minutos: 'Prometerle minutos', futuro: 'Preguntarle cómo está' };
+function talkPlayer(pid, k) {
+  const p = P(pid); if (!p || p.t !== S.club) return { ok: false, why: 'Solo puedes hablar con tus jugadores.' };
+  if (p.tk != null && S.ci - p.tk < 3 && k !== 'futuro') return { ok: false, why: `Ya hablaste con ${p.n} hace poco. Espera unas jornadas.` };
+  const avg = p.s.pj ? p.s.rt / p.s.pj : 6.5; let txt;
+  if (k !== 'futuro') p.tk = S.ci;
+  if (k === 'elogio') { if (avg >= 6.8 || p.s.g >= 3) { p.mor = clamp(p.mor + 10, 5, 100); txt = `${p.n} sonríe: «Gracias, míster. Seguiré así».`; } else { p.mor = clamp(p.mor + 2, 5, 100); txt = `${p.n} lo agradece, aunque sabe que puede dar más.`; } }
+  else if (k === 'critica') { if (Math.random() < (p.age > 28 ? 0.55 : 0.4)) { p.mor = clamp(p.mor + 5, 5, 100); txt = `${p.n} acepta la crítica: «Tiene razón, voy a mejorar».`; } else { p.mor = clamp(p.mor - 12, 5, 100); txt = `${p.n} se enfada: «No es justo, míster».`; } }
+  else if (k === 'minutos') { if (p.prom) return { ok: false, why: 'Ya le prometiste minutos.' }; p.prom = { ci: S.ci + 5, pj: p.s.pj, y: S.year }; p.mor = clamp(p.mor + 12, 5, 100); txt = `${p.n} se alegra. Tienes 5 jornadas para darle al menos 2 partidos o se sentirá engañado.`; }
+  else { txt = p.mor >= 75 ? `${p.n} está muy feliz en el club.` : p.mor >= 50 ? `${p.n} está bien, aunque quiere más protagonismo.` : p.mor >= 30 ? `${p.n} no está contento. ${p.s.pj < 3 ? 'Quiere jugar más.' : 'Los resultados le pesan.'}` : `${p.n} quiere irse si las cosas no cambian.`; }
+  save(); emit(); return { ok: true, txt };
+}
+// ---- cesiones
+function loanOut(pid) {
+  const p = P(pid); if (!p || p.t !== S.club) return { ok: false, why: 'No es tu jugador.' };
+  if (p.loan) return { ok: false, why: 'Está cedido: no puedes volver a cederlo.' };
+  if (!windowOpen()) return { ok: false, why: 'Las cesiones solo se hacen con el mercado abierto.' };
+  if (squad(S.club).length <= 18) return { ok: false, why: 'Te quedarías con muy pocos jugadores (mínimo 18).' };
+  const o = ovr(p), cands = Object.values(S.TM).filter(t => t.id !== S.club && t.div <= 4 && squad(t.id).length < 28 && Math.abs(teamRating(t.id) - o) <= 6).sort(() => Math.random() - 0.5);
+  const to = cands[0]; if (!to) return { ok: false, why: 'Ningún club está interesado ahora mismo.' };
+  const share = clamp(Math.round((0.5 + Math.random() * 0.5) * 10) / 10, 0.5, 1);
+  p.loan = { from: S.club, y: S.year, share }; p.t = to.id; p.list = false; delete S.train.ind[pid];
+  addNews(`Cesión: ${p.n}`, `${p.n} se va cedido al ${to.name} hasta final de temporada. Ellos pagan el ${Math.round(share * 100)} % de su sueldo.`, { kind: 'mkt' });
+  S.news.push({ y: S.year, txt: `${p.n}: ${T(S.club).short} → ${to.short} (cedido)` });
+  fixXI(); save(); emit(); return { ok: true, to: to.name, share };
+}
+function loanIn(pid) {
+  const p = P(pid); if (!p || !p.t || p.t === S.club || String(p.t).includes('#')) return { ok: false, why: 'Este jugador no se puede pedir cedido.' };
+  if (p.loan) return { ok: false, why: 'Ya está cedido en otro club.' };
+  if (!windowOpen()) return { ok: false, why: 'Las cesiones solo se hacen con el mercado abierto.' };
+  const lvl = teamRating(p.t), o = ovr(p);
+  if (o > lvl + 1 && p.age > 23) return { ok: false, why: `El ${T(p.t).name} no cede a un titular como ${p.n}.` };
+  if (T(p.t).rep > T(S.club).rep + 25 && o > 74 && p.age > 21) return { ok: false, why: `${p.n} prefiere quedarse en su club.` };
+  if (squad(S.club).length >= 30) return { ok: false, why: 'Tu plantilla está llena (máximo 30).' };
+  const from = p.t; p.loan = { from, y: S.year, share: 0 }; p.t = S.club; p.num = freeNum(S.club, p.num); p.mor = clamp(p.mor + 8, 0, 100);
+  S.coh = clamp(S.coh - 3, 0, 100);
+  addNews(`Cedido: ${p.n}`, `${p.n} llega cedido desde el ${T(from).name} hasta final de temporada. Pagas su sueldo: ${p.w} mil €/semana.`, { kind: 'mkt' });
+  S.news.push({ y: S.year, txt: `${p.n}: ${T(from).short} → ${T(S.club).short} (cedido)` });
+  fixXI(); save(); emit(); return { ok: true };
+}
+const loanedOut = () => Object.values(S.P).filter(p => p.loan && p.loan.from === S.club && !p.ret);
+// ---- cada semana
+function weeklyPlus() {
+  ensure();
+  const tr = S.train, I = tr.i, my = squad(S.club);
+  // sueldos del cuerpo técnico y de los cedidos (la parte que no paga el otro club)
+  const sw = Object.values(S.staff).reduce((a, c) => a + c.w, 0) / 1000 + loanedOut().reduce((a, p) => a + p.w * (1 - p.loan.share), 0) / 1000;
+  S.money -= sw; S.fin.wages += sw;
+  // química
+  S.coh = clamp(S.coh + 1.5 + (tr.f === 'tac' ? 2.5 : 0) + (I === 2 ? 0.5 : 0), 0, 100);
+  for (const p of my) {
+    if (p.inj) continue;
+    // forma física
+    p.fit = clamp(p.fit + st('fis') * 1.5 + (tr.f === 'fis' ? 3 : tr.f === 'rec' ? 8 : 0) - (I === 2 ? 3 : I === 0 ? -2 : 0), 30, 100);
+    // lesiones en el entrenamiento
+    if (I === 2 && tr.f !== 'rec' && Math.random() < 0.007 * (1 - st('fis') * 0.12) * (tr.f === 'fis' ? 0.6 : 1)) { p.inj = ri(1, 3); p.injT = 'Lesión en el entrenamiento'; addNews(`Lesión: ${p.n}`, `Se ha hecho daño entrenando. Fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}. Bajar la intensidad reduce el riesgo.`, { kind: 'inj' }); }
+    // mejora semanal
+    if (tr.f === 'rec') continue;
+    const room = p.pot - ovr(p); if (room <= 0) continue;
+    const ind = tr.ind[p.id], age = p.age <= 21 ? 1 : p.age <= 24 ? 0.6 : p.age <= 28 ? 0.25 : 0;
+    const pr = 0.05 * age * (0.6 + I * 0.4) * (1 + st('ent') * 0.15 + S.fac.ent * 0.06) * (ind != null ? 1.35 : 1) * (p.mor > 70 ? 1.15 : p.mor < 35 ? 0.7 : 1);
+    if (Math.random() < pr) { const i = ind != null ? ind : { POR: 0, DEF: 1, MED: 2, DEL: 3 }[DB.GROUP[p.pos]]; p.at[i] = clamp(p.at[i] + 1, 5, 99); p.peak = Math.max(p.peak, ovr(p)); p.grow = (p.grow || 0) + 1; }
+  }
+  // promesas de minutos
+  for (const p of my) if (p.prom && S.ci >= p.prom.ci) {
+    if (p.s.pj - p.prom.pj >= 2 || p.prom.y !== S.year) { p.mor = clamp(p.mor + 5, 5, 100); addNews(`Promesa cumplida: ${p.n}`, 'Le diste los minutos que le prometiste. Confía en ti.', { kind: 'mor' }); }
+    else { p.mor = clamp(p.mor - 25, 5, 100); addNews(`Promesa rota: ${p.n}`, 'No le has dado los minutos que le prometiste. Está muy decepcionado.', { kind: 'mor' }); }
+    delete p.prom;
+  }
+}
+const _sign = sign;
+function signP(pid, fee, wage, years) { const r = _sign(pid, fee, wage, years); if (r && r.ok) S.coh = clamp(S.coh - 4, 0, 100); return r; }
+
 // ---------------------------------------------------------------- nueva carrera
 function create(o) { // o: {mgr, diff, len, custom?: {name, short, kit, crest, stadium}, real?: teamId}
   const y = 2026, W = DB.buildWorld(y);
@@ -712,17 +891,18 @@ function create(o) { // o: {mgr, diff, len, custom?: {name, short, kit, crest, s
   S.mgr.club = S.club;
   S.money = Math.round(([4, 3, 2, 1.4][o.diff] + (S.TM[S.club].div === 1 ? 10 : 0)) * 10) / 10 * (o.diff === 0 ? 1.5 : 1);
   S.tac = defaultTac(S.club);
-  S.board = null; newSeason(true); youthIntake(); shopRefresh();
+  ensure(); S.board = null; newSeason(true); youthIntake(); shopRefresh();
   addNews('¡Bienvenido, míster!', `Empiezas en ${S.TM[S.club].div === 2 ? 'Segunda División' : 'Primera División'} con el ${S.TM[S.club].name}. El mercado está abierto durante la pretemporada. Revisa la plantilla, la táctica y los objetivos.`, { kind: 'board' });
   save(); emit(); return S;
 }
 
 window.MGR = {
-  get S() { return S; }, load, save, wipe, create, on: f => listeners.add(f), off: f => listeners.delete(f), emit,
+  get S() { return S; }, load, save, saveNow, wipe, create, on: f => listeners.add(f), off: f => listeners.delete(f), emit,
   DAILY, dailyState, claimDaily, dayDeals, exchange, today,
   FORMS, SPOTS, DIFFS, FAC, COMPN, SPECIAL, WHEEL, P, T, squad, youth, ovr, money, potTxt, known, teamObj, table, posOf, uclTable, avail,
   bestXI, lineFor, fixXI, strength, teamRating, simMatch, winnerOf, eventMatches, myFixture, evName, advance, windowOpen, recordFixture,
-  askingPrice, wageDemand, willJoin, bid, sign, sell, release, renew, scoutOrder, shopRefresh, shopBuy, special, spin, spinFree, crPrice, upgrade, takeJob, jobOffers,
+  askingPrice, wageDemand, willJoin, bid, sign: signP, sell, release, renew, scoutOrder, shopRefresh, shopBuy, special, spin, spinFree, crPrice, upgrade, takeJob, jobOffers,
   boostPlayer, endSeason, addNews, defaultTac, clamp,
+  TRAIN, INTS, STAFF, TALKS, PRESS, PTALK, ensure, st, staffMax, staffCands, hireStaff, fireStaff, setTrain, setInd, myBonus, talkEffect, teamTalk, rivalReport, press, talkPlayer, loanOut, loanIn, loanedOut,
 };
 })();

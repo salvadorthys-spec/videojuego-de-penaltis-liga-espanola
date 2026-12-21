@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=mgr5">
+<link rel="stylesheet" href="style.css?v=mgr6">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -120,12 +120,12 @@
     <div class="hubtop">
       <div class="hublogo">PARADA<small>Fútbol 26/27</small></div>
       <nav class="hubtabs" role="tablist" aria-label="Secciones del menú">
-        <button role="tab" data-tab="jugar" aria-selected="true">Jugar</button><button role="tab" data-tab="manager" aria-selected="false">Manager</button><button role="tab" data-tab="tienda" aria-selected="false">Tienda</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="amigos" aria-selected="false">Amigos</button><button role="tab" data-tab="cuenta" aria-selected="false">Cuenta</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+        <button role="tab" data-tab="manager" aria-selected="true">Manager</button><button role="tab" data-tab="jugar" aria-selected="false">Partido rápido</button><button role="tab" data-tab="tienda" aria-selected="false">Tienda</button><button role="tab" data-tab="equipo" aria-selected="false">Mi equipo</button><button role="tab" data-tab="online" aria-selected="false">Online</button><button role="tab" data-tab="amigos" aria-selected="false">Amigos</button><button role="tab" data-tab="cuenta" aria-selected="false">Cuenta</button><button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
       </nav>
       <div class="hubme"><button id="bell" type="button" aria-label="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21h4"/></svg><b id="bellN" hidden>0</b></button><button id="meBtn" type="button" aria-label="Mi cuenta"><img id="meAv" alt="" width="40" height="40"></button></div>
       <div class="hubclub"><img id="myCrest" alt="" width="64" height="64"><div><b id="hubName"></b><small id="hubRat"></small></div></div>
     </div>
-    <div class="hubpane" data-pane="jugar" role="tabpanel">
+    <div class="hubpane" data-pane="jugar" role="tabpanel" hidden>
       <div class="modes" role="radiogroup" aria-label="Modo de juego">
       <button data-m="portero" role="radio" class="tile t-portero"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 56V38l-7-9c-2-3 1-6 4-4l5 5V16a4 4 0 018 0v12-16a4 4 0 018 0v16-13a4 4 0 018 0v14-9a4 4 0 018 0v22c0 10-7 17-16 17H20z"/><path d="M19 49h26"/></svg><b>Portero</b><small>Solo tira el rival. Tú paras.</small></button>
       <button data-m="partido" role="radio" class="tile t-partido"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="12" width="56" height="40" rx="3"/><path d="M32 12v40M4 24h8v16H4M60 24h-8v16h8"/><circle cx="32" cy="32" r="7"/></svg><b>Partido</b><small>11 contra 11. Pasa, tira y entra.</small></button>
@@ -148,7 +148,7 @@
         </section>
       </div>
     </div>
-    <div class="hubpane" data-pane="manager" role="tabpanel" hidden><div id="mgrPane"></div></div>
+    <div class="hubpane" data-pane="manager" role="tabpanel"><div id="mgrPane"></div></div>
     <div class="hubpane" data-pane="tienda" role="tabpanel" hidden><div id="shopPane"></div></div>
     <div class="hubpane" data-pane="equipo" role="tabpanel" hidden>
       <div class="mgrid">
@@ -220,6 +220,11 @@
         <div class="seg" role="radiogroup" aria-label="Dificultad">
           <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
         </div>
+      </section>
+      <section class="box">
+        <h3>Ayuda</h3>
+        <p class="hint">¿Te pierdes? Vuelve a ver la guía rápida del modo manager.</p>
+        <button type="button" id="helpTour" class="go">Ver la guía</button>
       </section>
       <section class="box">
         <h3>Aspecto</h3>
@@ -318,17 +323,17 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=mgr5"></script>
-<script src="art.js?v=mgr5"></script>
-<script src="season.js?v=mgr5"></script>
-<script src="game.js?v=mgr5"></script>
-<script src="controles.js?v=mgr5"></script>
-<script src="partido.js?v=mgr5"></script>
-<script src="cuenta.js?v=mgr5"></script>
-<script src="torneo.js?v=mgr5"></script>
-<script src="mgr-db.js?v=mgr5"></script>
-<script src="mgr-core.js?v=mgr5"></script>
-<script src="mgr-ui.js?v=mgr5"></script>
-<script src="ranked.js?v=mgr5"></script>
+<script src="data.js?v=mgr6"></script>
+<script src="art.js?v=mgr6"></script>
+<script src="season.js?v=mgr6"></script>
+<script src="game.js?v=mgr6"></script>
+<script src="controles.js?v=mgr6"></script>
+<script src="partido.js?v=mgr6"></script>
+<script src="cuenta.js?v=mgr6"></script>
+<script src="torneo.js?v=mgr6"></script>
+<script src="mgr-db.js?v=mgr6"></script>
+<script src="mgr-core.js?v=mgr6"></script>
+<script src="mgr-ui.js?v=mgr6"></script>
+<script src="ranked.js?v=mgr6"></script>
 </body>
 </html>
