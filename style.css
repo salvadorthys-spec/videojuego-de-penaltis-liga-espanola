@@ -932,3 +932,59 @@ table.clk tr[data-uid],#mundoBox tr[data-uid]{cursor:pointer}table.clk tr[data-u
 .chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 /* sin zoom por doble toque en móvil (se puede seguir desplazando) */
 :where(body *:not(canvas)){touch-action:manipulation}
+/* botones extra del partido: cámara, chat, jugadas ensayadas, barrera y vídeo */
+.phb{position:fixed;top:max(10px,env(safe-area-inset-top));z-index:4;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:#060b14e6;border:1px solid #ffffff40;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+.phb[hidden]{display:none}
+#pCam{left:calc(50% + 34px)}#pChat{left:calc(50% + 84px)}
+#pchatBox{position:fixed;top:max(62px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(420px,calc(100vw - 20px));background:#060b14f2;border:1px solid #ffffff30;border-radius:14px;padding:8px}
+#pchatBox[hidden]{display:none}
+#pchatBox button{min-height:36px;padding:4px 10px;font-size:14px;border-radius:999px}
+#pchatLog{position:fixed;top:max(64px,calc(env(safe-area-inset-top) + 60px));right:max(12px,env(safe-area-inset-right));z-index:5;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
+#pchatLog div{background:#0b1b3df0;border:1px solid #ffffff30;border-radius:12px;padding:5px 10px;font:600 14px system-ui,sans-serif;animation:pchat .25s ease-out}
+#pchatLog .me{background:#1d3b16f0}
+body:not(.partido) #pchatLog{display:none}
+@keyframes pchat{from{opacity:0;transform:translateY(-6px)}}
+#pxtra{position:fixed;left:50%;bottom:max(176px,calc(env(safe-area-inset-bottom) + 170px));transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;max-width:min(560px,calc(100vw - 20px));background:#060b14dd;border:1px solid #ffffff30;border-radius:14px;padding:6px 10px}
+#pxtra[hidden]{display:none}
+#pxtra span{font:600 13px system-ui,sans-serif;color:#cfe0ff;flex-basis:100%;text-align:center}
+#pxtra button{min-height:40px;padding:4px 14px;font-size:15px;border-radius:999px}
+#pClip{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;padding:10px 18px;border-radius:999px;background:var(--acc);color:#1c0610;font-weight:800}
+#pClip[hidden]{display:none}
+@media (max-width:640px){#pCam{left:auto;right:max(12px,env(safe-area-inset-right));top:max(112px,calc(env(safe-area-inset-top) + 104px))}#pChat{left:auto;right:max(12px,env(safe-area-inset-right));top:max(162px,calc(env(safe-area-inset-top) + 154px))}}
+#ptrain{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;width:min(520px,calc(100vw - 130px));background:#060b14ee;border:1px solid #c8f56055;border-radius:14px;padding:8px 12px;font:500 14px/1.35 system-ui,sans-serif;text-align:center}
+#ptrain[hidden]{display:none}
+#ptrain b{font:400 18px Anton,Impact,sans-serif;letter-spacing:.4px;color:var(--lime,#c8f560)}
+#ptrain p{margin:4px 0}#ptrain .tp{color:#cfe0ff}
+#ptrain .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#ptrain button{min-height:38px;padding:4px 12px;border-radius:999px;font-size:14px}
+#ptrain button.act{background:#c78bff;color:#140726;font-weight:800}
+@media (max-width:640px){#ptrain{width:calc(100vw - 80px);left:8px;transform:none;font-size:12.5px}}
+/* entrenamientos, carrera de jugador y celebraciones */
+.hubrow.modos{margin-top:12px}
+.drills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.drill{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:10px;border-radius:12px;min-height:84px}
+.drill small{font-size:12px;opacity:.8;font-weight:500}.drill em{font-style:normal;font-size:12px;color:var(--lime,#c8f560)}
+.proform{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0}
+.proform label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+#proBox .row,#celBox .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#proBox h3 small{font:500 13px system-ui,sans-serif;opacity:.75}
+.prohead{display:flex;gap:12px;align-items:center}
+.prohead .ovr{font:400 38px Anton,Impact,sans-serif;color:var(--lime,#c8f560);display:flex;flex-direction:column;align-items:center;line-height:1}
+.prohead .ovr small{font:500 11px system-ui,sans-serif;opacity:.7}
+.promsg{background:#ffffff0d;border-radius:10px;padding:8px 10px;font-size:14px}
+.xpbar{position:relative;height:24px;background:#ffffff12;border-radius:999px;overflow:hidden;margin:8px 0}
+.xpbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3de0c0,#c8f560)}
+.xpbar span{position:relative;font-size:12.5px;padding:0 10px;line-height:24px}
+.proat{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+.proat div{display:flex;align-items:center;gap:6px;background:#ffffff0a;border-radius:8px;padding:4px 8px}
+.proat span{flex:1;font-size:13px}.proat button{min-height:28px;width:30px;padding:0}
+.cels{display:flex;flex-wrap:wrap;gap:6px}
+.cels button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:13.5px}
+.cels button.on{outline:2px solid var(--lime,#c8f560)}
+.cels button.lock{opacity:.75}
+.tag.risk{background:#f59e0b;color:#231400}
+.vitr canvas{width:100%;height:auto;aspect-ratio:640/260;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 30%,#22406b,#0b1628);touch-action:none;cursor:grab}
+.natc{border-color:#c60b1e88}.natc h3{color:#ffc400}
+.prem{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#0d1b2acc;backdrop-filter:blur(6px);border:1px solid #ffffff33;border-radius:16px;padding:18px 22px;text-align:center;color:#fff;min-width:240px}
+.prem p{font-weight:800;font-size:18px;margin:0 0 12px}.prem div{display:flex;gap:10px;justify-content:center}
+.tempme{display:flex;flex-direction:column;gap:4px;margin:8px 0}.tempme .tdiv{font-size:22px}

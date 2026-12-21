@@ -17,6 +17,7 @@ const DIFF = [
   { name: 'Fácil', tf: [0.8, 0.95], punish: 0.35, smart: 0.15, home: 0.8, catchP: 0.5 },
   { name: 'Normal', tf: [0.63, 0.75], punish: 0.6, smart: 0.4, home: 0.75, catchP: 0.35 },
   { name: 'Leyenda', tf: [0.5, 0.6], punish: 0.85, smart: 0.65, home: 0.7, catchP: 0.25 },
+  { name: 'Imposible', tf: [0.42, 0.5], punish: 0.95, smart: 0.85, home: 0.64, catchP: 0.16 },
 ];
 const D = window.PARADA_DATA, ART = window.PARADA_ART;
 const TEAMS = D.teams, TEAM = id => TEAMS.find(t => t.id === id) || TEAMS[0];
@@ -24,7 +25,7 @@ const TEAMS = D.teams, TEAM = id => TEAMS.find(t => t.id === id) || TEAMS[0];
 const CFG = Object.assign({ my: 'bet', rival: 'rand', tour: 'rey', formation: '4-3-3', takers: null, name: 'PORTERO', num: 1, replays: true, cine: true, music: true }, (() => { try { return JSON.parse(store('parada-cfg') || '{}'); } catch (e) { return {}; } })());
 let HT = TEAM(CFG.my), AT = TEAM(CFG.rival === 'rand' ? 'rma' : CFG.rival), TOUR = D.tournaments[0];
 let HSQ = D.squad(HT), ASQ = D.squad(AT);
-let diff = clamp(+(store('parada-diff') || 1) | 0, 0, 2);
+let diff = clamp(+(store('parada-diff') || 1) | 0, 0, 3);
 
 // ---------------------------------------------------------------- renderer
 const stage = $('stage');
@@ -943,6 +944,21 @@ const CHANTS = {
     const c1 = [['a', 64, 0.5], ['e', 64, 0.5], ['o', 67, 0.5], ['e', 64, 1]], c2 = [['a', 65, 0.5], ['e', 65, 0.5], ['o', 69, 0.5], ['e', 65, 1]];
     return sing(c1.concat([[0, -1, 0.5]], c2, [[0, -1, 0.5], ['o', 67, 0.5], ['e', 72, 0.5], ['o', 67, 0.5], ['e', 72, 0.5], ['o', 67, 0.5], ['e', 71, 1.5]]), Object.assign({ bpm: 126 }, o));
   },
+  himno(team, o) { // cada estadio tiene su propia canción: melodía generada a partir del nombre del club
+    let h = 7; for (const ch of String(team.id || team.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) / 16777216; };
+    const sc = [0, 2, 4, 5, 7, 9, 11, 12], root = 57 + Math.floor(rnd() * 6), vw = ['o', 'e', 'a', 'o', 'e'], ph = [];
+    let deg = 4; for (let i = 0; i < 8; i++) { deg = Math.max(0, Math.min(7, deg + Math.floor(rnd() * 5) - 2)); ph.push([vw[Math.floor(rnd() * 5)], root + sc[deg], i === 3 || i === 7 ? 1.5 : rnd() < 0.5 ? 0.5 : 1]); }
+    ph[7][1] = root; const s2 = syllables(teamWord(team)).map((v, i) => [v, root + (i % 2 ? 4 : 7), 0.75]);
+    return sing(ph.concat([[0, -1, 0.5]], ph, s2, [['x', 0, 0.5], ['x', 0, 0.5], ['x', 0, 1]]), Object.assign({ bpm: 112 + (h % 30) }, o));
+  },
+  bombo(team, o) { // ritmo de tambor propio de cada grada
+    if (!A.ctx || !A.on) return 0; let h = 3; for (const ch of String(team.id || team.name)) h = (h * 17 + ch.charCodeAt(0)) >>> 0;
+    const pats = [[1, 0, 1, 0, 1, 1, 1, 0], [1, 0, 0, 1, 0, 0, 1, 0], [1, 1, 0, 1, 1, 0, 1, 0], [1, 0, 1, 1, 0, 1, 1, 1]], p = pats[h % 4], step = 60 / (124 + h % 24) / 2, lv = (o && o.level) || 0.5;
+    let at = 0; for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { if (p[i]) { tn(64, 0.3, 0.45 * lv, 'sine', 38, at); nz(0.05, 900, 0.7, 0.05 * lv, 'bandpass', at); } at += step; }
+    if (h % 3 === 0) for (let i = 0; i < 3; i++) tn(233, 0.5, 0.05 * lv, 'sawtooth', 233, at + i * 0.6); // trompeta
+    return at;
+  },
   palmas(o) { // bombo + claps building up
     if (!A.ctx || !A.on) return 0; let at = 0;
     for (let i = 0; i < 12; i++) { const gap = Math.max(0.16, 0.5 - i * 0.03); nz(0.05, 1500, 0.8, 0.2, 'bandpass', at); tn(66, 0.25, 0.3, 'sine', 40, at); at += gap; }
@@ -1021,9 +1037,11 @@ const fans = {
   now() { return A.ctx ? A.ctx.currentTime : 0; },
   idle() { // between shots
     if (fans.now() < this.busy) return; const r = Math.random(); let d;
-    if (r < 0.42) d = CHANTS.team(HT, { pan: -0.15, level: 0.55 });
-    else if (r < 0.62) d = CHANTS.oe({ pan: -0.1, level: 0.5 });
-    else if (r < 0.82) d = CHANTS.team(AT, { pan: 0.65, level: 0.32, voices: 7 });
+    if (r < 0.3) d = CHANTS.team(HT, { pan: -0.15, level: 0.55 });
+    else if (r < 0.46) d = CHANTS.himno(HT, { pan: -0.1, level: 0.5 });
+    else if (r < 0.58) d = CHANTS.bombo(HT, { level: 0.55 });
+    else if (r < 0.7) d = CHANTS.oe({ pan: -0.1, level: 0.5 });
+    else if (r < 0.86) d = CHANTS.team(AT, { pan: 0.65, level: 0.32, voices: 7 });
     else d = CHANTS.palmas();
     this.busy = fans.now() + (d || 0) + rand(2, 5);
   },
@@ -1174,12 +1192,21 @@ function uRelease() {
   const err = (1 - sk / 100) * 0.9 + Math.max(0, p - 0.82) * 2.6 + (p < 0.3 ? 0.2 : 0);
   const x = U.aim.x + g() * err * 0.9, y = Math.max(0.12, U.aim.y + g() * err * 0.5 + (p - 0.62) * 1.1);
   U.plan = { x, y, tf: p < 0.25 ? 1.15 : lerp(0.98, 0.47, p), pw: p };
+  { const L = LEARN.get(), zx = U.aim.x < -0.9 ? 0 : U.aim.x > 0.9 ? 2 : 1; L.x[zx]++; L.y[U.aim.y > 1.35 ? 1 : 0]++; L.n++; LEARN.save(L); }
   U.go = true; $('aim').classList.remove('on'); $('pow').classList.remove('on');
 }
 // el portero rival se lanza: lee el tiro a veces, sobre todo si va flojo
+// el portero rival aprende dónde sueles tirar tú (se guarda entre partidos)
+const LEARN = {
+  get() { try { const o = JSON.parse(store('parada-learn') || 'null'); if (o && o.x) return o; } catch (e) { } return { x: [0, 0, 0], y: [0, 0], n: 0 }; },
+  save(o) { if (o.n > 40) { o.x = o.x.map(v => v * 0.8); o.y = o.y.map(v => v * 0.8); o.n *= 0.8; } store('parada-learn', JSON.stringify(o)); },
+  guess() { const L = this.get(); if (L.n < 3) return null; const t = L.x[0] + L.x[1] + L.x[2]; let r = Math.random() * t, z = 0; for (; z < 2; z++) { r -= L.x[z]; if (r < 0) break; } return { x: [-1.9, 0, 1.9][z], y: L.y[1] > L.y[0] ? 1.7 : 0.6, conf: Math.max(...L.x) / t }; },
+};
 function aiKeeper() {
-  const tg = U.plan, read = [0.28, 0.38, 0.5][diff] + (tg.tf > 0.8 ? 0.35 : tg.tf > 0.65 ? 0.12 : 0);
-  if (Math.random() < read) { const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.35, 1)); }
+  const tg = U.plan, read = [0.28, 0.38, 0.5, 0.6][diff] + (tg.tf > 0.8 ? 0.35 : tg.tf > 0.65 ? 0.12 : 0);
+  const gs = LEARN.guess();
+  if (gs && Math.random() < [0.12, 0.25, 0.4, 0.55][diff] * (0.5 + gs.conf)) { const dx = gs.x - K.x + rand(-0.4, 0.4), dy = gs.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.4, 1)); if (!match.learnT) { match.learnT = 1; setTimeout(() => toast('🧠 El portero ha estudiado tus penaltis: ¡cambia de lado de vez en cuando!'), 900); } }
+  else if (Math.random() < read) { const dx = tg.x - K.x, dy = tg.y - 1.0; keeperDive(dx, dy, clamp(Math.hypot(dx, dy) / 2.85, 0.35, 1)); }
   else if (Math.random() < 0.18) keeperBlock(0, MIDBLOCK, 0, 0);
   else { const side = Math.random() < 0.5 ? -1 : 1; keeperDive(side * rand(0.6, 1), rand(-0.5, 0.9), rand(0.7, 1)); }
 }
@@ -2044,7 +2071,7 @@ function startMatch(opts) {
   if (opts && opts.pens) PMODE = 'tanda';
   U.on = false; U.go = false; U.charging = false; $('diveBtn').textContent = 'Estirarse';
   applyTeams();
-  match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null;
+  match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null; match.learnT = 0;
   $('panel').hidden = true; document.body.classList.remove('menu'); { const md = $('mgrDlg'); if (md) md.hidden = true; }
   phase = 'intro'; pt = 0; introFrom.copy(camera.position);
   if (opts && opts.pens) INTRO = 2.8; else { INTRO = 6.2; introFrom.set(-17, 13, -33); wipe(); present({ top: `${TOUR.name} · ${MX.label}`, a: HT, b: AT, sub: PMODE === 'tanda' ? 'Tanda completa · paras y lanzas' : 'Tanda de penaltis · tú eres el portero', ms: 5200 }); }
@@ -2555,5 +2582,5 @@ addEventListener('keydown', e => { if (SPLASH && !$('splash').hidden && (e.key =
 window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
   sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
   get diff() { return diff; }, setPhase(p) { phase = p; }, present, hidePresent, wipe, get TOUR() { return TOUR; }, onEnd: res => partidoEnd(res), toMenu: () => toMenu() };
-window.__parada = { startReto(seed, cb) { if (RETO) return; SEA = null; RETO = { seed, i: 0, cb, prevDiff: diff }; diff = 1; GKS.cur = 0; startMatch({ mode: 'portero' }); }, get reto() { return !!RETO; }, get gkBest() { return GKS.best; }, get actors() { return actors; }, get HT() { return HT; }, get AT() { return AT; }, get SEA() { return SEA; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
+window.__parada = { startPartido(extra, o) { o = o || {}; audioInit(); resetScene(); SEA = null; MX = { label: o.label || 'Amistoso', final: !!o.final }; PMODE = 'partido'; applyTeams(); if (o.HT) { HT = o.HT; HSQ = o.HSQ || D.squad(o.HT); } if (o.AT) { AT = o.AT; ASQ = o.ASQ || D.squad(o.AT); } if (o.TOUR) TOUR = o.TOUR; return window.PARTIDO.start(Object.assign({ HT, AT, TOUR, MX, HSQ, ASQ, CFG, diff }, extra)); }, startReto(seed, cb) { if (RETO) return; SEA = null; RETO = { seed, i: 0, cb, prevDiff: diff }; diff = 1; GKS.cur = 0; startMatch({ mode: 'portero' }); }, get reto() { return !!RETO; }, get gkBest() { return GKS.best; }, get actors() { return actors; }, get HT() { return HT; }, get AT() { return AT; }, get SEA() { return SEA; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();

@@ -179,11 +179,13 @@ function applyMatch(res, comp) {
     const p = S.P[pid], pl = res.pl[pid]; if (!p) continue;
     p.s.pj++; p.tpj++; p.s.g += pl.g; p.tg += pl.g; if (p.t === S.club) { const cs = p.cs || (p.cs = {}), c = cs[S.club] || (cs[S.club] = [0, 0, 0]); c[0]++; c[1] += pl.g; c[2] = p.num; } p.s.as += pl.as; p.s.rt += pl.rt; p.s.yc += pl.y; if (pl.r) p.s.rc++;
     p.fit = clamp(p.fit - (pl.min || 90) / 90 * rnd(9, 16) * (p.t === S.club ? 1 + (S.tac.press || 0) * 0.15 : 1), 35, 100);
+    p.load = (p.load || 0) + (pl.min || 90) / 90 * 10;
+    if (p.t === S.club && !pl.inj && Math.random() < injRisk(p)) { const k = pickW(INJ2, x => x.w); pl.inj = 3; p.injK = k; }
     if (pl.r) p.sus = Math.max(p.sus, 1);
     else if (pl.y && comp === 'L') { p.yc += pl.y; if (p.yc >= 5) { p.yc = 0; p.sus = 1; } }
     if (pl.inj) {
       const med = p.t === S.club ? S.fac.med : 2;
-      p.inj = Math.max(1, Math.round((pl.inj === 2 ? ri(1, 3) : ri(1, 7)) * (1 - med * 0.09 - (p.t === S.club ? st('med') * 0.06 : 0)))); p.injT = pl.inj === 2 ? 'Sobrecarga por exceso de faltas' : INJ[ri(0, INJ.length - 1)];
+      p.inj = Math.max(1, Math.round((pl.inj === 3 && p.injK ? ri(p.injK.d[0], p.injK.d[1]) : pl.inj === 2 ? ri(1, 3) : ri(1, 7)) * (1 - med * 0.09 - (p.t === S.club ? st('med') * 0.06 : 0)))); p.injT = pl.inj === 3 && p.injK ? p.injK.n + ' (por cansancio)' : pl.inj === 2 ? 'Sobrecarga por exceso de faltas' : INJ[ri(0, INJ.length - 1)]; p.injK = null; p.injG = p.inj >= 8 ? 'Grave' : p.inj >= 4 ? 'Media' : 'Leve';
       if (p.t === S.club) addNews(`Lesión: ${p.n}`, `${p.injT}. Estará fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}.${pl.inj === 2 ? ` Hizo ${pl.f} faltas y su límite es ${p.flim}.` : ''}`, { kind: 'inj' });
     }
   }
@@ -193,7 +195,9 @@ function applyMatch(res, comp) {
   const w = winnerOf(res), won = w ? w === S.club : null;
   S.rec.pj++; S.rec.gf += gf; S.rec.ga += ga; if (won === true || (gf > ga)) S.rec.w++; else if (gf === ga && !res.pens) S.rec.d++; else S.rec.l++;
   S.mgr.pj++; if (gf > ga) S.mgr.w++; else if (gf === ga) S.mgr.d++; else S.mgr.l++;
-  const dm = gf > ga ? 4 : gf === ga ? 0 : -5 * (1 - pk('moral') * 0.2);
+  const dm = gf > ga ? 4 : gf === ga ? 0 : -5 * (1 - pk('moral') * 0.2) * (1 - st('psi') * 0.1);
+  S.lastRes = { gf, ga, vs: mine ? h : a, comp, ci: S.ci }; S.fans = clamp((S.fans == null ? 60 : S.fans) + (gf > ga ? 1.5 : gf < ga ? -2 : 0), 0, 100);
+  if (S.hype != null && S.ci - S.hype <= 4 && gf < ga) S.board.conf = clamp(S.board.conf - 2, 0, 100);
   misHit('play'); if (gf > ga) misHit('win'); misHit('goals', gf); if (ga === 0) misHit('clean');
   for (const p of squad(S.club)) { const played = !!res.pl[p.id]; p.mor = clamp(p.mor + dm * 0.6 + (played ? 1.5 : ovr(p) > teamRating(S.club) ? -1.6 : -0.3), 5, 100); }
   const exp = S.board.expect || 0;
@@ -201,7 +205,7 @@ function applyMatch(res, comp) {
   S.cr += gf > ga ? 40 + pk('primas') * 15 : gf === ga ? 15 : 5; S.cr += gf * 5;
   { const sd = stad(), cap = FAC.est.cap[S.fac.est]; sd.socios = Math.round(clamp(sd.socios + (gf > ga ? cap * 0.004 : gf < ga ? -cap * 0.003 : 0) + (sd.price === 0 ? cap * 0.001 : sd.price === 2 ? -cap * 0.001 : 0), 200, cap)); }
   { const ch = clubH(), vs = mine ? h : a, dd = gf - ga; if (!ch.big || dd > ch.big.gf - ch.big.ga) ch.big = { gf, ga, vs, y: S.year }; if (!ch.worst || dd < ch.worst.gf - ch.worst.ga) ch.worst = { gf, ga, vs, y: S.year }; }
-  if (h === S.club && comp !== 'N') { const sd = stad(), pr = PRICES[sd.price], cap = FAC.est.cap[S.fac.est], occ = clamp(0.55 + S.TM[S.club].rep / 200 + (S.rec.w - S.rec.l) * 0.01 + pr.occ + rnd(-0.05, 0.08), 0.35, 1), price = (T(S.club).div === 1 ? 48 : 24) * pr.m;
+  if (h === S.club && comp !== 'N') { const sd = stad(), pr = PRICES[sd.price], cap = FAC.est.cap[S.fac.est], occ = clamp(0.55 + S.TM[S.club].rep / 200 + (S.rec.w - S.rec.l) * 0.01 + pr.occ + ((S.fans == null ? 60 : S.fans) - 60) * 0.002 + rnd(-0.05, 0.08), 0.35, 1), price = (T(S.club).div === 1 ? 48 : 24) * pr.m;
     sd.last = Math.round(cap * occ); if (sd.last > sd.rec) sd.rec = sd.last;
     const inc = cap * occ * price / 1e6 * (comp === 'U' ? 2.2 : comp === 'E' ? 1.5 : comp === 'K' ? 1.25 : 1) * (1 + pk('taquilla') * 0.12); S.money += inc; S.fin.tickets += inc; res.gate = Math.round(cap * occ); }
 }
@@ -376,10 +380,13 @@ function weekly() {
   S.money += tv + spons - wages - upkeep; S.fin.tv += tv + spons; S.fin.wages += wages; S.fin.fac += upkeep;
   for (const p of Object.values(S.P)) {
     if (p.ret) continue;
-    if (p.inj) { p.inj--; if (!p.inj) { p.injT = ''; if (p.t === S.club) addNews(`${p.n} ya está recuperado`, 'Vuelve a estar disponible.', { kind: 'inj' }); } }
+    p.load = (p.load || 0) * 0.55;
+    if (p.inj) { p.inj--; if (!p.inj) { p.injT = ''; p.injG = ''; if (p.reca && Math.random() < 0.3) { p.inj = ri(2, 3); p.injT = 'Recaída de la lesión'; p.injG = 'Leve'; if (p.t === S.club) addNews(`Recaída: ${p.n}`, `Volvió antes de tiempo y ha recaído. Fuera ${p.inj} partidos más.`, { kind: 'inj' }); } else if (p.t === S.club) addNews(`${p.n} ya está recuperado`, 'Vuelve a estar disponible.', { kind: 'inj' }); p.reca = false; } }
     else if (p.sus) p.sus--;
-    p.fit = clamp(p.fit + (p.t === S.club ? 9 + S.fac.ent * 2 : 13), 30, 100);
+    p.fit = clamp(p.fit + (p.t === S.club ? 9 + S.fac.ent * 2 + st('nut') * 1.2 : 13), 30, 100);
   }
+  { const tired = lineFor(S.club).xi.map(pid => S.P[pid]).filter(p => p && (p.fit < 66 || injRisk(p) > 0.03)); if (tired.length >= 3 && (S.ci - (S.rotWarn || -9)) >= 5) { S.rotWarn = S.ci; addNews('El preparador físico avisa', `${tired.length} titulares van muy cargados (${tired.slice(0, 4).map(p => p.n).join(', ')}). Rota la alineación o baja la intensidad: el riesgo de lesión es alto.`, { kind: 'inj' }); } }
+  natTick();
   if (windowOpen()) { aiMarket(); aiOffers(); }
   for (const p of squad(S.club)) if (p.s.pj === 0 && S.ci > 10 && ovr(p) >= teamRating(S.club) && Math.random() < 0.1) { p.mor = clamp(p.mor - 8, 5, 100); if (p.mor < 35) addNews(`${p.n} está descontento`, 'Quiere jugar más minutos. Si no juega, su moral seguirá bajando.', { kind: 'mor' }); }
   if (S.scout.pend && S.ci >= S.scout.pend.due) deliverScout();
@@ -780,6 +787,7 @@ function endSeason() {
   const fail = myPos - exp; let fired = false;
   if (!beat && (fail > 6 * DIFFS[S.diff].patience || relegated && !(exp >= 15)) && S.board.conf < 55) fired = true;
   if (S.money < -10 * DIFFS[S.diff].patience) fired = true;
+  natTourney();
   S.mgr.hist.push({ y, club: my.name, div: myDiv, pos: myPos, pj: S.rec.pj, w: S.rec.w, d: S.rec.d, l: S.rec.l, tro: trophies, obj: S.board.league.txt, ok: beat });
   S.mgr.rep = clamp(S.mgr.rep + (beat ? 4 : -3) + trophies.length * 3, 1, 100);
   if (beat) { S.cr += 200; my.rep = clamp(my.rep + 1, 40, 92); }
@@ -874,6 +882,8 @@ const STAFF = {
   ent: { n: 'Entrenador de jóvenes', d: 'Los jugadores jóvenes mejoran más rápido.' },
   ana: { n: 'Analista', d: 'Informe del rival más completo y una pequeña ventaja táctica.' },
   ojo: { n: 'Ojeador jefe', d: 'Ves mejor el potencial y los informes llegan antes.' },
+  psi: { n: 'Psicólogo deportivo', d: 'La moral baja menos tras las derrotas y la química del vestuario sube más rápido.' },
+  nut: { n: 'Nutricionista', d: 'Los jugadores recuperan antes la forma y se lesionan menos por cansancio.' },
 };
 const SWAGE = [0, 2, 4, 7, 12, 20];
 const SNAMES = ['Paco', 'Luis', 'Javi', 'Toni', 'Rafa', 'Sergio', 'Marta', 'Laura', 'Óscar', 'Iker', 'Dani', 'Nacho', 'Carmen', 'Álvaro', 'Pablo', 'Rubén', 'Elena', 'Jorge', 'Unai', 'Bea'];
@@ -944,13 +954,99 @@ const PRESS = {
   exige: { n: 'Exigir más al equipo', d: 'A la directiva le gusta; a algunos jugadores no.' },
   humilde: { n: 'Respuesta prudente', d: 'Tu reputación como entrenador sube un poco.' },
 };
-function press(k) {
+// preguntas según el partido: cada respuesta tiene consecuencias (moral, directiva, afición, reputación, multas)
+const PRESS2 = {
+  ambicion: { n: '«Vamos a por todo»', d: 'Ilusiona a la afición y a la directiva… pero si pierdes en las próximas semanas, la presión será mayor.' },
+  humilde: { n: '«Partido a partido»', d: 'Respuesta prudente: tu reputación sube un poco.' },
+  p_elogio: { n: 'Destacar al mejor del partido', d: 'Él se crece; a algún compañero quizá no le guste.' },
+  autocritica: { n: '«La culpa es mía»', d: 'Proteges a los jugadores (moral +), pero la directiva duda.' },
+  culpa: { n: 'Señalar a los jugadores', d: 'La directiva lo valora; la moral del vestuario baja.' },
+  arbitro: { n: 'Criticar al árbitro', d: 'La afición te apoya, pero puede caer una multa.' },
+  positivo: { n: '«Sumamos un punto»', d: 'Tranquilidad: moral un poco arriba.' },
+  p_apoyo: { n: '«Cuento con él»', d: 'Su moral sube mucho.' },
+  p_mercado: { n: '«Si llega una oferta, la escucharemos»', d: 'Lo pones en el mercado y su moral cae.' },
+  p_nada: { n: '«No hablo de jugadores concretos»', d: 'Sin consecuencias.' },
+};
+function pressQ() {
+  const r = S.lastRes; if (!r || S.pressCi === S.lastMatch) return null;
+  const won = r.gf > r.ga, lost = r.gf < r.ga, big = Math.abs(r.gf - r.ga) >= 3, my = squad(S.club).filter(p => !p.inj && !p.loan);
+  const avg = p => (p.s.pj ? p.s.rt / p.s.pj : 0), star = my.slice().sort((a, b) => avg(b) - avg(a))[0], sad = my.filter(p => p.mor < 38).sort((a, b) => ovr(b) - ovr(a))[0];
+  if (sad && (S.ci + S.year) % 3 === 0) return { q: `Se dice que ${sad.n} no está contento. ¿Seguirá en el club?`, pid: sad.id, opts: ['p_apoyo', 'p_mercado', 'p_nada'] };
+  if (won) return { q: big ? '¡Goleada! ¿Os veis candidatos a todo?' : '¿Qué destacaría de la victoria de hoy?', pid: star && star.id, opts: ['ambicion', 'humilde', star ? 'p_elogio' : 'elogio'] };
+  if (lost) return { q: big ? 'Duro golpe. ¿Peligra su puesto?' : '¿Qué le ha faltado hoy a su equipo?', opts: ['autocritica', 'culpa', 'arbitro'] };
+  return { q: '¿Está satisfecho con el empate?', opts: ['positivo', 'exige', 'arbitro'] };
+}
+function press(k, pid) {
   if (S.pressCi === S.lastMatch) return { ok: false, why: 'Ya has hablado con la prensa.' };
   S.pressCi = S.lastMatch;
+  if (PRESS2[k]) {
+    const my = squad(S.club), p = pid != null ? P(pid) : null, fans = v => { S.fans = clamp((S.fans == null ? 60 : S.fans) + v, 0, 100); };
+    let txt = '', head = '';
+    if (k === 'ambicion') { S.board.conf = clamp(S.board.conf + 2, 0, 100); fans(5); my.forEach(x => { x.mor = clamp(x.mor + 2, 5, 100); }); S.hype = S.ci; txt = 'La afición se ilusiona. Ahora toca cumplir: perder estas semanas costará más.'; head = '¡Vamos a por todo!'; }
+    else if (k === 'humilde') { S.mgr.rep = clamp(S.mgr.rep + 0.6, 1, 100); txt = 'La prensa valora tu prudencia.'; head = 'Partido a partido'; }
+    else if (k === 'p_elogio' && p) { p.mor = clamp(p.mor + 10, 5, 100); my.forEach(x => { if (x !== p && ovr(x) >= ovr(p) - 2) x.mor = clamp(x.mor - 2, 5, 100); }); txt = `${p.n} se crece con tus palabras.`; head = `«${p.n} ha estado enorme»`; }
+    else if (k === 'autocritica') { my.forEach(x => { x.mor = clamp(x.mor + 4, 5, 100); }); S.board.conf = clamp(S.board.conf - 2, 0, 100); S.mgr.rep = clamp(S.mgr.rep + 0.3, 1, 100); txt = 'El vestuario agradece que des la cara. La directiva no está tan convencida.'; head = '«La culpa es mía»'; }
+    else if (k === 'culpa') { my.forEach(x => { x.mor = clamp(x.mor - 5, 5, 100); }); S.board.conf = clamp(S.board.conf + 3, 0, 100); txt = 'La directiva aplaude tu exigencia, pero varios jugadores se han molestado.'; head = 'El míster señala a sus jugadores'; }
+    else if (k === 'arbitro') { fans(3); if (Math.random() < 0.4) { const m = 0.05 + Math.random() * 0.25; S.money -= m; addNews('Multa de la Federación', `Sanción por tus críticas al árbitro: ${money(m)}.`, { kind: 'board' }); txt = `La afición te apoya… pero la Federación te multa con ${money(m)}.`; } else txt = 'La afición está de tu lado. Esta vez no hay sanción.'; head = 'Polémica con el arbitraje'; }
+    else if (k === 'positivo') { my.forEach(x => { x.mor = clamp(x.mor + 2, 5, 100); }); txt = 'Mensaje tranquilo: el vestuario sigue confiado.'; head = '«Sumamos un punto»'; }
+    else if (k === 'p_apoyo' && p) { p.mor = clamp(p.mor + 15, 5, 100); txt = `${p.n} lee tus palabras y se siente importante.`; head = `«Cuento con ${p.n}»`; }
+    else if (k === 'p_mercado' && p) { p.mor = clamp(p.mor - 15, 5, 100); p.list = true; txt = `${p.n} queda en la lista de transferibles. Llegarán ofertas.`; head = `${p.n}, en el mercado`; }
+    else { txt = 'Sin titulares hoy.'; }
+    if (head) addNews(`Titular: ${head}`, txt, { kind: 'board' });
+    save(); emit(); return { ok: true, txt };
+  }
   if (k === 'elogio') for (const p of squad(S.club)) p.mor = clamp(p.mor + 3, 5, 100);
   if (k === 'exige') { S.board.conf = clamp(S.board.conf + 2, 0, 100); for (const p of squad(S.club)) p.mor = clamp(p.mor + (p.mor > 60 ? 1 : -3), 5, 100); }
   if (k === 'humilde') S.mgr.rep = clamp(S.mgr.rep + 0.5, 1, 100);
   save(); emit(); return { ok: true, txt: { elogio: 'Los jugadores agradecen tus palabras.', exige: 'La directiva valora tu exigencia.', humilde: 'La prensa valora tu prudencia.' }[k] };
+}
+// ---- selección nacional: oferta de la federación, ventanas internacionales y torneo de verano
+const NATT = 'n_esp';
+let NATX = null; // nombres que salen en las convocatorias de otras selecciones (para no convocar a extranjeros mal etiquetados)
+const natOther = () => { if (NATX) return NATX; NATX = new Set(); const PL = window.PARADA_DATA && window.PARADA_DATA.PLAYERS; if (PL) for (const k in PL) if (k.startsWith('n_') && k !== NATT) PL[k].forEach(x => NATX.add(x[0])); return NATX; };
+function natCalled() { const ox = natOther(), all = Object.values(S.P).filter(p => p.nat === 'ESP' && !ox.has(p.n) && !p.ret && !p.inj && p.t && !String(p.t).includes('#') && !String(p.t).startsWith('n_')); const by = g => all.filter(p => DB.GROUP[p.pos] === g).sort((a, b) => ovr(b) - ovr(a)); return [].concat(by('POR').slice(0, 3), by('DEF').slice(0, 8), by('MED').slice(0, 7), by('DEL').slice(0, 5)); }
+function natStr() { const c = natCalled(); const xi = [].concat(c.filter(p => DB.GROUP[p.pos] === 'POR').slice(0, 1), c.filter(p => DB.GROUP[p.pos] === 'DEF').slice(0, 4), c.filter(p => DB.GROUP[p.pos] === 'MED').slice(0, 3), c.filter(p => DB.GROUP[p.pos] === 'DEL').slice(0, 3)); return xi.length ? xi.reduce((a, p) => a + ovr(p), 0) / xi.length : 75; }
+function natTick() {
+  if (S.fired) return;
+  if (!S.nat && !S.natOff && S.mgr.rep >= 58 && S.ci % 10 === 3) { S.natOff = { y: S.year }; addNews('📞 Llamada de la Federación', 'Quieren que seas también el seleccionador nacional. Puedes compaginarlo con tu club. Responde en Inicio.', { kind: 'board' }); }
+  if (S.nat && !S.natPend && S.ci % 9 === 5) { const D2 = window.PARADA_DATA, pool = D2 ? D2.teams.filter(t => t.div === 20 && t.id !== NATT) : []; const opp = pool.length ? pool[ri(0, pool.length - 1)].id : 'n_fra'; S.natPend = { opp, kind: Math.random() < 0.5 ? 'Clasificación' : 'Amistoso', ci: S.ci }; addNews('🌍 Ventana internacional', `La selección juega contra ${natName(opp)}. Haz la convocatoria y juega o simula el partido en Inicio.`, { kind: 'board' }); }
+}
+const natName = id => { const D2 = window.PARADA_DATA, t = D2 && D2.teams.find(x => x.id === id); return t ? t.name : id; };
+function natAnswer(yes) { if (!S.natOff) return; if (yes) { S.nat = { t: NATT, y: S.year, pj: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, tro: [] }; addNews('Nuevo seleccionador', 'Ya eres el seleccionador nacional. Cada pocas jornadas habrá partido internacional y en verano, torneo.', { kind: 'board' }); S.mgr.rep = clamp(S.mgr.rep + 2, 1, 100); } S.natOff = null; save(); emit(); }
+function natQuit() { if (!S.nat) return; addNews('Dejas la selección', `Balance: ${S.nat.pj} partidos, ${S.nat.w} victorias.`, { kind: 'board' }); S.nat = null; S.natPend = null; save(); emit(); }
+function natResult(gf, ga) {
+  const n = S.nat, pd = S.natPend; if (!n || !pd) return null; n.pj++; n.gf += gf; n.ga += ga; if (gf > ga) n.w++; else if (gf === ga) n.d++; else n.l++;
+  S.mgr.rep = clamp(S.mgr.rep + (gf > ga ? 0.8 : gf < ga ? -0.8 : 0), 1, 100); S.cr += gf > ga ? 60 : 15;
+  addNews(`🌍 ${pd.kind}: España ${gf}–${ga} ${natName(pd.opp)}`, gf > ga ? '¡Victoria de la selección!' : gf === ga ? 'Empate de la selección.' : 'Derrota de la selección.', { kind: 'board' });
+  S.natPend = null; save(); emit(); return { gf, ga };
+}
+function natSim() { const pd = S.natPend; if (!pd) return null; const D2 = window.PARADA_DATA, os = (D2 && D2.STRENGTH[pd.opp]) || 76, ms = natStr(); return natResult(poisson(clamp(1.35 * Math.exp((ms - os) / 9), 0.2, 4)), poisson(clamp(1.1 * Math.exp((os - ms) / 9), 0.15, 4))); }
+function natTourney() { // en verano de los años pares: torneo internacional simulado
+  if (!S.nat || S.year % 2) return; const name = S.year % 4 === 2 ? 'Mundial' : 'Eurocopa', ms = natStr(); let alive = true, round = 0; const R = ['fase de grupos', 'octavos', 'cuartos', 'semifinales', 'final'];
+  for (; round < 5 && alive; round++) { const os = 76 + round * 2.5 + rnd(-3, 3), p = clamp(0.5 + (ms - os) * 0.035, 0.15, 0.88); alive = Math.random() < (round === 0 ? Math.min(0.95, p + 0.25) : p); }
+  if (alive) { S.nat.tro.push({ t: name, y: S.year }); S.mgr.trophies.push({ t: name, y: S.year, club: 'España' }); S.cr += 1500; S.mgr.rep = clamp(S.mgr.rep + 8, 1, 100); addNews(`🏆 ¡España campeona del ${name}!`, 'Has llevado a la selección a lo más alto. +1500 🪙', { kind: 'board' }); }
+  else addNews(`${name}: eliminados en ${R[round - 1]}`, 'La selección se despide del torneo.', { kind: 'board' });
+}
+function injRisk(p) { const r = 0.003 + Math.max(0, 62 - p.fit) * 0.0012 + Math.max(0, (p.load || 0) - 16) * 0.002; return r * (1 - st('fis') * 0.08 - st('nut') * 0.06) * DIFFS[S.diff].inj; }
+const riskOf = p => { const r = injRisk(p); return r > 0.03 ? 'alto' : r > 0.012 ? 'medio' : 'bajo'; };
+const INJ2 = [{ n: 'Sobrecarga muscular', d: [1, 2], w: 5 }, { n: 'Rotura fibrilar', d: [3, 6], w: 3 }, { n: 'Esguince de tobillo', d: [2, 4], w: 2 }, { n: 'Rotura del ligamento', d: [10, 18], w: 0.4 }];
+function accelInj(pid) { const p = P(pid); if (!p || !p.inj || p.t !== S.club) return { ok: false, why: 'No está lesionado.' }; if (p.reca) return { ok: false, why: 'Ya está con un tratamiento acelerado.' }; const cost = Math.round(p.inj * 0.12 * 100) / 100; if (S.money < cost) return { ok: false, why: `Cuesta ${money(cost)}.` }; S.money -= cost; S.fin.fac += cost; p.inj = Math.max(1, Math.round(p.inj * 0.55)); p.reca = true; save(); emit(); return { ok: true, txt: `${p.n} volverá en ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}. Ojo: hay riesgo de recaída.` }; }
+// ---- mercado entre amigos (online): el jugador sale del club mientras está a la venta
+function mktOut(pid) {
+  const p = P(pid); if (!p || p.t !== S.club || p.loan) return { ok: false, why: 'Ese jugador no es tuyo.' };
+  if (squad(S.club).length <= 16) return { ok: false, why: 'Necesitas al menos 16 jugadores en la plantilla.' };
+  p.t = S.club + '#mkt'; fixXI(); save(); emit();
+  return { ok: true, o: { n: p.n, age: p.age, nat: p.nat || 'ESP', pos: p.pos, at: p.at.slice(0, 4), pot: p.pot, ft: p.ft, h: p.h, o: ovr(p) } };
+}
+function mktBack(pid) { const p = P(pid); if (p && p.t === S.club + '#mkt') { p.t = S.club; p.num = freeNum(S.club, p.num); fixXI(); save(); emit(); return true; } return false; }
+function mktSold(pid, pr) { const p = P(pid); if (p && String(p.t).endsWith('#mkt')) { p.t = null; p.ret = true; } S.cr += pr | 0; addNews('💱 Venta en el mercado online', `Has vendido a ${p ? p.n : 'un jugador'} por ${pr} 🪙.`, { kind: 'mkt' }); save(); emit(); }
+function mktIn(o, pr) {
+  if ((S.cr | 0) < pr) return { ok: false, why: `Necesitas ${pr} 🪙.` };
+  const g = DB.GROUP[o.pos] ? o.pos : 'MC', p = DB.newgen({ team: S.club, year: S.year, q: 60, pos: DB.GROUP[g], age: o.age });
+  Object.assign(p, { n: String(o.n).slice(0, 30), age: Math.max(16, Math.min(40, o.age | 0)), nat: String(o.nat || 'ESP').slice(0, 3), pos: g, at: (o.at || []).slice(0, 4).map(v => Math.max(1, Math.min(99, v | 0))), pot: Math.max(1, Math.min(99, o.pot | 0)), ft: o.ft === 'Zurda' ? 'Zurda' : 'Diestra', h: Math.max(150, Math.min(210, o.h | 0 || 180)) });
+  if (p.at.length < 4) p.at = [50, 50, 50, 50];
+  p.w = Math.round(wageDemand(p, S.club) * 0.85); p.c = S.year + 2; p.num = freeNum(S.club, 0); p.mor = 85; S.P[p.id] = p; S.scout.known[p.id] = true; S.cr -= pr;
+  addNews('💱 Fichaje en el mercado online', `${p.n} (${p.pos}, media ${ovr(p)}) llega a tu club por ${pr} 🪙.`, { kind: 'mkt' }); fixXI(); save(); emit(); return { ok: true, p };
 }
 // ---- conversaciones con jugadores
 const PTALK = { elogio: 'Elogiar su rendimiento', critica: 'Criticar su rendimiento', minutos: 'Prometerle minutos', futuro: 'Preguntarle cómo está' };
@@ -1003,13 +1099,13 @@ function weeklyPlus() {
   const sw = Object.values(S.staff).reduce((a, c) => a + c.w, 0) / 1000 + loanedOut().reduce((a, p) => a + p.w * (1 - p.loan.share), 0) / 1000;
   S.money -= sw; S.fin.wages += sw;
   // química
-  S.coh = clamp(S.coh + 1.5 + (tr.f === 'tac' ? 2.5 : 0) + (I === 2 ? 0.5 : 0), 0, 100);
+  S.coh = clamp(S.coh + 1.5 + (tr.f === 'tac' ? 2.5 : 0) + (I === 2 ? 0.5 : 0) + st('psi') * 0.3, 0, 100);
   for (const p of my) {
     if (p.inj) continue;
     // forma física
     p.fit = clamp(p.fit + st('fis') * 1.5 + pk('recup') * 1.5 + (tr.f === 'fis' ? 3 : tr.f === 'rec' ? 8 : 0) - (I === 2 ? 3 : I === 0 ? -2 : 0), 30, 100);
     // lesiones en el entrenamiento
-    if (I === 2 && tr.f !== 'rec' && Math.random() < 0.007 * (1 - st('fis') * 0.12) * (tr.f === 'fis' ? 0.6 : 1)) { p.inj = ri(1, 3); p.injT = 'Lesión en el entrenamiento'; addNews(`Lesión: ${p.n}`, `Se ha hecho daño entrenando. Fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}. Bajar la intensidad reduce el riesgo.`, { kind: 'inj' }); }
+    if (I === 2 && tr.f !== 'rec' && Math.random() < 0.007 * (1 - st('fis') * 0.12 - st('nut') * 0.05) * (tr.f === 'fis' ? 0.6 : 1) * (p.fit < 60 ? 1.6 : 1)) { p.inj = ri(1, 3); p.injT = 'Lesión en el entrenamiento'; addNews(`Lesión: ${p.n}`, `Se ha hecho daño entrenando. Fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}. Bajar la intensidad reduce el riesgo.`, { kind: 'inj' }); }
     // mejora semanal
     if (tr.f === 'rec') continue;
     const room = p.pot - ovr(p); if (room <= 0) continue;
@@ -1062,6 +1158,6 @@ window.MGR = { boardAsk, BASK, setStadium, stad, PRICES, clubH, clubStars, retir
   askingPrice, wageDemand, willJoin, bid, sign: signP, sell, release, renew, scoutOrder, shopRefresh, shopBuy, special, spin, spinFree, crPrice, upgrade, takeJob, jobOffers,
   boostPlayer, endSeason, addNews, defaultTac, clamp,
   PACKS, openPack, PERKS, pk, buyPerk, MISSIONS, missions, misHit, misClaim,
-  TRAIN, INTS, STAFF, TALKS, PRESS, PTALK, ensure, st, staffMax, staffCands, hireStaff, fireStaff, setTrain, setInd, myBonus, talkEffect, teamTalk, rivalReport, press, talkPlayer, loanOut, loanIn, loanedOut,
+  TRAIN, INTS, STAFF, TALKS, PRESS, PRESS2, pressQ, PTALK, natCalled, natStr, mktOut, mktBack, mktSold, mktIn, natAnswer, natQuit, natResult, natSim, natName, NATT, injRisk, riskOf, accelInj, ensure, st, staffMax, staffCands, hireStaff, fireStaff, setTrain, setInd, myBonus, talkEffect, teamTalk, rivalReport, press, talkPlayer, loanOut, loanIn, loanedOut,
 };
 })();
