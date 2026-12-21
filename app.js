@@ -50,3 +50,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.A11Y = { get: () => A, render };
 })();
+
+// iOS ignora user-scalable=no: bloquea el pellizco y, si la página quedó ampliada, la devuelve a su tamaño
+(function () {
+  ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea,select')) e.preventDefault(); }, { passive: false });
+  const vp = document.querySelector('meta[name=viewport]');
+  function unzoom() {
+    if (!vp || !window.visualViewport || visualViewport.scale <= 1.01) return;
+    const c = vp.content; vp.content = c.replace('maximum-scale=1', 'maximum-scale=1.01');
+    setTimeout(() => { vp.content = c; }, 60);
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(unzoom, 250));
+  addEventListener('orientationchange', () => setTimeout(unzoom, 400));
+})();
