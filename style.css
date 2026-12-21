@@ -872,3 +872,19 @@ body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgint
 .frm.fV{background:#5ad17a}.frm.fE{background:#c9c9c9}.frm.fD{background:#ef6b6b}
 .resd .press{margin:12px 0;text-align:left}
 .alerts{border-color:#f0b84a}.alerts ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}.alerts a{color:var(--lime)}
+/* tienda ampliada */
+.shoptabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.shoptabs button{min-height:38px;font-size:14px}.shoptabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (max-width:700px){.shoptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.shoptabs::-webkit-scrollbar{display:none}.shoptabs button{flex:none}}
+.mis ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.mis li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#ffffff08;border-radius:10px}
+.mis li.ok{opacity:.55}.mis li small{opacity:.75}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pack{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;border:1px solid #ffffff22;background:linear-gradient(160deg,#ffffff10,#0000)}
+.pack .pk{display:flex;align-items:center;gap:10px}.pack .pk span{font-size:34px}.pack .pk b{font-size:18px}
+.pack small{opacity:.8}.p-bronce{border-color:#c98b4a}.p-plata{border-color:#c9d3dd}.p-oro{border-color:#f0c64a;box-shadow:0 0 24px #f0c64a33}
+.packd{text-align:center}.packd .pkt{font:400 30px Anton,Impact,sans-serif;color:var(--lime);margin:4px 0 10px}
+.packd.crack .pkt{color:#f0c64a}.packd.gem .pkt{color:#6fd3ff}
+.pcardx{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:18px 26px;border-radius:16px;background:linear-gradient(160deg,#2a3a55,#121a28);border:2px solid #f0c64a77;animation:pkin .7s cubic-bezier(.2,1.4,.4,1)}
+.pcardx h3{margin:6px 0 0}@keyframes pkin{from{transform:rotateY(90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.perk .lvl{color:#f0c64a;letter-spacing:2px}

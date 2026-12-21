@@ -165,18 +165,19 @@ const TABHELP = {
   entreno: 'Elige cómo entrena tu equipo cada semana, contrata a tu cuerpo técnico y gestiona las cesiones.',
   comp: 'Clasificaciones, calendario y goleadores de la liga, la copa y Europa.',
   mercado: 'Busca y ficha jugadores de otros equipos con el dinero del club (💶). Solo con el mercado abierto.',
-  tienda: 'Gasta monedas (🪙): recompensa diaria, ruleta, ofertas y jugadores en cualquier momento.',
+  tienda: 'Gasta monedas (🪙): recompensa diaria, misiones, ruleta, ofertas, sobres de jugadores, mejoras del club y especiales.',
   club: 'Dinero, instalaciones, objetivos de la directiva y dificultad.',
   cantera: 'Tus canteranos y los ojeadores que buscan talentos.',
   historia: 'Títulos, premios de cada temporada y el Salón de la Fama.',
   entrenador: 'Tu entrenador y su armario: cámbiale el aspecto y la ropa.',
   buzon: 'Mensajes del club: ofertas por tus jugadores, noticias y avisos.',
 };
+const shopDot = () => { const m = G.missions(); return (G.dailyState().ready ? 1 : 0) + (G.spinFree() ? 1 : 0) + (m ? m.list.filter(x => !x.claimed && x.have >= G.MISSIONS[x.k].need).length : 0); };
 function header() {
   const s = S(), t = G.T(s.club), ev = s.cal[s.ci], unread = s.inbox.filter(m => !m.read).length;
   $('mgrHead').innerHTML = `<img src="${crest(s.club, 72)}" alt="" width="60" height="60"><div class="mh1"><h2>${esc(t.name)}</h2><p>${t.div === 1 ? 'Primera División' : t.div === 2 ? 'Segunda División' : 'Primera Federación'} · Temporada ${s.year}/${String(s.year + 1).slice(2)} · ${s.pre ? 'Pretemporada' : esc(G.evName(ev))}${G.windowOpen() ? ' · <b class="open">Mercado abierto</b>' : ''}</p></div>
     <div class="mh2"><span title="Dinero del club">💶 <b>${money(s.money)}</b></span><span title="Créditos para la tienda y la ruleta">🪙 <b>${s.cr}</b></span><button type="button" class="mav" data-act="tab" data-t="entrenador" aria-label="Entrenador">${avatar(s.mgr.look, 44)}</button></div>`;
-  $('mgrTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" role="tab" data-act="tab" data-t="${k}" aria-selected="${k === tab}">${n}${k === 'buzon' && unread ? ` <b class="dot">${unread}</b>` : ''}</button>`).join('');
+  $('mgrTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" role="tab" data-act="tab" data-t="${k}" aria-selected="${k === tab}">${n}${k === 'buzon' && unread ? ` <b class="dot">${unread}</b>` : ''}${k === 'tienda' && shopDot() ? ` <b class="dot">${shopDot()}</b>` : ''}</button>`).join('');
 }
 function render() {
   const s = S(); if (!s) return;
@@ -232,7 +233,7 @@ const TOUR = [
   ['⚽', 'Jugar los partidos', 'Abajo tienes dos botones: «Simular partido» lo juega solo en un momento, y «Jugar el partido en 3D» te deja jugarlo tú con tu equipo y tu táctica.'],
   ['📋', 'Táctica', 'Elige el sistema y quién juega. Arrastra las fichas para mover a los jugadores. Si no sabes qué poner, pulsa «Mejor once».'],
   ['🏋️', 'Entrenamiento y cuerpo técnico', 'Elige cada semana cómo entrena el equipo y contrata a tu segundo entrenador, fisio, analista… Antes de cada partido verás el informe del rival y darás la charla en el vestuario.'],
-  ['💸', 'Fichajes y tienda', 'En Fichajes compras con el dinero del club (💶). En la Tienda gastas monedas (🪙): ofertas, jugadores, la recompensa diaria y la ruleta (una vez al día).'],
+  ['💸', 'Fichajes y tienda', 'En Fichajes compras con el dinero del club (💶). En la Tienda gastas monedas (🪙): ofertas, sobres de jugadores, mejoras del club, especiales, la recompensa diaria, las misiones y la ruleta (una vez al día).'],
   ['🎁', 'Cada día', 'Entra cada día para recoger la recompensa diaria (racha de 7 días) y girar la ruleta. Las monedas también se ganan jugando.'],
   ['❓', '¿Dudas?', 'Debajo de cada pestaña hay una frase que explica para qué sirve. Puedes volver a ver esta guía desde Inicio o desde Ajustes. ¡Suerte!'],
 ];
@@ -247,7 +248,7 @@ function vInicio() {
   const around = tb.slice(Math.max(0, me - 3), Math.max(0, me - 3) + 7);
   const last = [];
   for (let i = s.ci - 1; i >= 0 && last.length < 5; i--) { const fx = G.eventMatches(s.cal[i]).find(f => f.r && (f.h === s.club || f.a === s.club)); if (fx) last.push(fx); }
-  return `${stepsCard()}${alertsCard()}<div class="mgrid2">${nextCard()}
+  return `${stepsCard()}${alertsCard()}<div class="mgrid2">${nextCard()}${missionsHTML(true)}
     <section class="box"><h3>Directiva</h3><p class="conf">Confianza ${bar(b.conf, 100, b.conf < 30 ? 'low' : b.conf > 70 ? 'hi' : '')} <b>${Math.round(b.conf)}%</b></p>
       <ul class="objs"><li>🏆 ${esc(b.league.txt)} ${b.league.pos < 99 ? `<span class="hint">(ahora ${me + 1}.º)</span>` : ''}</li><li>🥇 ${esc(b.cup.txt)}</li><li>💶 ${esc(b.money.txt)}</li></ul></section>
     <section class="box"><h3>Clasificación</h3><table class="mt">${around.map(r => `<tr class="${r.id === s.club ? 'me' : ''}"><td>${tb.indexOf(r) + 1}</td><td><img src="${crest(r.id, 32)}" alt="" width="18" height="18"> ${esc(tshort(r.id))}</td><td>${r.pj}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></section>
@@ -380,6 +381,13 @@ function vEntreno() {
   <section class="box"><h3>Cesiones</h3><p class="hint">Cede a jugadores que no juegan para que ganen minutos y ahorrar sueldo, o pide cedido a un jugador desde su ficha en Fichajes. Las cesiones duran hasta final de temporada.</p>
     ${out.length ? `<table class="mt"><tr><th>Cedido</th><th>Club</th><th>Partidos</th><th>Goles</th><th>Pagan</th></tr>${out.map(p => `<tr><td><a href="#" data-act="player" data-pid="${p.id}">${esc(p.n)}</a></td><td>${esc(tshort(p.t))}</td><td>${p.s.pj}</td><td>${p.s.g}</td><td>${Math.round(p.loan.share * 100)} %</td></tr>`).join('')}</table>` : '<p class="hint">No tienes jugadores cedidos. Para ceder a uno, ábrelo en Plantilla y pulsa «Ceder».</p>'}</section></div>`;
 }
+// sobre abierto: carta del jugador
+function packDlg(r) {
+  const p = G.P(r.pid), o = ovr(p);
+  dlg(`<div class="packd ${r.crack ? 'crack' : r.gem ? 'gem' : ''}"><p class="pkt">${r.crack ? '💥 ¡CRACK!' : r.gem ? '💎 ¡Joya joven!' : '¡Nuevo jugador!'}</p><div class="pcardx"><b class="ovr big ${rcls(o)}">${o}</b><span class="pos ${posCls(p.pos)}">${p.pos}</span><h3>${esc(p.n)}</h3><p>${DB.flag(p.nat)} ${p.age} años · potencial ${p.pot}</p><p class="hint">${esc(DB.POSN[p.pos])} · ${p.w} mil €/semana · contrato hasta ${p.c + 1}</p></div>
+    <div class="row end"><button type="button" data-act="player" data-pid="${p.id}">Ver ficha</button><button type="button" class="go" data-act="closedlg">¡Genial!</button></div></div>`, 'tour');
+  if (C.sfx && C.sfx.coin) C.sfx.coin();
+}
 // ---- antes del partido: informe del rival y charla
 function preMatchDlg() {
   const s = S(), r = G.rivalReport(); if (!r) return simulate();
@@ -391,20 +399,31 @@ function preMatchDlg() {
     <div class="row end"><button type="button" data-act="simnow">Simular partido</button><button type="button" class="go" data-act="play3dnow">Jugar en 3D</button></div></div>`, 'pre');
 }
 // ---- tienda y ruleta
+const SHOPT = [['diario', '🎁 Diario'], ['ofertas', '🔥 Ofertas y jugadores'], ['sobres', '🃏 Sobres'], ['mejoras', '⭐ Mejoras del club'], ['especiales', '✨ Especiales']];
+function missionsHTML(small) {
+  const m = G.missions(); if (!m) return '';
+  const done = m.list.filter(x => x.claimed).length;
+  return `<section class="box mis"><h3>🎯 Misiones del día <small>${done}/3 · +200 🪙 extra si haces las 3</small></h3><ul>${m.list.map((x, i) => { const M = G.MISSIONS[x.k], full = x.have >= M.need; return `<li class="${x.claimed ? 'ok' : ''}"><span>${x.claimed ? '✅' : full ? '🎉' : '⬜'} ${esc(M.n)} <small>${Math.min(x.have, M.need)}/${M.need}</small></span>${x.claimed ? '<small>Cobrada</small>' : full ? `<button type="button" class="mini go2" data-act="misclaim" data-i="${i}">Cobrar ${M.cr} 🪙</button>` : `<small>${M.cr} 🪙</small>`}</li>`; }).join('')}</ul>${small ? '' : `<p class="hint">Cambian cada día. Nuevas misiones en ${untilTomorrow()}.</p>`}</section>`;
+}
+function playerPick(id) { return `<select id="${id}" aria-label="Jugador">${G.squad(S().club).sort((a, b) => ovr(b) - ovr(a)).map(p => `<option value="${p.id}">${esc(p.n)} (${ovr(p)}${p.c <= S().year ? ', acaba contrato' : ''})</option>`).join('')}</select>`; }
 function vTienda() {
-  const s = S();
+  const s = S(), st = sub.shop || 'diario';
   if (!s.shop.items || !s.shop.items.length) G.shopRefresh();
   const fl = s.shop.flash && s.shop.flash.until >= s.ci && G.P(s.shop.flash.pid) && G.P(s.shop.flash.pid).t !== s.club ? s.shop.flash : null;
   const card = (p, cr, extra) => `<div class="shopc"><div class="sc1"><b class="ovr ${rcls(ovr(p))}">${ovr(p)}</b><span class="pos ${posCls(p.pos)}">${p.pos}</span></div><b>${esc(p.n)}</b><small>${p.age} años · ${DB.flag(p.nat)} · ${esc(p.t ? tshort(p.t) : 'Libre')}</small><small>Potencial ${G.potTxt(p)} · Valor ${money(DB.valueOf(p))}</small>${extra || ''}<button type="button" class="buy" data-act="shopbuy" data-pid="${p.id}" data-cr="${cr}">${cr} 🪙</button><button type="button" class="mini" data-act="player" data-pid="${p.id}">Ficha</button></div>`;
   const deals = G.dayDeals().map(x => ({ x, p: G.P(x.pid) })).filter(o => o.p && o.p.t !== s.club);
-  return `<div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div><div class="exch"><button type="button" class="mini" data-act="exch" data-v="toCr">1 M€ → 100 🪙</button><button type="button" class="mini" data-act="exch" data-v="toM">200 🪙 → 1 M€</button></div></div>
-  ${dailyHTML()}
-  <p class="hint">Las monedas 🪙 son el dinero digital del juego: las ganas con las recompensas diarias, la ruleta, al ganar (40), empatar (15), por cada gol (5), al cumplir objetivos (200) y con cada título (500). En la tienda puedes fichar en cualquier momento, aunque el mercado esté cerrado.</p>
-  <div class="shopgrid2"><div>${deals.length ? `<section class="box deals"><h3>🔥 Ofertas del día <small>(cambian cada día)</small></h3><div class="shopl">${deals.map(o => card(o.p, o.x.cr, `<s>${o.x.was} 🪙</s> <b class="off">−${Math.round(o.x.off * 100)} %</b>`)).join('')}</div></section>` : ''}${fl ? `<section class="box flash"><h3>⚡ Oferta relámpago · ${Math.round(fl.off * 100)} % de descuento <small>(acaba en ${fl.until - s.ci + 1} ${fl.until - s.ci ? 'jornadas' : 'jornada'})</small></h3><div class="shopl">${card(G.P(fl.pid), fl.cr, `<s>${G.crPrice(G.P(fl.pid))} 🪙</s>`)}</div></section>` : ''}
-    <section class="box"><h3>Jugadores en venta <button type="button" class="mini" data-act="shopref">Nuevos (50 🪙)</button></h3><div class="shopl">${s.shop.items.map(x => G.P(x.pid)).filter(p => p && p.t !== s.club).map(p => card(p, s.shop.items.find(x => x.pid === p.id).cr)).join('')}</div></section>
-    <section class="box"><h3>Especiales</h3><div class="spec">${Object.entries(G.SPECIAL).map(([k, v]) => `<div class="specc"><b>${esc(v.n)}</b><small>${esc(v.d)}</small>${k === 'boost' ? `<select id="boostSel" aria-label="Jugador a mejorar">${G.squad(s.club).sort((a, b) => ovr(b) - ovr(a)).map(p => `<option value="${p.id}">${esc(p.n)} (${ovr(p)})</option>`).join('')}</select>` : ''}<button type="button" class="buy" data-act="special" data-k="${k}">${v.cr} 🪙</button></div>`).join('')}</div></section></div>
+  const wallet = `<div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div><div class="exch"><button type="button" class="mini" data-act="exch" data-v="toCr">1 M€ → 100 🪙</button><button type="button" class="mini" data-act="exch" data-v="toM">200 🪙 → 1 M€</button></div></div>`;
+  const nav = `<div class="shoptabs" role="tablist">${SHOPT.map(([k, n]) => `<button type="button" role="tab" aria-selected="${st === k}" data-act="sub" data-k="shop" data-v="${k}">${n}</button>`).join('')}</div>`;
+  let body = '';
+  if (st === 'diario') body = `<div class="shopgrid2"><div>${dailyHTML()}${missionsHTML()}<p class="hint">Las monedas 🪙 se ganan con la recompensa diaria, las misiones, la ruleta, al ganar (40), empatar (15), por cada gol (5), al cumplir objetivos (200) y con cada título (500).</p></div>
     <section class="box wheelbox"><h3>Ruleta de recompensas</h3><div class="wheelw"><canvas id="wheel" width="300" height="300" aria-label="Ruleta"></canvas><i class="wptr"></i></div>
-      ${G.spinFree() ? '<button type="button" class="go" data-act="spin">Girar la ruleta</button>' : `<button type="button" class="go" disabled>Ya has girado hoy</button><p class="hint">Vuelve en ${untilTomorrow()} para tu próxima tirada.</p>`}<p class="hint">Se puede girar una vez al día, gratis. Premios: dinero, créditos, jugador misterioso, mejoras, moral, curar lesiones… ¡y un bote de 20 M€!</p><p id="wheelRes" class="wres" aria-live="polite"></p></section></div>`;
+      ${G.spinFree() ? '<button type="button" class="go" data-act="spin">Girar la ruleta</button>' : `<button type="button" class="go" disabled>Ya has girado hoy</button><p class="hint">Vuelve en ${untilTomorrow()} para tu próxima tirada.</p>`}<p class="hint">Una vez al día, gratis. Premios: dinero, monedas, jugador misterioso, mejoras, moral, curar lesiones… ¡y un bote de 20 M€!</p><p id="wheelRes" class="wres" aria-live="polite"></p></section></div>`;
+  if (st === 'ofertas') body = `${deals.length ? `<section class="box deals"><h3>🔥 Ofertas del día <small>(cambian cada día)</small></h3><div class="shopl">${deals.map(o => card(o.p, o.x.cr, `<s>${o.x.was} 🪙</s> <b class="off">−${Math.round(o.x.off * 100)} %</b>`)).join('')}</div></section>` : ''}${fl ? `<section class="box flash"><h3>⚡ Oferta relámpago · ${Math.round(fl.off * 100)} % de descuento <small>(acaba en ${fl.until - s.ci + 1} ${fl.until - s.ci ? 'jornadas' : 'jornada'})</small></h3><div class="shopl">${card(G.P(fl.pid), fl.cr, `<s>${G.crPrice(G.P(fl.pid))} 🪙</s>`)}</div></section>` : ''}
+    <section class="box"><h3>Jugadores en venta <button type="button" class="mini" data-act="shopref">Nuevos (50 🪙)</button></h3><p class="hint">Puedes fichar desde la tienda en cualquier momento, aunque el mercado esté cerrado.</p><div class="shopl">${s.shop.items.map(x => G.P(x.pid)).filter(p => p && p.t !== s.club).map(p => card(p, s.shop.items.find(x => x.pid === p.id).cr)).join('')}</div></section>`;
+  if (st === 'sobres') body = `<p class="hint">Cada sobre trae un jugador al azar para tu plantilla, con contrato de 3 años. El nivel depende de la media de tu equipo (${G.teamRating(s.club)}).</p><div class="packs">${Object.entries(G.PACKS).map(([k, v]) => `<div class="pack p-${k}"><div class="pk"><span>${k === 'oro' ? '🏆' : k === 'plata' ? '⭐' : '⚽'}</span><b>${esc(v.n)}</b></div><small>${esc(v.d)}</small><small>Media: ${G.teamRating(s.club) + v.lo}–${G.teamRating(s.club) + v.hi}${k === 'oro' ? ' · 10 % de crack' : k === 'bronce' ? ' · 15 % de joya joven' : ''}</small><button type="button" class="buy" data-act="pack" data-k="${k}">Abrir · ${v.cr} 🪙</button></div>`).join('')}</div>`;
+  if (st === 'mejoras') body = `<p class="hint">Mejoras permanentes para tu club. Cada una tiene 3 niveles y dura toda la carrera.</p><div class="spec">${Object.entries(G.PERKS).map(([k, v]) => { const lv = G.pk(k); return `<div class="specc perk"><b>${esc(v.n)} <span class="lvl">${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</span></b><small>${esc(v.d)}</small>${lv >= 3 ? '<span class="good">Nivel máximo</span>' : `<button type="button" class="buy" data-act="perk" data-k="${k}">Nivel ${lv + 1} · ${v.cost[lv]} 🪙</button>`}</div>`; }).join('')}</div>`;
+  if (st === 'especiales') body = `<div class="spec">${Object.entries(G.SPECIAL).map(([k, v]) => `<div class="specc"><b>${esc(v.n)}</b><small>${esc(v.d)}</small>${v.pick ? playerPick('pick_' + k) : ''}<button type="button" class="buy" data-act="special" data-k="${k}">${v.cr} 🪙</button></div>`).join('')}</div>`;
+  return wallet + nav + body;
 }
 // recompensas diarias: calendario de 7 días con racha
 function dailyHTML() {
@@ -556,6 +575,7 @@ function finish3D(f, r) {
   for (const pid in res.pl) { const q = res.pl[pid]; if (q.y) res.ev.push({ m: 50, k: 'y', side: q.side, pid: +pid }); if (q.r) res.ev.push({ m: 70, k: 'r', side: q.side, pid: +pid }); if (q.inj) res.ev.push({ m: 60, k: 'i', side: q.side, pid: +pid, foul: q.inj === 2 }); }
   if (f.ko && res.hg === res.ag) { if (r.pens) res.pens = r.pens; else { const p = 0.5 + (G.teamRating(f.h) - G.teamRating(f.a)) * 0.02; const a = 3 + Math.floor(Math.random() * 3); res.pens = Math.random() < p ? [a, a - 1] : [a - 1, a]; } }
   C.toMenu(); showMgr();
+  G.misHit('p3d');
   const y = s.year; G.advance(res); pendSeason = S().year !== y; render();
   resultDlg(f, res, true);
 }
@@ -664,6 +684,9 @@ function act(el, e) {
   if (a === 'sub') { sub[el.dataset.k] = el.dataset.v; return render(); }
   if (a === 'closedlg') { closeDlg(); render(); if (pendSeason && S().last) { pendSeason = false; seasonDlg(S().last); } return; }
   if (a === 'player') { if (e && e.preventDefault) e.preventDefault(); return playerDlg(+el.dataset.pid); }
+  if (a === 'misclaim') { const r = G.misClaim(+el.dataset.i); r.ok ? say(r.msg) : say(r.why, true); if (C.sfx && C.sfx.coin && r.ok) C.sfx.coin(); return render(); }
+  if (a === 'perk') { const r = G.buyPerk(el.dataset.k); r.ok ? say(r.msg) : say(r.why, true); return render(); }
+  if (a === 'pack') { const r = G.openPack(el.dataset.k); if (!r.ok) return say(r.why, true); render(); return packDlg(r); }
   if (a === 'train') { G.setTrain(el.dataset.k); return render(); }
   if (a === 'tint') { G.setTrain(null, +el.dataset.i); return render(); }
   if (a === 'hire') { const r = G.hireStaff(el.dataset.k, +el.dataset.i); say(r.ok ? '¡Contratado!' : r.why, !r.ok); return render(); }
@@ -708,7 +731,7 @@ function act(el, e) {
   // tienda
   if (a === 'shopbuy') { const r = G.shopBuy(+el.dataset.pid, +el.dataset.cr); r.ok ? say('¡Fichaje hecho desde la tienda!') : say(r.why, true); closeDlg(); return render(); }
   if (a === 'shopref') { if (s.cr < 50) return say('Te faltan créditos.', true); s.cr -= 50; G.shopRefresh(); G.save(); return render(); }
-  if (a === 'special') { const r = G.special(el.dataset.k, el.dataset.k === 'boost' ? +$('boostSel').value : null); r.ok ? say(r.msg) : say(r.why, true); return render(); }
+  if (a === 'special') { const pk = $('pick_' + el.dataset.k); if (el.dataset.k === 'build' || el.dataset.k === 'star' || el.dataset.k === 'mega') { if (!confirm(`¿Gastar ${G.SPECIAL[el.dataset.k].cr} 🪙 en «${G.SPECIAL[el.dataset.k].n}»?`)) return; } const r = G.special(el.dataset.k, pk ? +pk.value : null); r.ok ? say(r.msg) : say(r.why, true); return render(); }
   if (a === 'spin') return spinWheel();
   if (a === 'tour') return tourDlg(0);
   if (a === 'simnow') { closeDlg(); return simulate(); }
@@ -782,13 +805,15 @@ function renderShopPane() {
   if (!s) { el.innerHTML = '<div class="mgintro"><div><h3>Tienda</h3><p>Primero crea tu carrera de manager: la tienda, las recompensas diarias y la ruleta son para tu club.</p><button type="button" class="go" id="shopNew">Crear mi club</button></div></div>'; $('shopNew').onclick = () => newCareer(); return; }
   const st = G.dailyState();
   el.innerHTML = `<div class="shoppane"><div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div></div>
-    <div class="shoptiles"><button type="button" class="tile" id="spDaily"><b>🎁 Recompensa diaria</b><small>${st.ready ? `¡Disponible! Día ${st.day}: ${esc(G.DAILY[st.day - 1].n)}` : 'Recogida. Vuelve mañana'}</small></button>
-    <button type="button" class="tile" id="spWheel"><b>🎡 Ruleta</b><small>${G.spinFree() ? '¡Tu tirada de hoy está disponible!' : `Ya has girado hoy. Vuelve en ${untilTomorrow()}`}</small></button>
-    <button type="button" class="tile" id="spShop"><b>🛒 Jugadores y ofertas</b><small>Ofertas del día, oferta relámpago y especiales</small></button>
-    <button type="button" class="tile" id="spCloset"><b>👔 Armario</b><small>Ropa y complementos para tu entrenador</small></button></div></div>`;
-  $('spDaily').onclick = () => { showMgr(); tab = 'tienda'; render(); dailyDlg(); };
-  $('spWheel').onclick = $('spShop').onclick = () => { tab = 'tienda'; showMgr(); };
-  $('spCloset').onclick = () => { tab = 'entrenador'; showMgr(); };
+    <div class="shoptiles"><button type="button" class="tile" data-go="diario"><b>🎁 Recompensa diaria</b><small>${st.ready ? `¡Disponible! Día ${st.day}: ${esc(G.DAILY[st.day - 1].n)}` : 'Recogida. Vuelve mañana'}</small></button>
+    <button type="button" class="tile" data-go="diario"><b>🎡 Ruleta</b><small>${G.spinFree() ? '¡Tu tirada de hoy está disponible!' : `Ya has girado hoy. Vuelve en ${untilTomorrow()}`}</small></button>
+    <button type="button" class="tile" data-go="diario"><b>🎯 Misiones</b><small>${(() => { const m = G.missions(); const n = m.list.filter(x => x.claimed).length, r = m.list.filter(x => !x.claimed && x.have >= G.MISSIONS[x.k].need).length; return r ? `¡${r} para cobrar!` : `${n}/3 hechas hoy`; })()}</small></button>
+    <button type="button" class="tile" data-go="ofertas"><b>🔥 Ofertas y jugadores</b><small>Ofertas del día, relámpago y jugadores en venta</small></button>
+    <button type="button" class="tile" data-go="sobres"><b>🃏 Sobres</b><small>Bronce, plata y oro: un jugador al azar</small></button>
+    <button type="button" class="tile" data-go="mejoras"><b>⭐ Mejoras del club</b><small>Taquilla, primas, negociador, cantera…</small></button>
+    <button type="button" class="tile" data-go="especiales"><b>✨ Especiales</b><small>Fichaje estrella, obra exprés, campus…</small></button>
+    <button type="button" class="tile" data-go="armario"><b>👔 Armario</b><small>Ropa y complementos para tu entrenador</small></button></div></div>`;
+  el.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => { const g = b.dataset.go; if (g === 'armario') tab = 'entrenador'; else { tab = 'tienda'; sub.shop = g; } showMgr(); }; });
 }
 // estadísticas del club en la pestaña Cuenta
 function renderAccount() {

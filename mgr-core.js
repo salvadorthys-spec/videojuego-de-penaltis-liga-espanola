@@ -193,13 +193,14 @@ function applyMatch(res, comp) {
   const w = winnerOf(res), won = w ? w === S.club : null;
   S.rec.pj++; S.rec.gf += gf; S.rec.ga += ga; if (won === true || (gf > ga)) S.rec.w++; else if (gf === ga && !res.pens) S.rec.d++; else S.rec.l++;
   S.mgr.pj++; if (gf > ga) S.mgr.w++; else if (gf === ga) S.mgr.d++; else S.mgr.l++;
-  const dm = gf > ga ? 4 : gf === ga ? 0 : -5;
+  const dm = gf > ga ? 4 : gf === ga ? 0 : -5 * (1 - pk('moral') * 0.2);
+  misHit('play'); if (gf > ga) misHit('win'); misHit('goals', gf); if (ga === 0) misHit('clean');
   for (const p of squad(S.club)) { const played = !!res.pl[p.id]; p.mor = clamp(p.mor + dm * 0.6 + (played ? 1.5 : ovr(p) > teamRating(S.club) ? -1.6 : -0.3), 5, 100); }
   const exp = S.board.expect || 0;
   S.board.conf = clamp(S.board.conf + (gf > ga ? 2.5 : gf === ga ? 0.3 : -3.2) / DIFFS[S.diff].patience * (comp === 'L' ? 1 : 0.6) + (gf - ga) * 0.25, 0, 100);
-  S.cr += gf > ga ? 40 : gf === ga ? 15 : 5; S.cr += gf * 5;
+  S.cr += gf > ga ? 40 + pk('primas') * 15 : gf === ga ? 15 : 5; S.cr += gf * 5;
   if (h === S.club && comp !== 'N') { const cap = FAC.est.cap[S.fac.est], occ = clamp(0.55 + S.TM[S.club].rep / 200 + (S.rec.w - S.rec.l) * 0.01 + rnd(-0.05, 0.08), 0.35, 1), price = T(S.club).div === 1 ? 48 : 24;
-    const inc = cap * occ * price / 1e6 * (comp === 'U' ? 2.2 : comp === 'E' ? 1.5 : 1); S.money += inc; S.fin.tickets += inc; res.gate = Math.round(cap * occ); }
+    const inc = cap * occ * price / 1e6 * (comp === 'U' ? 2.2 : comp === 'E' ? 1.5 : 1) * (1 + pk('taquilla') * 0.12); S.money += inc; S.fin.tickets += inc; res.gate = Math.round(cap * occ); }
 }
 
 // ---------------------------------------------------------------- calendarios
@@ -399,7 +400,7 @@ function defaultTac(id) { const l = bestXI(id, '4-3-3'); return { form: '4-3-3',
 function askingPrice(p) {
   const sq = squad(p.t).sort((a, b) => ovr(b) - ovr(a)), rank = sq.findIndex(x => x.id === p.id);
   const imp = rank < 3 ? 1.55 : rank < 8 ? 1.3 : 1.1, yrs = Math.max(0, p.c - S.year);
-  return Math.round(DB.valueOf(p) * imp * (yrs <= 0 ? 0.25 : yrs === 1 ? 0.8 : 1) * 100) / 100;
+  return Math.round(DB.valueOf(p) * imp * (yrs <= 0 ? 0.25 : yrs === 1 ? 0.8 : 1) * (1 - pk('mercado') * 0.06) * 100) / 100;
 }
 function wageDemand(p, toId) {
   const base = DB.wageOf(p), from = p.t && S.TM[p.t] ? S.TM[p.t].div : 3, to = S.TM[toId].div;
@@ -520,7 +521,16 @@ const SPECIAL = {
   heal: { n: 'Recuperación total', d: 'Cura todas las lesiones y deja a todos al 100 % de forma.', cr: 200 },
   morale: { n: 'Charla motivadora', d: 'La moral de toda la plantilla sube al máximo.', cr: 120 },
   cash: { n: 'Patrocinio', d: 'Cambia 300 🪙 por 1,5 M€ para fichajes.', cr: 300 },
+  chem: { n: 'Concentración de equipo', d: '+25 % de química del equipo al instante.', cr: 180 },
+  unsus: { n: 'Recurso de sanción', d: 'Quita todas las sanciones de tu plantilla.', cr: 150 },
+  campus: { n: 'Campus de cantera', d: '+2 a todos tus canteranos y a los jugadores de 21 años o menos.', cr: 450 },
+  scoutdb: { n: 'Base de datos de ojeadores', d: 'Ves el potencial exacto de 80 jugadores interesantes de tu nivel.', cr: 250 },
+  renew: { n: 'Renovación exprés', d: '3 años más de contrato para el jugador que elijas, sin subirle el sueldo.', cr: 300, pick: true },
+  mega: { n: 'Mejora de crack', d: '+4 a los atributos principales del jugador que elijas.', cr: 900, pick: true },
+  star: { n: 'Fichaje estrella', d: 'Un jugador claramente mejor que tu equipo, garantizado.', cr: 1400 },
+  build: { n: 'Obra exprés', d: 'Sube un nivel la instalación más baja del club, gratis.', cr: 1600 },
 };
+SPECIAL.boost.pick = true;
 function mysteryPlayer() {
   const lvl = teamRating(S.club), star = Math.random() < 0.12;
   const pool = Object.values(S.P).filter(p => !p.ret && p.t !== S.club && !String(p.t).includes('#') && (star ? ovr(p) >= lvl + 8 : ovr(p) >= lvl - 6 && ovr(p) <= lvl + 4));
@@ -531,13 +541,90 @@ function mysteryPlayer() {
 function boostPlayer(pid, n) { const p = P(pid), k = n || 2; const i = { POR: 0, DEF: 1, MED: 2, DEL: 3 }[DB.GROUP[p.pos]]; p.at[i] = clamp(p.at[i] + k, 1, 99); if (DB.GROUP[p.pos] !== 'POR') p.at[[1, 2, 3].find(j => j !== i && (i === 2 ? j === 3 : j === 2))] += 1; p.pot = Math.max(p.pot, ovr(p)); p.peak = Math.max(p.peak, ovr(p)); }
 function special(k, pid) {
   const it = SPECIAL[k]; if (S.cr < it.cr) return { ok: false, why: `Te faltan ${it.cr - S.cr} 🪙.` };
-  if (k === 'boost' && !pid) return { ok: false, why: 'Elige un jugador.' };
+  if (it.pick && !pid) return { ok: false, why: 'Elige un jugador.' };
+  if (k === 'build' && Object.values(S.fac).every(l => l >= 5)) return { ok: false, why: 'Todas tus instalaciones ya están al máximo.' };
+  if (k === 'star' && squad(S.club).length >= 32) return { ok: false, why: 'Tu plantilla está llena (32).' };
   S.cr -= it.cr; let msg = '';
+  if (k === 'chem') { S.coh = clamp((S.coh || 50) + 25, 0, 100); msg = `Química del equipo: ${Math.round(S.coh)} %.`; }
+  if (k === 'unsus') { squad(S.club).forEach(p => { p.sus = 0; p.yc = 0; }); msg = 'Sanciones retiradas.'; }
+  if (k === 'campus') { const l = squad(S.club).filter(p => p.age <= 21).concat(youth()); l.forEach(p => boostPlayer(p.id, 2)); msg = `${l.length} jóvenes mejoran.`; }
+  if (k === 'scoutdb') { const lvl = teamRating(S.club); const l = Object.values(S.P).filter(p => !p.ret && p.t !== S.club && !String(p.t).includes('#') && !known(p) && ovr(p) >= lvl - 10 && ovr(p) <= lvl + 8).sort((a, b) => (b.pot - ovr(b)) - (a.pot - ovr(a))).slice(0, 80); l.forEach(p => { S.scout.known[p.id] = true; }); msg = `Ya ves el potencial de ${l.length} jugadores. Búscalos en Fichajes ordenando por potencial.`; }
+  if (k === 'renew') { const p = P(pid); p.c = Math.max(p.c, S.year) + 3; p.mor = clamp(p.mor + 10, 0, 100); msg = `${p.n} renueva hasta ${p.c + 1}.`; }
+  if (k === 'mega') { boostPlayer(pid, 4); msg = `${P(pid).n} sube a ${ovr(P(pid))}.`; }
+  if (k === 'star') { const p = packPlayer(8, 16); msg = p ? `¡${p.n} (${ovr(p)}) ficha por tu club!` : 'No había nadie disponible.'; }
+  if (k === 'build') { const k2 = Object.keys(S.fac).sort((a, b) => S.fac[a] - S.fac[b])[0]; S.fac[k2]++; if (k2 === 'est') S.TM[S.club].stad = S.fac.est; msg = `${FAC[k2].n} sube a nivel ${S.fac[k2]}.`; }
   if (k === 'mystery') { const p = mysteryPlayer(); msg = p ? `¡${p.n} (${ovr(p)}) se une a tu equipo!` : 'No había nadie disponible.'; }
   if (k === 'boost') { boostPlayer(pid, 2); msg = `${P(pid).n} sube a ${ovr(P(pid))}.`; }
   if (k === 'heal') { squad(S.club).forEach(p => { p.inj = 0; p.injT = ''; p.fit = 100; }); msg = 'Todos recuperados y al 100 %.'; }
   if (k === 'morale') { squad(S.club).forEach(p => { p.mor = 100; }); msg = 'La moral de la plantilla está por las nubes.'; }
   if (k === 'cash') { S.money += 1.5; msg = '+1,5 M€.'; }
+  save(); emit(); return { ok: true, msg };
+}
+// ---- sobres de jugadores
+const PACKS = {
+  bronce: { n: 'Sobre de bronce', d: 'Un jugador de tu nivel o un poco por debajo. A veces sale una joya joven.', cr: 250, lo: -7, hi: 1 },
+  plata: { n: 'Sobre de plata', d: 'Un jugador de tu nivel o algo mejor.', cr: 650, lo: -2, hi: 5 },
+  oro: { n: 'Sobre de oro', d: 'Un jugador mejor que tu equipo. Puede salir un crack.', cr: 1300, lo: 3, hi: 13 },
+};
+function packPlayer(lo, hi, gem) {
+  const lvl = teamRating(S.club);
+  let pool = Object.values(S.P).filter(p => !p.ret && p.t !== S.club && !p.loan && !String(p.t).includes('#') && ovr(p) >= lvl + lo && ovr(p) <= lvl + hi && p.age <= 33);
+  if (gem) { const g = pool.filter(p => p.age <= 21 && p.pot >= lvl + 8); if (g.length) pool = g; }
+  const p = pool[ri(0, pool.length - 1)]; if (!p) return null;
+  const from = p.t; if (from && S.TM[from]) S.TM[from].money += DB.valueOf(p) * 0.5;
+  p.t = S.club; p.w = Math.round(wageDemand(p, S.club) * 0.85); p.c = S.year + 3; p.num = freeNum(S.club, p.num); S.scout.known[p.id] = true; p.mor = 90;
+  addNews(`Del sobre: ${p.n}`, `${DB.POSN[p.pos]} de ${p.age} años, media ${ovr(p)}, potencial ${p.pot}${from && S.TM[from] ? ', llega desde el ' + S.TM[from].name : ''}. Cobra ${p.w} mil €/semana.`, { kind: 'shop' });
+  S.coh = clamp((S.coh || 60) - 2, 0, 100); fixXI(); return p;
+}
+function openPack(k) {
+  const it = PACKS[k]; if (!it) return { ok: false, why: 'Ese sobre no existe.' };
+  if (S.cr < it.cr) return { ok: false, why: `Te faltan ${it.cr - S.cr} 🪙.` };
+  if (squad(S.club).length >= 32) return { ok: false, why: 'Tu plantilla está llena (32). Vende o libera a alguno.' };
+  const gem = k === 'bronce' && Math.random() < 0.15, crack = k === 'oro' && Math.random() < 0.1;
+  const p = packPlayer(crack ? 12 : it.lo, crack ? 25 : it.hi, gem); if (!p) return { ok: false, why: 'No hay jugadores disponibles ahora mismo.' };
+  S.cr -= it.cr; misHit('pack'); save(); emit();
+  return { ok: true, pid: p.id, gem, crack };
+}
+// ---- mejoras permanentes del club (con monedas)
+const PERKS = {
+  taquilla: { n: 'Taquilla mejorada', d: '+12 % de ingresos por taquilla por nivel.', cost: [500, 1100, 2000] },
+  primas: { n: 'Primas por victoria', d: '+15 🪙 extra por cada victoria por nivel.', cost: [400, 900, 1700] },
+  mercado: { n: 'Negociador', d: 'Los clubes te piden un 6 % menos por sus jugadores por nivel.', cost: [600, 1300, 2400] },
+  recup: { n: 'Recuperación', d: '+1,5 de forma física cada semana por nivel.', cost: [400, 900, 1600] },
+  cantera: { n: 'Captación', d: 'Canteranos mejores cada año (+2 de calidad por nivel y uno más a partir del nivel 2).', cost: [500, 1100, 2000] },
+  moral: { n: 'Vestuario fuerte', d: 'Las derrotas bajan un 20 % menos la moral por nivel.', cost: [350, 800, 1500] },
+};
+const pk = k => (S && S.perk && S.perk[k]) || 0;
+function buyPerk(k) {
+  const it = PERKS[k]; if (!it) return { ok: false, why: 'Esa mejora no existe.' };
+  S.perk = S.perk || {}; const lv = pk(k); if (lv >= 3) return { ok: false, why: 'Ya está al máximo.' };
+  const c = it.cost[lv]; if (S.cr < c) return { ok: false, why: `Te faltan ${c - S.cr} 🪙.` };
+  S.cr -= c; S.perk[k] = lv + 1; misHit('perk'); save(); emit(); return { ok: true, msg: `${it.n}: nivel ${lv + 1}.` };
+}
+// ---- misiones diarias
+const MISSIONS = {
+  win: { n: 'Gana un partido', need: 1, cr: 80 }, play: { n: 'Juega 2 partidos', need: 2, cr: 60 }, goals: { n: 'Marca 3 goles', need: 3, cr: 70 },
+  clean: { n: 'Deja la portería a cero', need: 1, cr: 90 }, p3d: { n: 'Juega un partido en 3D', need: 1, cr: 100 }, sign: { n: 'Ficha a un jugador', need: 1, cr: 80 },
+  talk: { n: 'Habla con un jugador', need: 1, cr: 40 }, spin: { n: 'Gira la ruleta', need: 1, cr: 40 }, pack: { n: 'Abre un sobre', need: 1, cr: 60 }, perk: { n: 'Compra una mejora del club', need: 1, cr: 60 },
+};
+function missions() {
+  if (!S) return null; const d = today();
+  if (!S.mis || S.mis.d !== d) {
+    const pool = ['win', 'play', 'goals', 'clean', 'p3d', 'sign', 'talk', 'spin', 'pack'], pick = [];
+    let seed = [...d].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
+    const rnd2 = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+    while (pick.length < 3) { const k = pool[Math.floor(rnd2() * pool.length)]; if (!pick.includes(k)) pick.push(k); }
+    S.mis = { d, bonus: false, list: pick.map(k => ({ k, have: 0, claimed: false })) };
+  }
+  return S.mis;
+}
+function misHit(k, n) { const m = missions(); if (!m) return; for (const x of m.list) if (x.k === k && !x.claimed) x.have = Math.min(MISSIONS[k].need, x.have + (n == null ? 1 : n)); }
+function misClaim(i) {
+  const m = missions(), x = m.list[i]; if (!x) return { ok: false, why: 'Esa misión no existe.' };
+  if (x.claimed) return { ok: false, why: 'Ya la has cobrado.' };
+  if (x.have < MISSIONS[x.k].need) return { ok: false, why: 'Todavía no la has completado.' };
+  x.claimed = true; S.cr += MISSIONS[x.k].cr; let msg = `+${MISSIONS[x.k].cr} 🪙`;
+  if (!m.bonus && m.list.every(y => y.claimed)) { m.bonus = true; S.cr += 200; msg += ' · ¡Todas hechas! +200 🪙 extra'; }
   save(); emit(); return { ok: true, msg };
 }
 const WHEEL = [
@@ -553,7 +640,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const spinFree = () => S.roulette.last !== today();
 function spin() {
   if (!spinFree()) return { ok: false, why: 'La ruleta solo se puede girar una vez al día. ¡Vuelve mañana!' };
-  S.roulette.last = today();
+  S.roulette.last = today(); misHit('spin');
   const i = WHEEL.indexOf(pickW(WHEEL, x => x.w)), extra = WHEEL[i].f() || '';
   addNews('Ruleta de recompensas', `Premio: ${WHEEL[i].n}${extra ? ' · ' + extra : ''}`, { kind: 'shop' }); save(); emit();
   return { ok: true, i, prize: WHEEL[i].n, extra };
@@ -596,7 +683,7 @@ function upgrade(k) { const lv = S.fac[k], c = FAC[k].cost[lv]; if (lv >= 5) ret
 // ---------------------------------------------------------------- pretemporada y fin de temporada
 function preseasonDone() { if (S.y0 === S.year && !S.intake) youthIntake(); }
 function youthIntake() {
-  const n = 2 + S.fac.can, q = 46 + S.fac.can * 3.5;
+  const n = 2 + S.fac.can + (pk('cantera') >= 2 ? 1 : 0), q = 46 + S.fac.can * 3.5 + pk('cantera') * 2;
   const out = [];
   for (let i = 0; i < n; i++) { const p = DB.newgen({ team: S.club + '#y', year: S.year, q, nat: Math.random() < 0.8 ? 'ESP' : null, gem: 0.04 + S.fac.can * 0.025, youth: true }); S.P[p.id] = p; S.scout.known[p.id] = true; out.push(p); }
   S.intake = S.year;
@@ -821,6 +908,7 @@ function talkPlayer(pid, k) {
   if (p.tk != null && S.ci - p.tk < 3 && k !== 'futuro') return { ok: false, why: `Ya hablaste con ${p.n} hace poco. Espera unas jornadas.` };
   const avg = p.s.pj ? p.s.rt / p.s.pj : 6.5; let txt;
   if (k !== 'futuro') p.tk = S.ci;
+  misHit('talk');
   if (k === 'elogio') { if (avg >= 6.8 || p.s.g >= 3) { p.mor = clamp(p.mor + 10, 5, 100); txt = `${p.n} sonríe: «Gracias, míster. Seguiré así».`; } else { p.mor = clamp(p.mor + 2, 5, 100); txt = `${p.n} lo agradece, aunque sabe que puede dar más.`; } }
   else if (k === 'critica') { if (Math.random() < (p.age > 28 ? 0.55 : 0.4)) { p.mor = clamp(p.mor + 5, 5, 100); txt = `${p.n} acepta la crítica: «Tiene razón, voy a mejorar».`; } else { p.mor = clamp(p.mor - 12, 5, 100); txt = `${p.n} se enfada: «No es justo, míster».`; } }
   else if (k === 'minutos') { if (p.prom) return { ok: false, why: 'Ya le prometiste minutos.' }; p.prom = { ci: S.ci + 5, pj: p.s.pj, y: S.year }; p.mor = clamp(p.mor + 12, 5, 100); txt = `${p.n} se alegra. Tienes 5 jornadas para darle al menos 2 partidos o se sentirá engañado.`; }
@@ -868,7 +956,7 @@ function weeklyPlus() {
   for (const p of my) {
     if (p.inj) continue;
     // forma física
-    p.fit = clamp(p.fit + st('fis') * 1.5 + (tr.f === 'fis' ? 3 : tr.f === 'rec' ? 8 : 0) - (I === 2 ? 3 : I === 0 ? -2 : 0), 30, 100);
+    p.fit = clamp(p.fit + st('fis') * 1.5 + pk('recup') * 1.5 + (tr.f === 'fis' ? 3 : tr.f === 'rec' ? 8 : 0) - (I === 2 ? 3 : I === 0 ? -2 : 0), 30, 100);
     // lesiones en el entrenamiento
     if (I === 2 && tr.f !== 'rec' && Math.random() < 0.007 * (1 - st('fis') * 0.12) * (tr.f === 'fis' ? 0.6 : 1)) { p.inj = ri(1, 3); p.injT = 'Lesión en el entrenamiento'; addNews(`Lesión: ${p.n}`, `Se ha hecho daño entrenando. Fuera ${p.inj} ${p.inj === 1 ? 'partido' : 'partidos'}. Bajar la intensidad reduce el riesgo.`, { kind: 'inj' }); }
     // mejora semanal
@@ -886,7 +974,7 @@ function weeklyPlus() {
   }
 }
 const _sign = sign;
-function signP(pid, fee, wage, years) { const r = _sign(pid, fee, wage, years); if (r && r.ok) S.coh = clamp(S.coh - 4, 0, 100); return r; }
+function signP(pid, fee, wage, years) { const r = _sign(pid, fee, wage, years); if (r && r.ok) { S.coh = clamp(S.coh - 4, 0, 100); misHit('sign'); save(); } return r; }
 
 // ---------------------------------------------------------------- nueva carrera
 function create(o) { // o: {mgr, diff, len, custom?: {name, short, kit, crest, stadium}, real?: teamId}
@@ -922,6 +1010,7 @@ window.MGR = {
   bestXI, lineFor, fixXI, strength, teamRating, simMatch, winnerOf, eventMatches, myFixture, evName, advance, windowOpen, recordFixture,
   askingPrice, wageDemand, willJoin, bid, sign: signP, sell, release, renew, scoutOrder, shopRefresh, shopBuy, special, spin, spinFree, crPrice, upgrade, takeJob, jobOffers,
   boostPlayer, endSeason, addNews, defaultTac, clamp,
+  PACKS, openPack, PERKS, pk, buyPerk, MISSIONS, missions, misHit, misClaim,
   TRAIN, INTS, STAFF, TALKS, PRESS, PTALK, ensure, st, staffMax, staffCands, hireStaff, fireStaff, setTrain, setInd, myBonus, talkEffect, teamTalk, rivalReport, press, talkPlayer, loanOut, loanIn, loanedOut,
 };
 })();
