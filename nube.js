@@ -106,7 +106,7 @@
   }
 
   // ---------------------------------------------------------------- clasificaciones mundiales
-  const name = () => String((window.CUENTA && CUENTA.acc && CUENTA.acc.user) || 'Jugador').slice(0, 20);
+  const name = () => String((window.CUENTA && CUENTA.acc && CUENTA.acc.user) || (window.MGR && MGR.S && MGR.S.mgr && MGR.S.mgr.name) || 'Jugador').slice(0, 20);
   async function pushBoards() {
     await token();
     const jobs = [];
