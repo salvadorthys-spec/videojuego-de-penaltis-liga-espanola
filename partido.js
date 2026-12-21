@@ -239,7 +239,8 @@ const DUR = () => (M.CFG.dur || 4) * 60; // duración real en segundos de los 90
 
 function colorDist(a, b) { const p = new T.Color(a), q = new T.Color(b); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b); }
 function awayKit(h, a) {
-  const k = a.kit;
+  const k = a.kit, cb = document.body.classList.contains('cb');
+  if (cb && Math.abs(C.ART.lum(h.kit.p) - C.ART.lum(k.p)) < 0.35) { const alt = C.ART.lum(h.kit.p) > 0.5 ? '#16181c' : '#f4f4f4'; return { p: alt, s: k.p, pat: 'plain', shorts: alt, socks: alt, num: C.ART.ink(alt) }; } // modo daltónico: contraste por luz, no por color
   if (colorDist(h.kit.p, k.p) > 0.45 && colorDist(h.kit.p, k.s) > 0.2) return k;
   const alt = colorDist(h.kit.p, k.s) > 0.5 ? k.s : (C.ART.lum(h.kit.p) > 0.5 ? '#16181c' : '#f4f4f4');
   return { p: alt, s: k.p, pat: 'plain', shorts: alt, socks: alt, num: C.ART.ink(alt) };
@@ -337,7 +338,7 @@ function homeSpot(e, attacking) {
 function start(m) {
   if (!scene) build();
   if (!m.wx) m.wx = pickWx();
-  M.mgr = null; M.diff = null; Object.assign(M, m, { active: true }); setWx(M.wx); M.saveRPt = -99; comT = 0; comLast = 0;
+  M.mgr = null; M.diff = null; M.cb = null; Object.assign(M, m, { active: true }); setWx(M.wx); M.saveRPt = -99; comT = 0; comLast = 0;
   C.setPhase('partido'); C.audioInit();
   setupTeams(); drawLeds(M); paintCrowd(M);
   score = [0, 0]; scorers = []; M.reds = [0, 0]; M.diveT = 0; M.goalVar = null; pend = null; V = null; gone = []; ball.off = ball.offDoubt = null; shots = [0, 0]; posT = [0, 0]; clock = 0; half = 1;
@@ -478,7 +479,7 @@ function bestMate(e, dx, dz, lofted) {
 function curveShot(e, z) { // el balón sale abierto y se cierra hacia el palo
   const v = ball.v, hs = Math.hypot(v.x, v.z); if (hs < 1) return;
   const side = Math.sign(z - ball.p.z) || 1, t = Math.abs(goalX(e.team) - ball.p.x) / Math.max(1, Math.abs(v.x)), dl = 0.17 * hs;
-  v.z -= side * dl; ball.curve = side * 2 * dl / t; ball.curveT = 0; if (v.y < 2.2) v.y += 1.2; say('curve', { n: e.name }, 1);
+  v.z -= side * dl; ball.curve = side * 2 * dl / t; ball.curveT = 0; if (v.y < 2.2) v.y += 1.2; say('curve', { n: e.name }, 1); if (window.CUENTA && CUENTA.hit) CUENTA.hit('rosca');
 }
 function chip(e) { // vaselina: sube y cae justo bajo el larguero
   const gx = goalX(e.team), dist = Math.hypot(gx - e.x, e.z), k = nearestOf(1 - e.team, gx, 0, o => o.gk);
@@ -487,12 +488,12 @@ function chip(e) { // vaselina: sube y cae justo bajo el larguero
   release(e, 0.4); kickAnim(e, 1.1); ball.curve = 0;
   ball.v.set(dx / t, (yt - ball.p.y + 0.5 * G * t * t) / t, dz / t);
   ball.shot = { team: e.team, by: e, t: 0 }; shots[e.team]++; e.face = Math.atan2(dx, dz);
-  keeperReact(1 - e.team, t, zt, yt, D / t); say('chip', { n: e.name }, 2);
+  keeperReact(1 - e.team, t, zt, yt, D / t); say('chip', { n: e.name }, 2); if (e.team === 0 && isHuman(e) && window.CUENTA && CUENTA.hit) CUENTA.hit('chip');
 }
 function volley(e) { // remate al aire: volea o chilena según la altura del balón
   const high = ball.p.y > 1.45, s = dirOf(e.team), z = (Math.random() < 0.5 ? -1 : 1) * rand(0.8, 2.8);
   ball.owner = null; shoot(e, high ? 0.7 : 0.8, z);
-  if (high) { e.act = { type: 'kick', t: 0, dur: 0.9, foot: 1, k: 2.2 }; e.face = s > 0 ? -Math.PI / 2 : Math.PI / 2; C.show('¡CHILENA!', 'save', e.name, 1200); say('bici', { n: e.name }, 3); }
+  if (high) { e.act = { type: 'kick', t: 0, dur: 0.9, foot: 1, k: 2.2 }; e.face = s > 0 ? -Math.PI / 2 : Math.PI / 2; C.show('¡CHILENA!', 'save', e.name, 1200); say('bici', { n: e.name }, 3); if (e.team === 0 && window.CUENTA && CUENTA.hit) CUENTA.hit('bici'); }
   else say('volley', { n: e.name }, 2);
 }
 function shoot(e, pw, aimZ, fin) {
@@ -1264,8 +1265,10 @@ function hud() {
 function finish() {
   st = 'end'; C.sfx.whistle(); setTimeout(() => C.sfx.whistle(), 350); setTimeout(() => C.sfx.whistle(), 700);
   C.show('FINAL DEL PARTIDO', score[0] > score[1] ? 'win' : 'out', `${M.HT.name} ${score[0]}–${score[1]} ${M.AT.name}`, 2600); say('end', null, 3);
+  if (!NET.role && score[0] > score[1] && (M.wx === 'lluvia' || M.wx === 'nieve') && window.CUENTA && CUENTA.hit) CUENTA.hit('lluvia');
   const tot = posT[0] + posT[1] || 1, res = { reds: M.reds.slice(), ga: score[0], gb: score[1], scorers: scorers.slice(), shots: shots.slice(), pos: Math.round(posT[0] / tot * 100) };
   if (NET.role) { if (window.CUENTA) { const me = NET.role === 'host' ? 0 : 1; CUENTA.record({ mode: 'online', gf: score[me], ga: score[1 - me], vs: NET.opp }); } if (NET.ctx && NET.ctx.ranked && window.RANKED) { try { RANKED.result(NET.ctx, score[NET.role === 'host' ? 0 : 1], score[NET.role === 'host' ? 1 : 0]); } catch (e) { } NET.ctx = null; } else if (NET.ctx && window.TORNEO) { try { TORNEO.result(NET.ctx, score[NET.role === 'host' ? 0 : 1], score[NET.role === 'host' ? 1 : 0], NET.opp); } catch (e) { } NET.ctx = null; } if (NET.role === 'host') NET.send({ t: 'end', sc: score }); setTimeout(() => { stop(); NET.close(); C.toMenu(); }, 3200); return; }
+  if (M.cb) { const cb = M.cb; setTimeout(() => { stop(); cb(res); }, 2900); return; }
   if (M.mgr) { for (const k in M.pst) { const q = M.pst[k]; q.min = Math.max(1, (q.off == null ? 90 : q.off) - q.on); } res.pl = M.pst; const cb = M.mgr.onDone; setTimeout(() => { stop(); cb(res); }, 2900); return; }
   setTimeout(() => { stop(); C.onEnd(res); }, 2900);
 }

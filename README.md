@@ -130,6 +130,18 @@ En la pestaña **Online**, **Organizar torneo** crea un torneo entre amigos:
 
 El torneo vive en el dispositivo del organizador: los mensajes llegan cuando los dos dispositivos tienen el juego abierto (se reintentan durante horas mientras el que envía lo tenga abierto).
 
+## Novedades: online, partido 3D, manager y app
+- **Reto diario** (Online): los mismos penaltis para todo el mundo cada día; tú eres el portero y solo cuenta tu primer intento. Clasificación del día.
+- **Torneo semanal**: suma de tus retos de la semana; los 3 primeros ganan 1000, 600 y 300 🪙.
+- **Récord mundial de porteros**: paradas seguidas en los penaltis.
+- **Perfil público**: pulsa a cualquier jugador de una clasificación para ver su club, rango, títulos y logros.
+- **Ligas entre amigos**: crea una liga, pasa el código (6 letras) y cada uno juega sus partidos cuando quiera, en 3D o simulados. Hasta 8 equipos.
+- **Partido 3D**: clima y horario (noche, día, atardecer, lluvia y nieve; la lluvia hace correr el balón y la nieve lo frena), comentarista con texto y voz opcional, repetición de las grandes paradas con tres cámaras, **vaselina** (pase largo cerca del área), **rosca** (tiro colocado) y **volea / chilena** (tiro con el balón en el aire), y una IA que busca huecos y presiona más cuando va perdiendo.
+- **Manager**: Conference League (se clasifica el 7.º), ojeadores por regiones (Sudamérica, África y promesas sub-19), peticiones a la directiva y revisión de mitad de temporada, estadio con nombre, precio de las entradas y socios, e historia del club (récords, goleadores, leyendas y dorsales retirados).
+- **App instalable** (Ajustes → Instalar como app): icono en el móvil, pantalla completa y funciona sin conexión.
+- **Accesibilidad** (Ajustes): tamaño del texto, modo daltónico, vibración y menos animaciones. **21 logros nuevos**.
+- Las reglas de la base de datos están en `firestore.rules` (pégalas en Firebase → Firestore → Reglas → Publicar).
+
 ## Nube y clasificación mundial (Firebase, gratis)
 - **Partida en la nube** (Ajustes): tu partida se guarda en Firebase con un **código** propio. Escríbelo en otro móvil u ordenador y sigues donde lo dejaste. Se guarda sola cada pocos minutos.
 - **Clasificación mundial** (Online): los mejores jugadores del modo competitivo y los mejores managers.

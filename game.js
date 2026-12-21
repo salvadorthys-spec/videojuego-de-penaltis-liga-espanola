@@ -1444,7 +1444,13 @@ function updateShooter(dt) {
   apply(S.R, p);
   S.R.root.position.x = S.x; S.R.root.position.z = S.z; S.R.face.rotation.y = S.head;
 }
-function decideShot() {
+// ---- reto diario: los mismos lanzamientos para todo el mundo (cada tiro sale de la semilla del día)
+let RETO = null;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function withR(fn) { if (!RETO || U.on) return fn(); const mr = Math.random; Math.random = RETO.rng; try { return fn(); } finally { Math.random = mr; } }
+const GKS = { cur: 0, best: +(store('parada-gkbest') || 0) || 0 };
+function decideShot() { if (RETO && !U.on) RETO.rng = mulberry(RETO.seed * 31 + (RETO.i++) * 7919); return withR(decideShot0); }
+function decideShot0() {
   if (U.on) { S.plan = U.plan; return; }
   const d = DIFF[diff];
   let tg = chooseTarget(S.info);
@@ -1455,12 +1461,14 @@ function decideShot() {
   }
   S.plan = tg;
 }
-function maybeAdjust() {
+function maybeAdjust() { return withR(maybeAdjust0); }
+function maybeAdjust0() {
   if (U.on) return;
   const d = DIFF[diff];
   if (K.d && Math.random() < d.punish * 0.35) { const side = -Math.sign(Math.sin(K.d.th)) || 1; S.plan = { x: side * rand(1.8, 3.2), y: rand(0.3, 1.6) }; }
 }
-function launch() {
+function launch() { return withR(launch0); }
+function launch0() {
   const d = DIFF[diff], tg = S.plan;
   const tf = tg.tf || rand(...d.tf) * (tg.y > 1.6 ? 1.05 : 1);
   const ax = U.on ? rand(-1.2, 1.2) : tg.tf ? 0 : rand(-3.2, 3.2);
@@ -1566,10 +1574,11 @@ function finishShot(r) {
   const goal = r === 'goal';
   match.away.push(goal ? 1 : 0);
   if (!goal) match.saves++;
+  GKS.cur = goal ? 0 : GKS.cur + 1; if (GKS.cur > GKS.best) { GKS.best = GKS.cur; store('parada-gkbest', String(GKS.best)); if (GKS.best >= 3) toast(`🧤 ¡Nuevo récord: ${GKS.best} paradas seguidas!`); }
   if (r === 'save' || r === 'catch') match.rs++;
   if (r === 'save' || r === 'catch') {
     const far = K.dived && K.d && !K.d.vertical && K.d.s > 0.8 && !K.d.block;
-    show(r === 'catch' ? '¡ATRAPADA!' : (far ? '¡PARADÓN!' : '¡PARADA!'), 'save');
+    show(r === 'catch' ? '¡ATRAPADA!' : (far ? '¡PARADÓN!' : '¡PARADA!'), 'save'); if (window.VIB) VIB(far ? [60, 40, 90] : 70);
     CU.uHome.value = 1; CU.uFlash.value = 1; sfx.roar(0.6, 2.6, 950); shake = Math.max(shake, 0.2);
     K.cel = pickKCel(far); K.ct = 0; fans.saved();
     setTimeout(() => { if (phase === 'result' && K.cel) ticker(`${esc(CFG.name || 'Portero')}: <b style="color:#fff">${KCELS[K.cel]}</b>`, 2600); }, 1300);
@@ -1896,6 +1905,7 @@ function partidoEnd(res) {
 }
 function endMatch(w) {
   phase = 'end'; pt = 0; match.winner = w; renderScore();
+  if (RETO) { const r = RETO; RETO = null; diff = r.prevDiff; const sv = match.saves, won = w === 'home'; setTimeout(() => { try { r.cb({ saves: sv, win: won }); } catch (e) { } }, 0); }
   const h = sum(match.home), a = sum(match.away), car = SE.career();
   if (window.CUENTA) CUENTA.record(PEN ? { mode: 'partido', gf: PEN.ga, ga: PEN.gb, res: w === 'home' ? 'w' : 'l', pens: true, saves: match.saves, diff, title: !SEA && w === 'home', tour: !!SEA } : { mode: PMODE === 'tanda' ? 'tanda' : 'portero', gf: h, ga: a, res: w === 'home' ? 'w' : 'l', saves: match.saves, diff, title: !SEA && w === 'home', tour: !!SEA });
   car.pj++; if (w === 'home') car.w++; car.sv += match.rs; car.fc += match.away.length;
@@ -2042,7 +2052,7 @@ function startMatch(opts) {
   if (opts && opts.pens) toast(SEA && !MX.final ? `${MX.label} · ${TOUR.name}: ${HT.name} – ${AT.name}` : `Final ${delT()} ${TOUR.name}: ${HT.name} – ${AT.name}`);
   sfx.chant();
 }
-function toMenu() { resetScene(); phase = 'menu'; $('endCard').hidden = true; $('tourCard').hidden = true; $('menuCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu'); menu.refresh(); }
+function toMenu() { if (RETO) { diff = RETO.prevDiff; RETO = null; } resetScene(); phase = 'menu'; $('endCard').hidden = true; $('tourCard').hidden = true; $('menuCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu'); menu.refresh(); }
 $('panel').addEventListener('click', e => {
   const id = e.target.id;
   if (id === 'start') newSeason();
@@ -2545,5 +2555,5 @@ addEventListener('keydown', e => { if (SPLASH && !$('splash').hidden && (e.key =
 window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
   sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
   get diff() { return diff; }, setPhase(p) { phase = p; }, present, hidePresent, wipe, get TOUR() { return TOUR; }, onEnd: res => partidoEnd(res), toMenu: () => toMenu() };
-window.__parada = { get actors() { return actors; }, get HT() { return HT; }, get AT() { return AT; }, get SEA() { return SEA; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
+window.__parada = { startReto(seed, cb) { if (RETO) return; SEA = null; RETO = { seed, i: 0, cb, prevDiff: diff }; diff = 1; GKS.cur = 0; startMatch({ mode: 'portero' }); }, get reto() { return !!RETO; }, get gkBest() { return GKS.best; }, get actors() { return actors; }, get HT() { return HT; }, get AT() { return AT; }, get SEA() { return SEA; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();

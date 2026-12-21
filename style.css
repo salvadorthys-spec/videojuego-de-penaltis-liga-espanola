@@ -902,3 +902,31 @@ body:not(.partido) #pcom{display:none}
 .basks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .stad label{display:block;margin-bottom:6px}.stad input{width:100%;max-width:320px}
 .clubh h4{margin:12px 0 4px}.clubh p{margin:3px 0}
+/* accesibilidad: tamaño del texto, modo daltónico y menos animaciones */
+body.fs1 #panel>.card,body.fs1 #mgrDlg .mgrdlgin,body.fs1 #notif{zoom:1.14}
+body.fs2 #panel>.card,body.fs2 #mgrDlg .mgrdlgin,body.fs2 #notif{zoom:1.3}
+body.fs1 #psb,body.fs1 #pcom,body.fs1 #pbtns{zoom:1.12}body.fs2 #psb,body.fs2 #pcom,body.fs2 #pbtns{zoom:1.25}
+body.cb .z-ucl td:first-child{box-shadow:inset 4px 0 #0072b2}body.cb .z-uel td:first-child{box-shadow:inset 4px 0 #e69f00}body.cb .z-uecl td:first-child{box-shadow:inset 4px 0 #56b4e9}body.cb .z-down td:first-child,body.cb .z-down td:first-child{box-shadow:inset 4px 0 #d55e00}body.cb .z-up td:first-child{box-shadow:inset 4px 0 #009e73}
+body.cb .legend i.z-ucl{background:#0072b2}body.cb .legend i.z-uel{background:#e69f00}body.cb .legend i.z-uecl{background:#56b4e9}body.cb .legend i.z-down{background:#d55e00}body.cb .legend i.z-up{background:#009e73}
+body.cb .bad{color:#ff9d3c!important}body.cb .ok,body.cb .good{color:#56b4e9!important}
+body.rm *,body.rm *::before,body.rm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.a11y .chk{display:block;margin:8px 0}.a11y small{opacity:.7}
+.a11y .chk{flex-wrap:wrap}.a11y .chk small{flex-basis:100%;padding-left:28px;font-weight:500}
+/* modo vertical del partido: avisos arriba, sin tapar el campo ni los mandos */
+@media (orientation:portrait){
+  body.partido #pcom{bottom:auto;top:max(60px,calc(env(safe-area-inset-top) + 54px));font-size:13px;padding:6px 12px;max-width:calc(100vw - 90px)}
+  body.touch.partido #ticker{top:auto;bottom:max(250px,calc(env(safe-area-inset-bottom) + 240px));font-size:14px;padding:8px 12px;max-width:86vw}
+  body.partido #toast{top:max(104px,calc(env(safe-area-inset-top) + 98px));font-size:14px}
+  body.partido #pcard,body.partido #pvar{top:max(104px,calc(env(safe-area-inset-top) + 98px))}
+}
+/* online: reto, semanal, porteros, perfiles y ligas */
+.mgrdlg[hidden]{display:none}
+#perfDlg .mgrdlgin{max-width:460px}.dlgx{position:absolute;right:10px;top:10px}
+.perfhead{display:flex;gap:14px;align-items:center}.perfhead h3{margin:0}.perfhead p{margin:2px 0 0;opacity:.8}
+.perfkit{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--p) 0 55%,var(--s) 55%);border:3px solid #fff3;flex:none}
+.perfst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.perfst div{background:#ffffff0d;border-radius:10px;padding:8px 10px}.perfst span{display:block;font-size:12px;opacity:.7}
+table.clk tr[data-uid],#mundoBox tr[data-uid]{cursor:pointer}table.clk tr[data-uid]:hover,#mundoBox tr[data-uid]:hover{background:#ffffff10}
+.lgform{display:flex;gap:8px;margin:6px 0}.lgform input{flex:1;min-width:0}
+.lgcard{border:1px solid #ffffff22;border-radius:12px;padding:10px 12px;margin:10px 0}.lghead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lghead b{flex:1}.lghead .code{font-family:monospace;letter-spacing:2px;background:#ffffff14;padding:2px 8px;border-radius:6px}
+.lgfx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}.lgfx span{flex:1;min-width:140px}
+.chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
