@@ -654,7 +654,7 @@ b.open{color:var(--lime)}b.closed{color:#ffb4b4}
 .mgrmsg{padding:8px 12px;border-radius:10px;font-weight:700;margin:6px 0}.mgrmsg.ok{background:#c8f56022;color:var(--lime)}.mgrmsg.bad{background:#ff4b4422;color:#ffb4b4}
 .mgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .mgrid2 .wide{grid-column:1/-1}
-.nextm .vsrow,.resd .vsrow{display:flex;align-items:center;justify-content:center;gap:16px;text-align:center}
+.nextm .vsrow,.resd .vsrow,.pre .vsrow{display:flex;align-items:center;justify-content:center;gap:16px;text-align:center}
 .vsrow>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px}.vsrow small{color:#a9b6c6}
 .vsx{font:400 34px Anton,Impact,sans-serif;color:var(--acc)}.score{font:400 54px/1 Anton,Impact,sans-serif}
 .mbar{display:inline-block;width:80px;height:8px;border-radius:4px;background:#ffffff1a;vertical-align:middle;overflow:hidden}.mbar i{display:block;height:100%;background:var(--lime)}.mbar.low i{background:#ff6b6f}.mbar.hi i{background:#38bdf8}
@@ -857,3 +857,17 @@ body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgint
   .mgrtabs::-webkit-scrollbar{display:none}
   .steps li{flex-direction:column;align-items:stretch}
 }
+/* entrenamiento, cuerpo técnico, previa y prensa */
+.trgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.trb,.talks button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;min-height:64px;padding:8px 10px;white-space:normal;height:auto}
+.trb small,.talks button small{opacity:.75;font-weight:400;font-size:12px;line-height:1.3}
+.trb.on{background:var(--lime);border-color:var(--lime);color:#0b1610}
+.seg3{display:flex;gap:6px}.seg3 button{flex:1}.seg3 button.on{background:var(--lime);border-color:var(--lime);color:#0b1610}
+.staff{padding:8px 0;border-bottom:1px solid #ffffff14}.staff small{display:block;opacity:.75;margin-top:2px}
+.staff summary{cursor:pointer;color:var(--lime);font-size:13px;margin-top:4px}
+.scand{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;font-size:14px}
+.talks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px}
+.mgrdlg.pre .mgrdlgin{max-width:620px}.pre .box{margin:10px 0}.pre h4,.press h4{margin:0 0 6px}
+.frm{display:inline-block;width:22px;text-align:center;border-radius:5px;font-weight:700;font-size:12px;color:#0b1610}
+.frm.fV{background:#5ad17a}.frm.fE{background:#c9c9c9}.frm.fD{background:#ef6b6b}
+.resd .press{margin:12px 0;text-align:left}

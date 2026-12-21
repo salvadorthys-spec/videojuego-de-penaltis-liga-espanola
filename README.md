@@ -6,6 +6,8 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 
 ## Carrera de manager
 
+Para principiantes: al empezar sale una guía rápida (se puede volver a ver en Inicio o en Ajustes), una lista de «Primeros pasos» que se marca sola y una frase de ayuda debajo de cada pestaña. El botón «atrás» del móvil cierra ventanas y vuelve a Inicio.
+
 Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cuenta es la del manager. En la pestaña **Manager** diriges a ese club, que empieza en **Segunda División**.
 
 - **Tu club:** puedes crear el tuyo, con nombre, abreviatura, estadio, colores, diseño de la camiseta y escudo. El escudo lo puedes diseñar tú (forma, símbolo, iniciales y colores) o usar uno ya hecho. También puedes dirigir un club real de Segunda.
@@ -21,7 +23,14 @@ Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cu
 - **Club:**
   - Instalaciones: estadio, entrenamiento, cantera, servicio médico y red de ojeadores.
   - La directiva te pone objetivos. Si no los cumples, te despide y te llegan ofertas de otros clubes.
-- **Tienda** (también como pestaña del menú): monedas 🪙 como dinero digital, con cambio a euros y al revés. Tiene recompensas diarias (racha de 7 días), ofertas del día, ofertas relámpago, jugadores en venta, especiales y una ruleta de recompensas con una tirada gratis al día (dinero, monedas, jugador misterioso, mejora de un jugador, etc.).
+- **Tienda** (también como pestaña del menú): monedas 🪙 como dinero digital, con cambio a euros y al revés. Tiene recompensas diarias (racha de 7 días), ofertas del día, ofertas relámpago, jugadores en venta, especiales y una ruleta de recompensas que solo se puede girar una vez al día (dinero, monedas, jugador misterioso, mejora de un jugador, etc.).
+- **Entrenamiento:** cada semana eliges el enfoque (equilibrado, ataque, defensa, táctica, físico o descanso) y la intensidad (suave, normal o intensa). Los jóvenes mejoran poco a poco durante la temporada, y puedes darles un entrenamiento individual. Entrenar fuerte tiene riesgo de lesión.
+- **Cuerpo técnico:** segundo entrenador, preparador físico, fisioterapeuta, entrenador de jóvenes, analista y ojeador jefe, con niveles de 1 a 5 y sueldo. Cuanta más reputación, mejores candidatos.
+- **Química del equipo:** sube con las semanas y baja con cada fichaje. Influye en el rendimiento.
+- **Previa del partido:** informe del rival (sistema, punto fuerte, últimos resultados, jugadores peligrosos y un consejo táctico) y charla en el vestuario.
+- **Rueda de prensa** después de cada partido, que afecta a la moral, a la directiva o a tu reputación.
+- **Conversaciones con jugadores:** elogiar, criticar, prometer minutos (si no cumples, se enfada) o preguntarle cómo está.
+- **Cesiones:** cede a jugadores que no juegan o pide cedidos a jugadores de otros clubes, hasta final de temporada.
 - **Tácticas:**
   - Sistema y fichas que arrastras por la pizarra.
   - Mentalidad, anchura, línea defensiva, presión y ritmo.
