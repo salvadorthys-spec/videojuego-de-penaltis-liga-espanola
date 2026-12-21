@@ -485,7 +485,7 @@ function shopBuy(pid, cr) {
   if (squad(S.club).length >= 32) return { ok: false, why: 'Tu plantilla está llena (32 jugadores). Vende o libera a alguno.' };
   const from = p.t; S.cr -= cr; if (from) S.TM[from].money += DB.valueOf(p) * 0.6;
   p.t = S.club; p.w = wageDemand(p, S.club); p.c = S.year + 3; p.num = freeNum(S.club, p.num); S.scout.known[p.id] = true; p.mor = 85;
-  S.shop.items = (S.shop.items || []).filter(x => x.pid !== pid); if (S.shop.flash && S.shop.flash.pid === pid) S.shop.flash = null;
+  S.shop.items = (S.shop.items || []).filter(x => x.pid !== pid); if (S.shop.flash && S.shop.flash.pid === pid) S.shop.flash = null; if (S.shop.deals) S.shop.deals.items = S.shop.deals.items.filter(x => x.pid !== pid);
   addNews(`Tienda: ${p.n}`, `Fichado por ${cr} 🪙. Cobra ${p.w} mil €/semana.`, { kind: 'shop' }); fixXI(); save(); emit(); return { ok: true };
 }
 const SPECIAL = {
@@ -523,15 +523,47 @@ const WHEEL = [
   { n: 'Lesiones curadas', w: 10, f: () => { squad(S.club).forEach(p => { p.inj = 0; p.injT = ''; }); } },
   { n: '¡Bote! +20 M€', w: 1.5, f: () => { S.money += 20; } }, { n: '+50 🪙', w: 12, f: () => { S.cr += 50; } },
 ];
-const today = () => new Date().toISOString().slice(0, 10);
-const spinFree = () => S.roulette.last !== today();
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const spinFree = () => S.roulette.last !== today() || (S.roulette.extra || 0) > 0;
 function spin() {
-  const free = spinFree(); if (!free && S.cr < 100) return { ok: false, why: 'Hoy ya has usado tu tirada gratis. Otra cuesta 100 🪙.' };
-  if (free) S.roulette.last = today(); else S.cr -= 100;
+  const free = spinFree(); if (!free && S.cr < 100) return { ok: false, why: 'Hoy ya has usado tu tirada gratis. Otra cuesta 100 🪙 (o vuelve mañana).' };
+  if (free) { if (S.roulette.last !== today()) S.roulette.last = today(); else S.roulette.extra--; } else S.cr -= 100;
   const i = WHEEL.indexOf(pickW(WHEEL, x => x.w)), extra = WHEEL[i].f() || '';
   addNews('Ruleta de recompensas', `Premio: ${WHEEL[i].n}${extra ? ' · ' + extra : ''}`, { kind: 'shop' }); save(); emit();
   return { ok: true, i, prize: WHEEL[i].n, extra };
 }
+// ---------------------------------------------------------------- recompensas diarias (racha de 7 días)
+const DAILY = [
+  { n: '100 🪙', f: () => { S.cr += 100; } }, { n: '1 M€', f: () => { S.money += 1; } }, { n: '150 🪙', f: () => { S.cr += 150; } },
+  { n: 'Tirada extra en la ruleta', f: () => { S.roulette.extra = (S.roulette.extra || 0) + 1; } }, { n: '250 🪙', f: () => { S.cr += 250; } },
+  { n: 'Jugador misterioso', f: () => { const p = mysteryPlayer(); return p ? `${p.n} (${ovr(p)}) se une a tu equipo` : (S.cr += 300, '+300 🪙'); } },
+  { n: '500 🪙 + 3 M€', f: () => { S.cr += 500; S.money += 3; } },
+];
+const dayNum = d => Math.round(new Date(d + 'T12:00:00').getTime() / 864e5);
+function dailyState() {
+  const d = S.daily || { last: null, streak: 0 }, t = today(), gap = d.last ? dayNum(t) - dayNum(d.last) : 99;
+  const next = gap === 0 ? d.streak : gap === 1 ? d.streak % 7 + 1 : 1;
+  return { ready: gap !== 0, day: next, streak: d.streak, lost: gap > 1 && d.streak > 0 };
+}
+function claimDaily() {
+  const st = dailyState(); if (!st.ready) return { ok: false, why: 'Ya has recogido la recompensa de hoy. ¡Vuelve mañana!' };
+  S.daily = { last: today(), streak: st.day }; const r = DAILY[st.day - 1], extra = r.f() || '';
+  addNews('Recompensa diaria', `Día ${st.day}: ${r.n}${extra ? ' · ' + extra : ''}`, { kind: 'shop' }); save(); emit();
+  return { ok: true, day: st.day, prize: r.n, extra };
+}
+// ofertas del día: tres jugadores rebajados que cambian cada día
+function dayDeals() {
+  if (S.shop.deals && S.shop.deals.d === today() && S.shop.deals.items.every(x => P(x.pid))) return S.shop.deals.items;
+  const lvl = teamRating(S.club), pool = Object.values(S.P).filter(p => !p.ret && p.t !== S.club && !String(p.t).includes('#') && ovr(p) >= lvl - 2 && ovr(p) <= lvl + 10 && willJoin(p).ok);
+  shuffle(pool); S.shop.deals = { d: today(), items: pool.slice(0, 3).map(p => { const off = [0.2, 0.3, 0.4, 0.5][ri(0, 3)]; return { pid: p.id, off, cr: Math.round(crPrice(p) * (1 - off) / 10) * 10, was: crPrice(p) }; }) };
+  save(); return S.shop.deals.items;
+}
+// cambio de divisa entre el dinero del club (€) y las monedas digitales (🪙)
+function exchange(dir) {
+  if (dir === 'toCr') { if (S.money < 1) return { ok: false, why: 'Necesitas al menos 1 M€.' }; S.money -= 1; S.cr += 100; save(); emit(); return { ok: true, msg: '1 M€ → +100 🪙' }; }
+  if (S.cr < 200) return { ok: false, why: 'Necesitas 200 🪙.' }; S.cr -= 200; S.money += 1; save(); emit(); return { ok: true, msg: '200 🪙 → +1 M€' };
+}
+
 // ---------------------------------------------------------------- instalaciones
 function upgrade(k) { const lv = S.fac[k], c = FAC[k].cost[lv]; if (lv >= 5) return { ok: false, why: 'Ya está al máximo.' }; if (S.money < c) return { ok: false, why: `Cuesta ${money(c)}.` }; S.money -= c; S.fac[k]++; S.fin.fac += c; if (k === 'est') S.TM[S.club].stad = S.fac.est; save(); emit(); return { ok: true }; }
 
@@ -687,6 +719,7 @@ function create(o) { // o: {mgr, diff, len, custom?: {name, short, kit, crest, s
 
 window.MGR = {
   get S() { return S; }, load, save, wipe, create, on: f => listeners.add(f), off: f => listeners.delete(f), emit,
+  DAILY, dailyState, claimDaily, dayDeals, exchange, today,
   FORMS, SPOTS, DIFFS, FAC, COMPN, SPECIAL, WHEEL, P, T, squad, youth, ovr, money, potTxt, known, teamObj, table, posOf, uclTable, avail,
   bestXI, lineFor, fixXI, strength, teamRating, simMatch, winnerOf, eventMatches, myFixture, evName, advance, windowOpen, recordFixture,
   askingPrice, wageDemand, willJoin, bid, sign, sell, release, renew, scoutOrder, shopRefresh, shopBuy, special, spin, spinFree, crPrice, upgrade, takeJob, jobOffers,

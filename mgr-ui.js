@@ -14,50 +14,127 @@ const posCls = p => ({ POR: 'gk', DEF: 'df', MED: 'md', DEL: 'fw' }[DB.GROUP[p]]
 const rcls = v => v >= 85 ? 'r5' : v >= 78 ? 'r4' : v >= 70 ? 'r3' : v >= 60 ? 'r2' : 'r1';
 let tab = 'inicio', sub = {}, sort = { k: 'pos', d: 1 };
 
-// ---------------------------------------------------------------- avatar del entrenador
-const SKIN = ['#f3d2b3', '#e8b98f', '#d19a6a', '#a8714a', '#7a4c2e', '#4f3020'];
-const HAIRC = ['#1b120b', '#3b2412', '#7a4a22', '#c9a25a', '#9aa0a6', '#e8e2d6'];
-const OUTC = ['#1d2433', '#0b2a5b', '#5a1020', '#2d4a2a', '#333333', '#e9e9e9', '#7a5a2a', '#1f5bd8'];
+// ---------------------------------------------------------------- avatar del entrenador (cuerpo entero)
+const SKIN = ['#f6dcc4', '#f3d2b3', '#e8b98f', '#d19a6a', '#b98055', '#a8714a', '#7a4c2e', '#4f3020'];
+const HAIRC = ['#1b120b', '#3b2412', '#7a4a22', '#a0522d', '#c9a25a', '#e7cf8f', '#9aa0a6', '#e8e2d6', '#b03a2e', '#2b5bb8'];
+const OUTC = ['#1d2433', '#0b2a5b', '#5a1020', '#2d4a2a', '#333333', '#e9e9e9', '#7a5a2a', '#1f5bd8', '#c8102e', '#f2c230', '#6b2fa3', '#0f7a6a', '#e86f9a', '#ff7a1a'];
+const PANTC = ['#1d2433', '#222222', '#3a4f7a', '#5b6b82', '#7a5a2a', '#c9b48a', '#e9e9e9', '#2d4a2a', '#5a1020', '#0b2a5b'];
+// [valor, nombre, precio en 🪙 (0 = gratis)]
 const CLOSET = {
-  outfit: [['traje', 'Traje', 0], ['chandal', 'Chándal', 0], ['polo', 'Polo del club', 0], ['abrigo', 'Abrigo largo', 300], ['gala', 'Traje de gala', 600], ['plumas', 'Plumífero', 250]],
-  hair: [['corto', 'Corto', 0], ['rapado', 'Rapado', 0], ['largo', 'Largo', 0], ['moño', 'Moño', 0], ['calvo', 'Calvo', 0], ['tupe', 'Tupé', 0], ['rizado', 'Rizado', 0]],
-  beard: [['no', 'Sin barba', 0], ['barba', 'Barba', 0], ['perilla', 'Perilla', 0], ['bigote', 'Bigote', 0], ['dias', 'De tres días', 0]],
-  glasses: [['no', 'Sin gafas', 0], ['gafas', 'Gafas', 0], ['sol', 'Gafas de sol', 200]],
-  hat: [['no', 'Nada', 0], ['gorra', 'Gorra', 150], ['boina', 'Boina', 250], ['cascos', 'Auriculares', 180]],
-  tie: [['no', 'Sin corbata', 0], ['roja', 'Corbata roja', 0], ['azul', 'Corbata azul', 0], ['negra', 'Corbata negra', 0], ['dorada', 'Corbata dorada', 350], ['pajarita', 'Pajarita', 400]],
+  build: [['delgado', 'Delgado', 0], ['normal', 'Normal', 0], ['fuerte', 'Fuerte', 0], ['grande', 'Corpulento', 0]],
+  height: [['baja', 'Bajo', 0], ['media', 'Medio', 0], ['alta', 'Alto', 0]],
+  eyes: [['normal', 'Normales', 0], ['grandes', 'Grandes', 0], ['rasgados', 'Rasgados', 0], ['cansados', 'Cansados', 0], ['guiño', 'Guiño', 120]],
+  brows: [['normal', 'Normales', 0], ['gruesas', 'Gruesas', 0], ['finas', 'Finas', 0], ['enfado', 'Enfadado', 0]],
+  mouth: [['sonrisa', 'Sonrisa', 0], ['seria', 'Seria', 0], ['risa', 'Risa', 0], ['grito', 'Gritando', 100]],
+  hair: [['corto', 'Corto', 0], ['rapado', 'Rapado', 0], ['largo', 'Largo', 0], ['moño', 'Moño', 0], ['calvo', 'Calvo', 0], ['tupe', 'Tupé', 0], ['rizado', 'Rizado', 0], ['raya', 'Con raya', 0], ['coleta', 'Coleta', 0], ['afro', 'Afro', 150], ['cresta', 'Cresta', 200], ['melena', 'Melena', 150], ['mohicano', 'Mohicano', 250]],
+  beard: [['no', 'Sin barba', 0], ['barba', 'Barba', 0], ['perilla', 'Perilla', 0], ['bigote', 'Bigote', 0], ['dias', 'De tres días', 0], ['larga', 'Barba larga', 150], ['patillas', 'Patillas', 100]],
+  outfit: [['traje', 'Traje', 0], ['chandal', 'Chándal', 0], ['polo', 'Polo del club', 0], ['camisa', 'Camisa', 0], ['jersey', 'Jersey', 0], ['sudadera', 'Sudadera', 150], ['chaleco', 'Chaleco', 200], ['plumas', 'Plumífero', 250], ['abrigo', 'Abrigo largo', 300], ['gala', 'Traje de gala', 600], ['oro', 'Chaqueta dorada', 900]],
+  tie: [['no', 'Sin corbata', 0], ['roja', 'Corbata roja', 0], ['azul', 'Corbata azul', 0], ['negra', 'Corbata negra', 0], ['rayas', 'Corbata de rayas', 150], ['dorada', 'Corbata dorada', 350], ['pajarita', 'Pajarita', 400]],
+  pants: [['traje', 'De traje', 0], ['vaqueros', 'Vaqueros', 0], ['chinos', 'Chinos', 0], ['chandal', 'De chándal', 0], ['cortos', 'Pantalón corto', 0], ['cuadros', 'De cuadros', 250]],
+  shoes: [['negros', 'Zapatos negros', 0], ['marrones', 'Zapatos marrones', 0], ['deportivas', 'Deportivas', 0], ['botas', 'Botas de fútbol', 150], ['rojas', 'Zapatillas rojas', 200], ['oro', 'Mocasines dorados', 500]],
+  glasses: [['no', 'Sin gafas', 0], ['gafas', 'Gafas', 0], ['cuadradas', 'Gafas cuadradas', 0], ['sol', 'Gafas de sol', 200], ['aviador', 'Gafas de aviador', 300]],
+  hat: [['no', 'Nada', 0], ['gorra', 'Gorra', 150], ['boina', 'Boina', 250], ['cascos', 'Auriculares', 180], ['lana', 'Gorro de lana', 120], ['sombrero', 'Sombrero', 350], ['corona', 'Corona', 1200]],
+  acc: [['no', 'Nada', 0], ['silbato', 'Silbato', 0], ['libreta', 'Libreta de tácticas', 0], ['reloj', 'Reloj', 100], ['bufanda', 'Bufanda del club', 150], ['balon', 'Balón', 100], ['cadena', 'Cadena de oro', 400], ['trofeo', 'Trofeo', 800]],
 };
-const defLook = () => ({ skin: 1, hair: 'corto', hairC: 0, beard: 'no', outfit: 'traje', outC: 0, tie: 'roja', glasses: 'no', hat: 'no' });
-function avatar(L, size) {
-  L = Object.assign(defLook(), L || {}); const sk = SKIN[L.skin] || SKIN[1], hc = HAIRC[L.hairC] || HAIRC[0], oc = OUTC[L.outC] || OUTC[0];
-  let body = '', hair = '', face = '';
-  const shirt = L.outfit === 'chandal' || L.outfit === 'polo' || L.outfit === 'plumas' ? oc : '#f4f4f4';
-  // cuerpo
-  if (L.outfit === 'traje' || L.outfit === 'gala' || L.outfit === 'abrigo') {
-    const jc = L.outfit === 'gala' ? '#111' : oc;
-    body = `<path d="M14 100 Q16 74 50 70 Q84 74 86 100Z" fill="${L.outfit === 'abrigo' ? jc : jc}"/><path d="M40 70 L50 92 L60 70Z" fill="${shirt}"/><path d="M40 70 L46 84 L38 80 L42 70Z M60 70 L54 84 L62 80 L58 70Z" fill="#00000040"/>`;
-    if (L.tie === 'pajarita') body += `<path d="M44 74 L50 77 L56 74 L56 80 L50 77 L44 80Z" fill="#111"/>`;
-    else if (L.tie !== 'no') body += `<path d="M48 73 L52 73 L54 90 L50 95 L46 90Z" fill="${{ roja: '#c8102e', azul: '#1f5bd8', negra: '#111', dorada: '#e2b33c' }[L.tie]}"/>`;
-    if (L.outfit === 'abrigo') body += `<path d="M14 100 Q15 80 30 74 L36 100Z M86 100 Q85 80 70 74 L64 100Z" fill="#00000030"/>`;
-  } else if (L.outfit === 'chandal') body = `<path d="M14 100 Q16 74 50 70 Q84 74 86 100Z" fill="${oc}"/><path d="M50 72 V100" stroke="#ffffffaa" stroke-width="1.6"/><path d="M22 84 L18 100 M78 84 L82 100" stroke="#ffffff" stroke-width="3"/><path d="M42 70 Q50 76 58 70" fill="none" stroke="#ffffff" stroke-width="2.4"/>`;
-  else if (L.outfit === 'plumas') body = `<path d="M12 100 Q14 72 50 68 Q86 72 88 100Z" fill="${oc}"/><path d="M16 86 H84 M14 94 H86 M20 78 H80" stroke="#00000033" stroke-width="2"/><path d="M50 70 V100" stroke="#00000055" stroke-width="1.6"/><path d="M40 68 Q50 74 60 68 L60 72 Q50 78 40 72Z" fill="#00000040"/>`;
-  else body = `<path d="M14 100 Q16 74 50 70 Q84 74 86 100Z" fill="${oc}"/><path d="M42 70 L50 80 L58 70" fill="none" stroke="#ffffff" stroke-width="2.4"/><circle cx="50" cy="84" r="1.4" fill="#fff"/>`;
-  // pelo
+const CLOSET_N = { skin: 'Piel', build: 'Complexión', height: 'Altura', eyes: 'Ojos', brows: 'Cejas', mouth: 'Boca', beard: 'Barba', hair: 'Peinado', hairC: 'Color de pelo', outfit: 'Parte de arriba', outC: 'Color de arriba', tie: 'Corbata', pants: 'Pantalón', pantC: 'Color del pantalón', shoes: 'Calzado', glasses: 'Gafas', hat: 'Cabeza', acc: 'Complementos' };
+const CLOSET_G = [['Cuerpo', ['skin', 'build', 'height']], ['Cara', ['eyes', 'brows', 'mouth', 'beard']], ['Pelo', ['hair', 'hairC']], ['Arriba', ['outfit', 'outC', 'tie']], ['Abajo', ['pants', 'pantC', 'shoes']], ['Complementos', ['glasses', 'hat', 'acc']]];
+const CLOSET_C = { skin: SKIN, hairC: HAIRC, outC: OUTC, pantC: PANTC };
+const defLook = () => ({ skin: 2, build: 'normal', height: 'media', eyes: 'normal', brows: 'normal', mouth: 'sonrisa', hair: 'corto', hairC: 0, beard: 'no', outfit: 'traje', outC: 0, tie: 'roja', pants: 'traje', pantC: 0, shoes: 'negros', glasses: 'no', hat: 'no', acc: 'no' });
+let avN = 0;
+function figure(L, club) {
+  const sk = SKIN[L.skin] || SKIN[2], hc = HAIRC[L.hairC] || HAIRC[0], oc = L.outfit === 'oro' ? '#d9a521' : (OUTC[L.outC] || OUTC[0]), pc = PANTC[L.pantC] || PANTC[0];
+  const w = { delgado: 0.84, normal: 1, fuerte: 1.12, grande: 1.26 }[L.build] || 1, hf = { baja: 0.86, media: 1, alta: 1.13 }[L.height] || 1, LL = 56 * hf, y2 = 112 + LL;
+  const X = d => (50 + d * w).toFixed(1), kc = club || { p: oc, s: '#fff' };
+  const suit = ['traje', 'gala', 'abrigo', 'oro'].includes(L.outfit), jc = L.outfit === 'gala' ? '#111' : oc;
+  const top = { chandal: oc, polo: kc.p, camisa: '#f4f4f4', jersey: oc, sudadera: oc, chaleco: '#f4f4f4', plumas: oc }[L.outfit] || jc;
+  const sleeve = L.outfit === 'chaleco' ? '#f4f4f4' : L.outfit === 'camisa' ? '#f4f4f4' : top;
+  let g = '';
+  // piernas y calzado
+  const pants = L.pants === 'traje' ? (suit ? jc : pc) : pc, legT = L.pants === 'cortos' ? 112 + LL * 0.38 : y2;
+  g += `<rect x="${X(-15)}" y="110" width="${(13 * w + 0).toFixed(1)}" height="${(legT - 110).toFixed(1)}" fill="${L.pants === 'vaqueros' && pc === PANTC[0] ? '#3a4f7a' : pants}"/><rect x="${(52).toFixed(1)}" y="110" width="${(13 * w).toFixed(1)}" height="${(legT - 110).toFixed(1)}" fill="${L.pants === 'vaqueros' && pc === PANTC[0] ? '#3a4f7a' : pants}"/>`;
+  if (L.pants === 'cuadros') g += `<g stroke="#00000040" stroke-width="1.2">${[0, 1, 2, 3, 4, 5].map(i => `<path d="M${X(-15)} ${118 + i * 9 * hf} H${X(15)}"/>`).join('')}<path d="M${X(-9)} 110 V${y2} M${X(9)} 110 V${y2}"/></g>`;
+  if (L.pants === 'chandal') g += `<path d="M${X(-14)} 112 V${y2} M${X(14)} 112 V${y2}" stroke="#ffffff" stroke-width="1.6"/>`;
+  if (L.pants === 'vaqueros') g += `<path d="M${X(-8.5)} 114 V${y2 - 2} M${X(8.5)} 114 V${y2 - 2}" stroke="#00000030" stroke-width=".8"/>`;
+  if (L.pants === 'cortos') g += `<rect x="${X(-13)}" y="${legT.toFixed(1)}" width="${(10 * w).toFixed(1)}" height="${(y2 - legT).toFixed(1)}" fill="${sk}"/><rect x="${(53 + 0.0).toFixed(1)}" y="${legT.toFixed(1)}" width="${(10 * w).toFixed(1)}" height="${(y2 - legT).toFixed(1)}" fill="${sk}"/><rect x="${X(-13)}" y="${(y2 - 12).toFixed(1)}" width="${(10 * w).toFixed(1)}" height="12" fill="#f4f4f4"/><rect x="53" y="${(y2 - 12).toFixed(1)}" width="${(10 * w).toFixed(1)}" height="12" fill="#f4f4f4"/>`;
+  const shoe = { negros: '#151515', marrones: '#6b3f1d', deportivas: '#f4f4f4', botas: '#111', rojas: '#d0202a', oro: '#e2b33c' }[L.shoes] || '#151515';
+  g += `<ellipse cx="${X(-9)}" cy="${(y2 + 2).toFixed(1)}" rx="${(9 * Math.min(w, 1.1)).toFixed(1)}" ry="4.6" fill="${shoe}"/><ellipse cx="${X(9)}" cy="${(y2 + 2).toFixed(1)}" rx="${(9 * Math.min(w, 1.1)).toFixed(1)}" ry="4.6" fill="${shoe}"/>`;
+  if (L.shoes === 'deportivas' || L.shoes === 'rojas') g += `<path d="M${X(-15)} ${(y2 + 3).toFixed(1)} H${X(-3)} M${X(3)} ${(y2 + 3).toFixed(1)} H${X(15)}" stroke="${L.shoes === 'rojas' ? '#fff' : '#c8102e'}" stroke-width="1.4"/>`;
+  if (L.shoes === 'botas') g += `<g fill="#fff">${[-13, -9, -5, 5, 9, 13].map(d => `<circle cx="${X(d)}" cy="${(y2 + 6).toFixed(1)}" r=".9"/>`).join('')}</g>`;
+  // cinturón
+  if (!['chandal', 'cortos'].includes(L.pants) && !['abrigo', 'plumas', 'sudadera'].includes(L.outfit)) g += `<rect x="${X(-16)}" y="107" width="${(32 * w).toFixed(1)}" height="4" fill="#1a1a1a"/><rect x="48" y="107" width="4" height="4" fill="#c9a25a"/>`;
+  // brazos (detrás del torso) y manos
+  const arm = d => `<path d="M${X(d * 21)} 58 L${X(d * 25)} 104" stroke="${sleeve}" stroke-width="${(9.5 * w).toFixed(1)}" stroke-linecap="round"/>`;
+  g += arm(-1) + arm(1) + `<circle cx="${X(-25)}" cy="110" r="4.6" fill="${sk}"/><circle cx="${X(25)}" cy="110" r="4.6" fill="${sk}"/>`;
+  // torso
+  const bottom = L.outfit === 'abrigo' ? 140 : 112;
+  g += `<path d="M${X(-21)} 60 Q${X(-21)} 52 ${X(-11)} 51 L${X(11)} 51 Q${X(21)} 52 ${X(21)} 60 L${X(17)} ${bottom} L${X(-17)} ${bottom}Z" fill="${top}"/>`;
+  if (suit) {
+    g += `<path d="M44 51 L50 74 L56 51Z" fill="#f4f4f4"/><path d="M44 51 L48 66 L42 62 L43 51Z M56 51 L52 66 L58 62 L57 51Z" fill="#00000040"/><circle cx="50" cy="86" r="1.2" fill="#00000060"/><circle cx="50" cy="96" r="1.2" fill="#00000060"/>`;
+    if (L.outfit === 'oro') g += `<path d="M${X(-21)} 60 L${X(-17)} 112 M${X(21)} 60 L${X(17)} 112" stroke="#fff3" stroke-width="2"/>`;
+  } else if (L.outfit === 'chandal') g += `<path d="M50 53 V112" stroke="#ffffffaa" stroke-width="1.4"/><path d="M44 51 Q50 56 56 51" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M${X(-21)} 62 L${X(-23)} 100 M${X(21)} 62 L${X(23)} 100" stroke="#fff" stroke-width="2"/>`;
+  else if (L.outfit === 'polo') g += `<path d="M44 51 L50 60 L56 51" fill="none" stroke="${kc.s}" stroke-width="2.4"/><circle cx="50" cy="64" r="1.2" fill="${kc.s}"/><rect x="${X(9)}" y="64" width="7" height="8" rx="2" fill="${kc.s}" opacity=".85"/>`;
+  else if (L.outfit === 'camisa') g += `<path d="M44 51 L50 58 L56 51" fill="#e4e4e4"/><path d="M50 58 V112" stroke="#00000022" stroke-width="1"/>${[66, 78, 90, 102].map(y => `<circle cx="50" cy="${y}" r=".9" fill="#999"/>`).join('')}<path d="M${X(-21)} 58 L${X(-24)} 100" stroke="${oc}" stroke-width="0"/>`;
+  else if (L.outfit === 'jersey') g += `<path d="M43 51 Q50 58 57 51" fill="none" stroke="#00000040" stroke-width="2.4"/><path d="M${X(-17)} 106 H${X(17)}" stroke="#00000030" stroke-width="3"/>`;
+  else if (L.outfit === 'sudadera') g += `<path d="M42 51 Q50 62 58 51" fill="#00000030"/><rect x="${X(-10)}" y="88" width="${(20 * w).toFixed(1)}" height="12" rx="3" fill="#00000025"/><path d="M47 56 V68 M53 56 V68" stroke="#fff" stroke-width="1"/>`;
+  else if (L.outfit === 'chaleco') g += `<path d="M${X(-17)} 53 L48 53 L50 70 L52 53 L${X(17)} 53 L${X(17)} 110 L${X(-17)} 110Z" fill="${oc}"/>${[78, 88, 98].map(y => `<circle cx="50" cy="${y}" r="1" fill="#00000070"/>`).join('')}`;
+  else if (L.outfit === 'plumas') g += `<g stroke="#00000033" stroke-width="2">${[64, 76, 88, 100].map(y => `<path d="M${X(-20)} ${y} H${X(20)}"/>`).join('')}</g><path d="M50 52 V112" stroke="#00000055" stroke-width="1.4"/>`;
+  if (suit || L.outfit === 'camisa' || L.outfit === 'chaleco') {
+    if (L.tie === 'pajarita') g += `<path d="M44 53 L50 56 L56 53 L56 59 L50 56 L44 59Z" fill="#111"/>`;
+    else if (L.tie !== 'no') { const tc = { roja: '#c8102e', azul: '#1f5bd8', negra: '#111', dorada: '#e2b33c', rayas: '#0b2a5b' }[L.tie] || '#c8102e'; g += `<path d="M48 52 L52 52 L54 76 L50 81 L46 76Z" fill="${tc}"/>${L.tie === 'rayas' ? '<path d="M47 60 L53 58 M46.6 66 L53.4 64 M46.4 72 L53.6 70" stroke="#e9e9e9" stroke-width="1.3"/>' : ''}`; }
+  }
+  // complementos del cuerpo
+  if (L.acc === 'bufanda') g += `<path d="M38 50 Q50 58 62 50 L62 55 Q50 63 38 55Z" fill="${kc.p}"/><rect x="${X(-12)}" y="54" width="6" height="26" fill="${kc.p}"/><path d="M${X(-12)} 62 h6 M${X(-12)} 70 h6" stroke="${kc.s}" stroke-width="2.5"/>`;
+  if (L.acc === 'silbato') g += `<path d="M44 50 Q50 76 56 50" fill="none" stroke="#c8102e" stroke-width="1.2"/><rect x="47" y="72" width="7" height="4" rx="2" fill="#c0c4c8"/>`;
+  if (L.acc === 'cadena') g += `<path d="M43 50 Q50 70 57 50" fill="none" stroke="#e2b33c" stroke-width="2"/><circle cx="50" cy="67" r="2.6" fill="#e2b33c"/>`;
+  if (L.acc === 'reloj') g += `<rect x="${(+X(25) - 4).toFixed(1)}" y="100" width="8" height="4" rx="1" fill="#c0c4c8"/>`;
+  if (L.acc === 'libreta') g += `<rect x="${(+X(-25) - 9).toFixed(1)}" y="98" width="12" height="16" rx="1.5" fill="#f2efe4" stroke="#555" stroke-width=".8"/><path d="M${(+X(-25) - 7).toFixed(1)} 104 h7 M${(+X(-25) - 7).toFixed(1)} 108 h5" stroke="#1f5bd8" stroke-width=".9"/>`;
+  if (L.acc === 'balon') g += `<circle cx="${(+X(25) + 6).toFixed(1)}" cy="${(y2 - 4).toFixed(1)}" r="8" fill="#fff" stroke="#222" stroke-width=".8"/><path d="M${(+X(25) + 6).toFixed(1)} ${(y2 - 7).toFixed(1)} l3 2 -1 3.4 h-4 l-1 -3.4z" fill="#222"/>`;
+  if (L.acc === 'trofeo') g += `<g transform="translate(${(+X(25) - 1).toFixed(1)} 92)"><path d="M-6 0 H6 Q6 10 0 12 Q-6 10 -6 0Z" fill="#e2b33c"/><rect x="-1.5" y="12" width="3" height="5" fill="#e2b33c"/><rect x="-5" y="17" width="10" height="3" fill="#7a5a2a"/></g>`;
+  // cabeza: cuello, cara, pelo, barba, gafas, sombrero
+  g += `<rect x="46" y="40" width="8" height="12" fill="${sk}"/>`;
   const H = {
     corto: `<path d="M30 42 Q30 20 50 19 Q70 20 70 42 Q68 30 50 29 Q32 30 30 42Z" fill="${hc}"/>`,
     rapado: `<path d="M31 40 Q31 22 50 21 Q69 22 69 40 Q66 29 50 28 Q34 29 31 40Z" fill="${hc}" opacity=".55"/>`,
-    largo: `<path d="M28 60 Q24 18 50 18 Q76 18 72 60 Q70 40 66 32 Q50 34 34 32 Q30 40 28 60Z" fill="${hc}"/>`,
+    largo: `<path d="M28 62 Q24 18 50 18 Q76 18 72 62 Q70 40 66 32 Q50 34 34 32 Q30 40 28 62Z" fill="${hc}"/>`,
+    melena: `<path d="M26 72 Q20 16 50 16 Q80 16 74 72 Q72 44 66 32 Q50 35 34 32 Q28 44 26 72Z" fill="${hc}"/>`,
     moño: `<circle cx="50" cy="15" r="7" fill="${hc}"/><path d="M30 42 Q30 20 50 19 Q70 20 70 42 Q68 30 50 29 Q32 30 30 42Z" fill="${hc}"/>`,
+    coleta: `<path d="M68 34 Q82 40 76 62 Q74 48 66 40Z" fill="${hc}"/><path d="M30 42 Q30 20 50 19 Q70 20 70 42 Q68 30 50 29 Q32 30 30 42Z" fill="${hc}"/>`,
     calvo: `<path d="M30 46 Q29 36 33 34 L33 46Z M70 46 Q71 36 67 34 L67 46Z" fill="${hc}"/>`,
     tupe: `<path d="M30 42 Q28 14 52 12 Q74 14 70 42 Q68 26 52 25 Q34 27 30 42Z" fill="${hc}"/>`,
+    raya: `<path d="M30 42 Q30 19 50 18 Q70 19 70 42 Q68 28 44 28 Q32 30 30 42Z" fill="${hc}"/><path d="M42 19 Q41 24 44 28" stroke="#00000050" stroke-width="1.2" fill="none"/>`,
     rizado: [32, 40, 48, 56, 64, 36, 44, 52, 60, 68].map((x, i) => `<circle cx="${x}" cy="${i < 5 ? 22 : 28}" r="7" fill="${hc}"/>`).join(''),
+    afro: `<circle cx="50" cy="28" r="25" fill="${hc}"/>`,
+    cresta: `<path d="M30 42 Q31 30 34 30 L34 42Z M70 42 Q69 30 66 30 L66 42Z" fill="${hc}" opacity=".5"/><path d="M42 30 L46 6 L50 22 L54 6 L58 30Z" fill="${hc}"/>`,
+    mohicano: `<path d="M44 30 Q46 2 50 0 Q54 2 56 30Z" fill="${hc}"/>`,
   };
-  hair = H[L.hair] || H.corto;
-  const bd = { barba: `<path d="M33 48 Q34 68 50 70 Q66 68 67 48 Q62 60 50 61 Q38 60 33 48Z" fill="${hc}"/>`, perilla: `<path d="M45 58 Q50 66 55 58 Q50 61 45 58Z" fill="${hc}"/>`, bigote: `<path d="M42 53 Q50 50 58 53 Q50 55 42 53Z" fill="${hc}"/>`, dias: `<path d="M34 50 Q36 66 50 68 Q64 66 66 50 Q60 60 50 61 Q40 60 34 50Z" fill="${hc}" opacity=".35"/>` }[L.beard] || '';
-  face = `<rect x="44" y="58" width="12" height="14" fill="${sk}"/><ellipse cx="50" cy="44" rx="19" ry="23" fill="${sk}"/><ellipse cx="31" cy="46" rx="3" ry="5" fill="${sk}"/><ellipse cx="69" cy="46" rx="3" ry="5" fill="${sk}"/>
-    <circle cx="43" cy="44" r="2" fill="#1b1b1b"/><circle cx="57" cy="44" r="2" fill="#1b1b1b"/><path d="M40 38 Q43 36 46 38 M54 38 Q57 36 60 38" stroke="${hc}" stroke-width="1.8" fill="none"/><path d="M50 46 L48 52 L51 52" stroke="#00000044" stroke-width="1.3" fill="none"/><path d="M45 57 Q50 60 55 57" stroke="#7a2e2e" stroke-width="1.6" fill="none"/>`;
-  const gl = { gafas: `<g fill="none" stroke="#222" stroke-width="1.6"><circle cx="43" cy="44" r="5"/><circle cx="57" cy="44" r="5"/><path d="M48 44 H52"/></g>`, sol: `<g fill="#111"><rect x="37" y="40" width="11" height="7" rx="3"/><rect x="52" y="40" width="11" height="7" rx="3"/><path d="M48 43 H52" stroke="#111" stroke-width="1.6"/></g>` }[L.glasses] || '';
-  const hat = { gorra: `<path d="M29 34 Q30 16 50 15 Q70 16 71 34Z" fill="${oc}"/><path d="M29 33 Q50 30 82 36 Q60 38 29 36Z" fill="#00000055"/>`, boina: `<ellipse cx="50" cy="24" rx="23" ry="9" fill="#5a3a22"/><circle cx="50" cy="15" r="2" fill="#5a3a22"/>`, cascos: `<path d="M28 46 Q28 14 50 14 Q72 14 72 46" stroke="#222" stroke-width="4" fill="none"/><rect x="24" y="40" width="8" height="14" rx="3" fill="#222"/><rect x="68" y="40" width="8" height="14" rx="3" fill="#222"/>` }[L.hat] || '';
-  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#16263a"/><clipPath id="avc"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#avc)">${body}${face}${bd}${L.hat === 'no' ? hair : ''}${gl}${hat}${L.hat !== 'no' && L.hat !== 'cascos' ? '' : L.hat === 'cascos' ? hair : ''}</g></svg>`;
+  const eyes = { normal: `<circle cx="43" cy="44" r="2" fill="#1b1b1b"/><circle cx="57" cy="44" r="2" fill="#1b1b1b"/>`, grandes: `<ellipse cx="43" cy="44" rx="3.6" ry="3" fill="#fff"/><ellipse cx="57" cy="44" rx="3.6" ry="3" fill="#fff"/><circle cx="43.5" cy="44.3" r="1.9" fill="#2b1b10"/><circle cx="57.5" cy="44.3" r="1.9" fill="#2b1b10"/>`, rasgados: `<path d="M40 44 Q43 42 46 44 M54 44 Q57 42 60 44" stroke="#1b1b1b" stroke-width="1.8" fill="none"/>`, cansados: `<circle cx="43" cy="44.5" r="1.8" fill="#1b1b1b"/><circle cx="57" cy="44.5" r="1.8" fill="#1b1b1b"/><path d="M40 43 H46 M54 43 H60" stroke="${sk}" stroke-width="2.4"/><path d="M40.5 47.5 Q43 49 45.5 47.5 M54.5 47.5 Q57 49 59.5 47.5" stroke="#00000030" stroke-width="1" fill="none"/>`, guiño: `<circle cx="43" cy="44" r="2" fill="#1b1b1b"/><path d="M54 44 Q57 46 60 44" stroke="#1b1b1b" stroke-width="1.8" fill="none"/>` }[L.eyes] || '';
+  const brows = { normal: `<path d="M40 38 Q43 36 46 38 M54 38 Q57 36 60 38" stroke="${hc}" stroke-width="1.8" fill="none"/>`, gruesas: `<path d="M39.5 38 Q43 35.5 46.5 38 M53.5 38 Q57 35.5 60.5 38" stroke="${hc}" stroke-width="3.2" fill="none"/>`, finas: `<path d="M40 37.5 Q43 36 46 37.5 M54 37.5 Q57 36 60 37.5" stroke="${hc}" stroke-width="1" fill="none"/>`, enfado: `<path d="M40 36 L46 39 M54 39 L60 36" stroke="${hc}" stroke-width="2.2" fill="none"/>` }[L.brows] || '';
+  const mouth = { sonrisa: `<path d="M45 57 Q50 60 55 57" stroke="#7a2e2e" stroke-width="1.6" fill="none"/>`, seria: `<path d="M45.5 58 H54.5" stroke="#7a2e2e" stroke-width="1.6"/>`, risa: `<path d="M44 56 Q50 63 56 56Z" fill="#7a2e2e"/><path d="M45.5 56.5 H54.5" stroke="#fff" stroke-width="1.2"/>`, grito: `<ellipse cx="50" cy="58" rx="3.6" ry="4.2" fill="#5a1a1a"/>` }[L.mouth] || '';
+  const bd = { barba: `<path d="M33 48 Q34 68 50 70 Q66 68 67 48 Q62 60 50 61 Q38 60 33 48Z" fill="${hc}"/>`, larga: `<path d="M33 48 Q32 80 50 84 Q68 80 67 48 Q62 60 50 61 Q38 60 33 48Z" fill="${hc}"/>`, perilla: `<path d="M45 61 Q50 69 55 61 Q50 64 45 61Z" fill="${hc}"/>`, bigote: `<path d="M42 53 Q50 50 58 53 Q50 55 42 53Z" fill="${hc}"/>`, dias: `<path d="M34 50 Q36 66 50 68 Q64 66 66 50 Q60 60 50 61 Q40 60 34 50Z" fill="${hc}" opacity=".35"/>`, patillas: `<path d="M31 40 L35 40 L35 56 L31 52Z M69 40 L65 40 L65 56 L69 52Z" fill="${hc}"/>` }[L.beard] || '';
+  const gl = { gafas: `<g fill="none" stroke="#222" stroke-width="1.6"><circle cx="43" cy="44" r="5"/><circle cx="57" cy="44" r="5"/><path d="M48 44 H52"/></g>`, cuadradas: `<g fill="none" stroke="#222" stroke-width="1.8"><rect x="37.5" y="40" width="11" height="8" rx="1"/><rect x="51.5" y="40" width="11" height="8" rx="1"/><path d="M48.5 44 H51.5"/></g>`, sol: `<g fill="#111"><rect x="37" y="40" width="11" height="7" rx="3"/><rect x="52" y="40" width="11" height="7" rx="3"/><path d="M48 43 H52" stroke="#111" stroke-width="1.6"/></g>`, aviador: `<g fill="#3d2a12" fill-opacity=".85" stroke="#c9a25a" stroke-width="1"><path d="M37 41 H48 Q48 49 42 49 Q37 49 37 41Z"/><path d="M52 41 H63 Q63 49 58 49 Q52 49 52 41Z"/><path d="M48 42 H52" fill="none"/></g>` }[L.glasses] || '';
+  const hat = { gorra: `<path d="M29 34 Q30 16 50 15 Q70 16 71 34Z" fill="${oc}"/><path d="M29 33 Q50 30 82 36 Q60 38 29 36Z" fill="#00000055"/>`, boina: `<ellipse cx="50" cy="24" rx="23" ry="9" fill="#5a3a22"/><circle cx="50" cy="15" r="2" fill="#5a3a22"/>`, cascos: `<path d="M28 46 Q28 14 50 14 Q72 14 72 46" stroke="#222" stroke-width="4" fill="none"/><rect x="24" y="40" width="8" height="14" rx="3" fill="#222"/><rect x="68" y="40" width="8" height="14" rx="3" fill="#222"/>`, lana: `<path d="M29 36 Q29 12 50 12 Q71 12 71 36Z" fill="${oc}"/><rect x="28" y="31" width="44" height="7" rx="3" fill="#00000035"/><circle cx="50" cy="10" r="5" fill="#f4f4f4"/>`, sombrero: `<ellipse cx="50" cy="30" rx="30" ry="6" fill="#2a2018"/><path d="M36 30 Q36 10 50 10 Q64 10 64 30Z" fill="#2a2018"/><rect x="36" y="24" width="28" height="4" fill="#7a2e2e"/>`, corona: `<path d="M33 30 L35 14 L42 22 L50 10 L58 22 L65 14 L67 30Z" fill="#e2b33c" stroke="#b8861b" stroke-width="1"/><circle cx="50" cy="22" r="2" fill="#c8102e"/><circle cx="41" cy="25" r="1.5" fill="#1f5bd8"/><circle cx="59" cy="25" r="1.5" fill="#1f5bd8"/>` }[L.hat] || '';
+  const hairLayer = H[L.hair] || H.corto, showHair = L.hat === 'no' || L.hat === 'cascos' || L.hat === 'corona';
+  const head = `<ellipse cx="50" cy="44" rx="19" ry="23" fill="${sk}"/><ellipse cx="31" cy="46" rx="3" ry="5" fill="${sk}"/><ellipse cx="69" cy="46" rx="3" ry="5" fill="${sk}"/>${eyes}${brows}<path d="M50 46 L48 52 L51 52" stroke="#00000044" stroke-width="1.3" fill="none"/>${mouth}${bd}${showHair || ['largo', 'melena', 'coleta', 'afro'].includes(L.hair) ? (L.hair === 'afro' && !showHair ? '' : hairLayer) : ''}${gl}${hat}`;
+  // la cara se dibuja en coordenadas de 100x100 y se coloca encima del cuello
+  g += `<g transform="translate(50 30) scale(.68) translate(-50 -44)">${L.hair === 'afro' && showHair ? H.afro : ''}${head}</g>`;
+  return { g, y2 };
+}
+function avatar(L, size, full, club) {
+  L = Object.assign(defLook(), L || {}); const id = 'avc' + (++avN), f = figure(L, club);
+  if (full) return `<svg viewBox="0 -4 100 ${Math.ceil(f.y2 + 12)}" width="${Math.round(size * 0.6)}" height="${size}" class="coachfull" aria-hidden="true"><ellipse cx="50" cy="${(f.y2 + 6).toFixed(1)}" rx="30" ry="4" fill="#00000040"/>${f.g}</svg>`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="#16263a"/><g clip-path="url(#${id})"><svg x="0" y="0" width="100" height="100" viewBox="20 2 60 60">${f.g}</svg></g></svg>`;
+}
+const avatarURL = (L, club) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatar(L, 128, false, club).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+// armario: pestañas por zona del cuerpo
+let cloTab = 'Cuerpo';
+function closetHTML(L, own, act, wizard) {
+  const has = (k, v, cr) => !cr || own.includes(v) || own.includes(k + ':' + v);
+  const grp = CLOSET_G.find(g => g[0] === cloTab) || CLOSET_G[0];
+  return `<div class="clotabs">${CLOSET_G.map(([n]) => `<button type="button" data-act="clotab" data-v="${n}" aria-selected="${n === grp[0]}">${n}</button>`).join('')}</div>` + grp[1].map(k => {
+    const title = CLOSET_N[k], arr = CLOSET_C[k];
+    if (arr) return `<h4>${title}</h4><div class="clo sw">${arr.map((c, i) => `<button type="button" class="${L[k] === i ? 'on' : ''}" style="background:${c}" data-act="${act}" data-k="${k}" data-v="${i}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
+    return `<h4>${title}</h4><div class="clo">${CLOSET[k].map(([v, n, cr]) => { const ok = has(k, v, cr); return `<button type="button" class="${L[k] === v ? 'on' : ''} ${ok ? '' : 'lock'}" data-act="${act}" data-k="${k}" data-v="${v}" data-cr="${ok ? 0 : cr}" ${wizard && !ok ? 'disabled title="Se compra con monedas en el armario"' : ''}>${esc(n)}${ok ? '' : ` · ${cr} 🪙`}</button>`; }).join('')}</div>`;
+  }).join('');
 }
 
 // ---------------------------------------------------------------- piezas comunes
@@ -233,12 +310,26 @@ function vTienda() {
   if (!s.shop.items || !s.shop.items.length) G.shopRefresh();
   const fl = s.shop.flash && s.shop.flash.until >= s.ci && G.P(s.shop.flash.pid) && G.P(s.shop.flash.pid).t !== s.club ? s.shop.flash : null;
   const card = (p, cr, extra) => `<div class="shopc"><div class="sc1"><b class="ovr ${rcls(ovr(p))}">${ovr(p)}</b><span class="pos ${posCls(p.pos)}">${p.pos}</span></div><b>${esc(p.n)}</b><small>${p.age} años · ${DB.flag(p.nat)} · ${esc(p.t ? tshort(p.t) : 'Libre')}</small><small>Potencial ${G.potTxt(p)} · Valor ${money(DB.valueOf(p))}</small>${extra || ''}<button type="button" class="buy" data-act="shopbuy" data-pid="${p.id}" data-cr="${cr}">${cr} 🪙</button><button type="button" class="mini" data-act="player" data-pid="${p.id}">Ficha</button></div>`;
-  return `<p class="mstat">Tienes <b>${s.cr} 🪙</b>. Ganas créditos al ganar (40), empatar (15), por cada gol (5), al cumplir objetivos (200) y con cada título (500). En la tienda puedes fichar en cualquier momento, aunque el mercado esté cerrado.</p>
-  <div class="shopgrid2"><div>${fl ? `<section class="box flash"><h3>⚡ Oferta relámpago · ${Math.round(fl.off * 100)} % de descuento <small>(acaba en ${fl.until - s.ci + 1} ${fl.until - s.ci ? 'jornadas' : 'jornada'})</small></h3><div class="shopl">${card(G.P(fl.pid), fl.cr, `<s>${G.crPrice(G.P(fl.pid))} 🪙</s>`)}</div></section>` : ''}
+  const deals = G.dayDeals().map(x => ({ x, p: G.P(x.pid) })).filter(o => o.p && o.p.t !== s.club);
+  return `<div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div><div class="exch"><button type="button" class="mini" data-act="exch" data-v="toCr">1 M€ → 100 🪙</button><button type="button" class="mini" data-act="exch" data-v="toM">200 🪙 → 1 M€</button></div></div>
+  ${dailyHTML()}
+  <p class="hint">Las monedas 🪙 son el dinero digital del juego: las ganas con las recompensas diarias, la ruleta, al ganar (40), empatar (15), por cada gol (5), al cumplir objetivos (200) y con cada título (500). En la tienda puedes fichar en cualquier momento, aunque el mercado esté cerrado.</p>
+  <div class="shopgrid2"><div>${deals.length ? `<section class="box deals"><h3>🔥 Ofertas del día <small>(cambian cada día)</small></h3><div class="shopl">${deals.map(o => card(o.p, o.x.cr, `<s>${o.x.was} 🪙</s> <b class="off">−${Math.round(o.x.off * 100)} %</b>`)).join('')}</div></section>` : ''}${fl ? `<section class="box flash"><h3>⚡ Oferta relámpago · ${Math.round(fl.off * 100)} % de descuento <small>(acaba en ${fl.until - s.ci + 1} ${fl.until - s.ci ? 'jornadas' : 'jornada'})</small></h3><div class="shopl">${card(G.P(fl.pid), fl.cr, `<s>${G.crPrice(G.P(fl.pid))} 🪙</s>`)}</div></section>` : ''}
     <section class="box"><h3>Jugadores en venta <button type="button" class="mini" data-act="shopref">Nuevos (50 🪙)</button></h3><div class="shopl">${s.shop.items.map(x => G.P(x.pid)).filter(p => p && p.t !== s.club).map(p => card(p, s.shop.items.find(x => x.pid === p.id).cr)).join('')}</div></section>
     <section class="box"><h3>Especiales</h3><div class="spec">${Object.entries(G.SPECIAL).map(([k, v]) => `<div class="specc"><b>${esc(v.n)}</b><small>${esc(v.d)}</small>${k === 'boost' ? `<select id="boostSel" aria-label="Jugador a mejorar">${G.squad(s.club).sort((a, b) => ovr(b) - ovr(a)).map(p => `<option value="${p.id}">${esc(p.n)} (${ovr(p)})</option>`).join('')}</select>` : ''}<button type="button" class="buy" data-act="special" data-k="${k}">${v.cr} 🪙</button></div>`).join('')}</div></section></div>
     <section class="box wheelbox"><h3>Ruleta de recompensas</h3><div class="wheelw"><canvas id="wheel" width="300" height="300" aria-label="Ruleta"></canvas><i class="wptr"></i></div>
       <button type="button" class="go" data-act="spin">${G.spinFree() ? 'Girar gratis' : 'Girar (100 🪙)'}</button><p class="hint">Una tirada gratis cada día. Premios: dinero, créditos, jugador misterioso, mejoras, moral, curar lesiones… ¡y un bote de 20 M€!</p><p id="wheelRes" class="wres" aria-live="polite"></p></section></div>`;
+}
+// recompensas diarias: calendario de 7 días con racha
+function dailyHTML() {
+  const st = G.dailyState();
+  return `<section class="box daily"><h3>🎁 Recompensas diarias <small>${st.streak ? `racha: ${st.streak} ${st.streak === 1 ? 'día' : 'días'}` : ''}</small></h3>
+    <div class="dcal">${G.DAILY.map((r, i) => { const d = i + 1, done = st.ready ? d < st.day : d <= st.day, now = st.ready && d === st.day; return `<div class="dday ${done ? 'done' : ''} ${now ? 'now' : ''}"><small>Día ${d}</small><b>${esc(r.n)}</b>${done ? '<i>✓</i>' : ''}</div>`; }).join('')}</div>
+    ${st.ready ? `<button type="button" class="go" data-act="daily">Recoger recompensa del día ${st.day}</button>${st.lost ? '<p class="hint">Perdiste la racha: vuelve cada día para llegar al premio del día 7.</p>' : ''}` : '<p class="hint">Ya has recogido la de hoy. Vuelve mañana para seguir la racha (si fallas un día, vuelve a empezar).</p>'}
+    <p class="hint">Además tienes una tirada gratis de la ruleta cada día.</p></section>`;
+}
+function dailyDlg() {
+  dlg(`<div class="dailyd"><h3>🎁 Recompensa diaria</h3>${dailyHTML()}<button type="button" data-act="openshop">Ir a la tienda y la ruleta</button></div>`);
 }
 let wheelRot = 0;
 function drawWheel(rot) {
@@ -295,12 +386,9 @@ function vHistoria() {
 }
 // ---- entrenador (armario)
 function vEntrenador() {
-  const s = S(), L = Object.assign(defLook(), s.mgr.look), own = s.mgr.owned;
-  const group = (k, title) => `<h4>${title}</h4><div class="clo">${CLOSET[k].map(([v, n, cr]) => { const has = !cr || own.includes(v); return `<button type="button" class="${L[k] === v ? 'on' : ''} ${has ? '' : 'lock'}" data-act="look" data-k="${k}" data-v="${v}" data-cr="${cr}">${esc(n)}${has ? '' : ` · ${cr} 🪙`}</button>`; }).join('')}</div>`;
-  const colors = (k, arr, title) => `<h4>${title}</h4><div class="clo sw">${arr.map((c, i) => `<button type="button" class="${L[k] === i ? 'on' : ''}" style="background:${c}" data-act="look" data-k="${k}" data-v="${i}" aria-label="${title} ${i + 1}"></button>`).join('')}</div>`;
-  return `<div class="coach"><div class="coachav">${avatar(L, 220)}<label>Nombre<input id="mgrName" value="${esc(s.mgr.name)}" maxlength="24"></label><p class="hint">Reputación ${Math.round(s.mgr.rep)} · ${s.mgr.seasons} temporadas · ${s.mgr.trophies.length} títulos</p></div>
-  <div class="closet">${colors('skin', SKIN, 'Piel')}${group('hair', 'Peinado')}${colors('hairC', HAIRC, 'Color de pelo')}${group('beard', 'Barba')}${group('outfit', 'Ropa')}${colors('outC', OUTC, 'Color de la ropa')}${group('tie', 'Corbata')}${group('glasses', 'Gafas')}${group('hat', 'Cabeza')}
-  <p class="hint">Las prendas con 🪙 se compran una vez con créditos y quedan en tu armario.</p></div></div>`;
+  const s = S(), L = Object.assign(defLook(), s.mgr.look), own = s.mgr.owned, kit = G.T(s.club).kit;
+  return `<div class="coach"><div class="coachav full">${avatar(L, 300, true, kit)}<label>Nombre<input id="mgrName" value="${esc(s.mgr.name)}" maxlength="24"></label><p class="hint">Reputación ${Math.round(s.mgr.rep)} · ${s.mgr.seasons} temporadas · ${s.mgr.trophies.length} títulos</p><p class="mstat">🪙 <b>${s.cr}</b> monedas</p></div>
+  <div class="closet">${closetHTML(L, own, 'look')}<p class="hint">Las prendas con 🪙 se compran una vez con monedas y se quedan en tu armario. El polo y la bufanda llevan los colores de tu club.</p></div></div>`;
 }
 function vBuzon() {
   const s = S(); s.inbox.forEach(m => { m.read = true; }); G.save();
@@ -406,17 +494,19 @@ function seasonDlg(L) {
 
 // ---------------------------------------------------------------- nueva carrera
 let draft = null;
-function newCareer() {
-  draft = { step: 0, mgr: { name: (window.CUENTA && CUENTA.acc && CUENTA.acc.user) || 'Míster', look: defLook() }, mode: 'custom', real: 'alb', diff: 1, len: 'short',
+function newCareer(o) {
+  const first = !!(o && o.first) || !(window.CUENTA && CUENTA.acc);
+  draft = { step: 0, first, mgr: { name: (window.CUENTA && CUENTA.acc && CUENTA.acc.user) || '', look: defLook() }, mode: 'custom', real: 'alb', diff: 1, len: 'short',
     custom: { name: 'CD Parada', short: 'PAR', stadium: 'Estadio Municipal', kit: { p: '#1f5bd8', s: '#ffffff', pat: 'stripes', shorts: '#ffffff', socks: '#1f5bd8', num: '#ffffff' }, crest: { shape: 0, c1: '#1f5bd8', c2: '#ffffff', c3: '#e9c46a', sym: 'ball', txt: 'PAR', pat: 'stripes', real: '' } } };
   showMgr(true); renderNew();
 }
 function renderNew() {
   const d = draft, c = d.custom, team = { id: 'prev', name: c.name, short: c.short, kit: c.kit, crest: c.crest };
-  $('mgrHead').innerHTML = '<div class="mh1"><h2>Nueva carrera de <b>manager</b></h2><p>Empiezas en Segunda División. Sube a Primera para jugar las competiciones más conocidas.</p></div>';
+  $('mgrHead').innerHTML = d.first ? '<div class="mh1"><h2>Bienvenido a <b>PARADA</b></h2><p>Aquí eres el manager: crea tu entrenador y tu club. Empiezas en Segunda División y tienes que subir a Primera para jugar las competiciones más conocidas.</p></div>' : '<div class="mh1"><h2>Nueva carrera de <b>manager</b></h2><p>Empiezas en Segunda División. Sube a Primera para jugar las competiciones más conocidas.</p></div>';
+  $('mgrMenu').hidden = !!d.first;
   $('mgrTabs').innerHTML = ['Entrenador', 'Club', 'Dificultad'].map((n, i) => `<button type="button" role="tab" data-act="nstep" data-i="${i}" aria-selected="${i === d.step}">${i + 1}. ${n}</button>`).join('');
   let h = '';
-  if (d.step === 0) h = `<div class="coach"><div class="coachav">${avatar(d.mgr.look, 200)}<label>Tu nombre de entrenador<input id="nMgr" value="${esc(d.mgr.name)}" maxlength="24"></label></div><div class="closet">${['skin', 'hair', 'hairC', 'beard', 'outfit', 'outC', 'tie', 'glasses'].map(k => { const title = { skin: 'Piel', hair: 'Peinado', hairC: 'Color de pelo', beard: 'Barba', outfit: 'Ropa', outC: 'Color de la ropa', tie: 'Corbata', glasses: 'Gafas' }[k]; const arr = { skin: SKIN, hairC: HAIRC, outC: OUTC }[k]; return `<h4>${title}</h4><div class="clo ${arr ? 'sw' : ''}">${arr ? arr.map((col, i) => `<button type="button" class="${d.mgr.look[k] === i ? 'on' : ''}" style="background:${col}" data-act="nlook" data-k="${k}" data-v="${i}" aria-label="${title} ${i + 1}"></button>`).join('') : CLOSET[k].filter(x => !x[2]).map(([v, n]) => `<button type="button" class="${d.mgr.look[k] === v ? 'on' : ''}" data-act="nlook" data-k="${k}" data-v="${v}">${esc(n)}</button>`).join('')}</div>`; }).join('')}<p class="hint">Más ropa en el armario del entrenador, con créditos.</p></div></div>`;
+  if (d.step === 0) h = `<div class="coach"><div class="coachav full">${avatar(d.mgr.look, 280, true, d.mode === 'custom' ? c.kit : null)}<label>Tu nombre de entrenador<input id="nMgr" value="${esc(d.mgr.name)}" maxlength="16" placeholder="Por ejemplo, Míster Salva"></label>${d.first ? '<p class="hint">Este es tu nombre de usuario: lo verán tus amigos y rivales online.</p>' : ''}</div><div class="closet">${closetHTML(d.mgr.look, [], 'nlook', true)}<p class="hint">Más prendas en el armario del entrenador, con monedas 🪙.</p></div></div>`;
   else if (d.step === 1) h = `<div class="seg big2"><button type="button" data-act="nmode" data-v="custom" aria-checked="${d.mode === 'custom'}">Crear mi club</button><button type="button" data-act="nmode" data-v="real" aria-checked="${d.mode === 'real'}">Dirigir un club real de Segunda</button></div>
     ${d.mode === 'custom' ? `<div class="newclub"><div class="ncprev"><img src="${ART.crestURL(team, 160)}" alt="Escudo" width="150" height="150"><canvas id="ncKit" width="84" height="98"></canvas></div><div class="ncform">
       <label>Nombre del club<input id="ncName" value="${esc(c.name)}" maxlength="26"></label><div class="two"><label>Abreviatura<input id="ncShort" value="${esc(c.short)}" maxlength="3"></label><label>Estadio<input id="ncStad" value="${esc(c.stadium)}" maxlength="28"></label></div>
@@ -429,7 +519,7 @@ function renderNew() {
   else h = `<h4>Dificultad</h4><div class="diffs">${G.DIFFS.map((x, i) => `<button type="button" data-act="ndiff" data-v="${i}" aria-checked="${d.diff === i}"><b>${x.n}</b><small>${esc(x.txt)}</small></button>`).join('')}</div>
     <h4>Duración de las ligas</h4><div class="seg"><button type="button" data-act="nlen" data-v="short" aria-checked="${d.len === 'short'}">Corta (solo ida: 21 jornadas)</button><button type="button" data-act="nlen" data-v="full" aria-checked="${d.len === 'full'}">Completa (ida y vuelta: 42)</button></div>
     <p class="hint">Cada temporada: Liga, Copa del Rey y, si te clasificas, Champions o Europa League. Las temporadas se encadenan: los jugadores envejecen, se retiran y salen nuevos talentos.</p>`;
-  $('mgrBody').innerHTML = h + `<div class="row end nfoot">${d.step ? '<button type="button" data-act="nprev">Atrás</button>' : '<button type="button" data-act="nback">Cancelar</button>'}${d.step < 2 ? '<button type="button" class="go" data-act="nnext">Siguiente</button>' : '<button type="button" class="go" data-act="ngo">Empezar carrera</button>'}</div>`;
+  $('mgrBody').innerHTML = h + `<div class="row end nfoot">${d.step ? '<button type="button" data-act="nprev">Atrás</button>' : d.first ? '' : '<button type="button" data-act="nback">Cancelar</button>'}${d.step < 2 ? '<button type="button" class="go" data-act="nnext">Siguiente</button>' : '<button type="button" class="go" data-act="ngo">Empezar carrera</button>'}</div>`;
   $('mgrPlay').hidden = true; $('mgrSim').hidden = true;
   const kc = $('ncKit'); if (kc) ART.drawKitPreview(kc.getContext('2d'), team, 84);
   const bind = (id, fn) => { const el = $(id); if (el) el.oninput = el.onchange = e => { fn(e.target.value); if (e.type === 'change' || el.type === 'color' || el.tagName === 'SELECT') renderNew(); }; };
@@ -440,12 +530,22 @@ function renderNew() {
   bind('ncReal', v => { c.crest.real = v; }); bind('ncShape', v => { c.crest.shape = +v; }); bind('ncSym', v => { c.crest.sym = v; }); bind('ncTxt', v => { c.crest.txt = v.toUpperCase(); c.crest.txtSet = true; }); bind('ncC3', v => { c.crest.c3 = v; });
   bind('ncRealClub', v => { d.real = v; });
 }
+function syncAccount() {
+  const s = S(); if (!s || !window.CUENTA || !CUENTA.coachAccount) return;
+  const t = G.T(s.club), user = (s.mgr.name || '').trim().slice(0, 16);
+  if (!CUENTA.validUser(user)) return;
+  CUENTA.coachAccount({ user, club: s.club, clubT: s.club === 'usr' ? { name: t.name, short: t.short, kit: t.kit, crest: t.crest } : null, photo: avatarURL(s.mgr.look, t.kit) });
+}
+function openCoach() { if (!S()) return false; tab = 'entrenador'; showMgr(); return true; }
 function startCareer() {
   const d = draft, c = d.custom;
+  const nm = (d.mgr.name || '').trim().replace(/\s+/g, ' ');
+  if (window.CUENTA && CUENTA.validUser && !CUENTA.validUser(nm)) { d.step = 0; renderNew(); return say('Pon un nombre de entrenador de al menos 3 letras (solo letras, números, espacios, puntos o guiones).', true); }
+  d.mgr.name = nm;
   if (d.mode === 'custom' && (!c.name.trim() || c.short.trim().length < 2)) { d.step = 1; renderNew(); return say('Pon un nombre y una abreviatura de 2 o 3 letras a tu club.', true); }
   const crestO = Object.assign({}, c.crest); delete crestO.txtSet;
   G.create({ mgr: { name: d.mgr.name.trim() || 'Míster', look: d.mgr.look }, diff: d.diff, len: d.len, custom: d.mode === 'custom' ? { name: c.name.trim(), short: c.short.trim().toUpperCase().slice(0, 3), kit: c.kit, crest: crestO, stadium: c.stadium } : null, real: d.mode === 'real' ? d.real : null });
-  draft = null; tab = 'inicio'; $('mgrSim').hidden = false; render(); renderPane();
+  draft = null; tab = 'inicio'; $('mgrSim').hidden = false; $('mgrMenu').hidden = false; render(); renderPane(); syncAccount();
 }
 
 // ---------------------------------------------------------------- eventos
@@ -460,12 +560,13 @@ function act(el, e) {
   if (a === 'nnext') { draft.step++; return renderNew(); } if (a === 'nprev') { draft.step--; return renderNew(); }
   if (a === 'nback') { draft = null; hideMgr(); return; }
   if (a === 'nlook') { draft.mgr.look[el.dataset.k] = isNaN(+el.dataset.v) ? el.dataset.v : +el.dataset.v; return renderNew(); }
+  if (a === 'clotab') { cloTab = el.dataset.v; return draft ? renderNew() : render(); }
   if (a === 'nmode') { draft.mode = el.dataset.v; return renderNew(); }
   if (a === 'ndiff') { draft.diff = +el.dataset.v; return renderNew(); }
   if (a === 'nlen') { draft.len = el.dataset.v; return renderNew(); }
   if (a === 'ngo') return startCareer();
   if (a === 'newcareer') { if (confirm('¿Empezar una carrera nueva? Se borrará la actual.')) { G.wipe(); newCareer(); } return; }
-  if (a === 'job') { G.takeJob(el.dataset.id); $('mgrSim').hidden = false; tab = 'inicio'; return render(); }
+  if (a === 'job') { G.takeJob(el.dataset.id); $('mgrSim').hidden = false; tab = 'inicio'; render(); syncAccount(); return; }
   // táctica
   if (a === 'autoxi') { const l = G.bestXI(s.club, s.tac.form); s.tac.xi = l.xi; s.tac.subs = l.subs; G.save(); return render(); }
   if (a === 'resetspots') { s.tac.spots = null; G.save(); return render(); }
@@ -490,12 +591,15 @@ function act(el, e) {
   if (a === 'shopref') { if (s.cr < 50) return say('Te faltan créditos.', true); s.cr -= 50; G.shopRefresh(); G.save(); return render(); }
   if (a === 'special') { const r = G.special(el.dataset.k, el.dataset.k === 'boost' ? +$('boostSel').value : null); r.ok ? say(r.msg) : say(r.why, true); return render(); }
   if (a === 'spin') return spinWheel();
+  if (a === 'daily') { const r = G.claimDaily(); if (!r.ok) return say(r.why, true); const m = `¡Día ${r.day}: ${r.prize}!${r.extra ? ' ' + r.extra + '.' : ''}`; if (!$('mgrDlg').hidden) { dailyDlg(); const b = $('mgrDlgBody').querySelector('.daily h3'); if (b) b.insertAdjacentHTML('afterend', `<p class="good">${esc(m)}</p>`); } say(m); if (C.sfx && C.sfx.coin) C.sfx.coin(); render(); renderPane(); return; }
+  if (a === 'openshop') { closeDlg(); tab = 'tienda'; showMgr(); return; }
+  if (a === 'exch') { const r = G.exchange(el.dataset.v); r.ok ? say(r.msg) : say(r.why, true); return render(); }
   // club
   if (a === 'upgrade') { const r = G.upgrade(el.dataset.k); r.ok ? say('¡Instalación mejorada!') : say(r.why, true); return render(); }
   if (a === 'scout') { const r = G.scoutOrder({ g: $('scG').value, age: +$('scA').value, reg: $('scR').value }); r.ok ? say('Informe encargado.') : say(r.why, true); return render(); }
   if (a === 'editclub') { const t = G.T(s.club); draft = { step: 1, mode: 'custom', mgr: s.mgr, diff: s.diff, len: s.opts.len, edit: true, custom: { name: t.name, short: t.short, stadium: t.stadium, kit: JSON.parse(JSON.stringify(t.kit)), crest: Object.assign({ shape: 0, c1: t.kit.p, c2: t.kit.s, c3: '#e9c46a', sym: 'ball', txt: t.short, pat: 'plain', real: '' }, t.crest) } }; return editClubDlg(); }
   // entrenador
-  if (a === 'look') { const k = el.dataset.k, v = isNaN(+el.dataset.v) ? el.dataset.v : +el.dataset.v, cr = +el.dataset.cr || 0; if (cr && !s.mgr.owned.includes(v)) { if (s.cr < cr) return say(`Te faltan ${cr - s.cr} 🪙 para esa prenda.`, true); if (!confirm(`¿Comprar por ${cr} 🪙?`)) return; s.cr -= cr; s.mgr.owned.push(v); } s.mgr.look = Object.assign(defLook(), s.mgr.look, { [k]: v }); G.save(); return render(); }
+  if (a === 'look') { const k = el.dataset.k, v = isNaN(+el.dataset.v) ? el.dataset.v : +el.dataset.v, cr = +el.dataset.cr || 0; if (cr) { if (s.cr < cr) return say(`Te faltan ${cr - s.cr} 🪙 para esa prenda. Consíguelas con las recompensas diarias, la ruleta o ganando partidos.`, true); if (!confirm(`¿Comprar por ${cr} 🪙?`)) return; s.cr -= cr; s.mgr.owned.push(k + ':' + v); say('¡Comprado! Ya está en tu armario.'); } s.mgr.look = Object.assign(defLook(), s.mgr.look, { [k]: v }); G.save(); syncAccount(); return render(); }
 }
 function editClubDlg() {
   // reutiliza el formulario del paso 2 dentro de la ventana
@@ -507,14 +611,14 @@ function editClubDlg() {
     <button type="button" class="go" id="ecSave">Guardar</button></div></div>`);
   const up = () => { c.crest.real = $('ecReal').value; c.crest.shape = +$('ecShape').value; c.crest.sym = $('ecSym').value; c.kit.p = c.crest.c1 = $('ecP').value; c.kit.s = c.crest.c2 = $('ecS').value; c.crest.c3 = $('ecC3').value; c.kit.socks = c.kit.p; c.kit.shorts = c.kit.s; editClubDlg(); };
   ['ecReal', 'ecShape', 'ecSym', 'ecP', 'ecS', 'ecC3'].forEach(id => { $(id).onchange = up; });
-  $('ecSave').onclick = () => { t.kit = c.kit; t.crest = Object.assign({}, c.crest); delete t.crest.txtSet; G.save(); closeDlg(); draft = null; render(); renderPane(); };
+  $('ecSave').onclick = () => { t.kit = c.kit; t.crest = Object.assign({}, c.crest); delete t.crest.txtSet; G.save(); closeDlg(); draft = null; render(); renderPane(); syncAccount(); };
 }
 function onInput(e) {
   const el = e.target, s = S(); if (!s) return;
   if (el.dataset.tac) { const k = el.dataset.tac; if (k === 'form') { s.tac.form = el.value; s.tac.spots = null; const l = G.bestXI(s.club, el.value); s.tac.xi = l.xi; s.tac.subs = l.subs; } else if (['pen', 'fk', 'cor', 'cap'].includes(k)) s.tac[k] = el.value ? +el.value : null; else s.tac[k] = +el.value; G.save(); if (e.type === 'change') render(); return; }
   if (el.dataset.f) { const f = sub.mkt; f[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; if (e.type === 'change' || el.dataset.f !== 'q') { render(); if (el.dataset.f === 'q') { const q = document.querySelector('[data-f="q"]'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } return; }
   if (el.dataset.act2 === 'diff') { s.diff = +el.value; G.save(); return render(); }
-  if (el.id === 'mgrName') { s.mgr.name = el.value.trim() || 'Míster'; G.save(); }
+  if (el.id === 'mgrName') { s.mgr.name = el.value.trim() || 'Míster'; G.save(); if (e.type === 'change') syncAccount(); }
 }
 
 // ---------------------------------------------------------------- mostrar / ocultar y pestaña del menú
@@ -535,6 +639,20 @@ function renderPane() {
   $('mgrGoBtn').onclick = () => { tab = 'inicio'; showMgr(); };
   $('mgrNewBtn').onclick = () => { if (confirm('¿Empezar una carrera nueva? Se borrará la actual.')) { G.wipe(); newCareer(); } };
   renderAccount();
+}
+// pestaña Tienda del menú: monedas, recompensa diaria y acceso directo
+function renderShopPane() {
+  const el = $('shopPane'); if (!el) return; const s = G.S;
+  if (!s) { el.innerHTML = '<div class="mgintro"><div><h3>Tienda</h3><p>Primero crea tu carrera de manager: la tienda, las recompensas diarias y la ruleta son para tu club.</p><button type="button" class="go" id="shopNew">Crear mi club</button></div></div>'; $('shopNew').onclick = () => newCareer(); return; }
+  const st = G.dailyState();
+  el.innerHTML = `<div class="shoppane"><div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div></div>
+    <div class="shoptiles"><button type="button" class="tile" id="spDaily"><b>🎁 Recompensa diaria</b><small>${st.ready ? `¡Disponible! Día ${st.day}: ${esc(G.DAILY[st.day - 1].n)}` : 'Recogida. Vuelve mañana'}</small></button>
+    <button type="button" class="tile" id="spWheel"><b>🎡 Ruleta</b><small>${G.spinFree() ? '¡Tirada gratis disponible!' : 'Otra tirada: 100 🪙'}</small></button>
+    <button type="button" class="tile" id="spShop"><b>🛒 Jugadores y ofertas</b><small>Ofertas del día, oferta relámpago y especiales</small></button>
+    <button type="button" class="tile" id="spCloset"><b>👔 Armario</b><small>Ropa y complementos para tu entrenador</small></button></div></div>`;
+  $('spDaily').onclick = () => { showMgr(); tab = 'tienda'; render(); dailyDlg(); };
+  $('spWheel').onclick = $('spShop').onclick = () => { tab = 'tienda'; showMgr(); };
+  $('spCloset').onclick = () => { tab = 'entrenador'; showMgr(); };
 }
 // estadísticas del club en la pestaña Cuenta
 function renderAccount() {
@@ -560,9 +678,21 @@ function init() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mgrDlg').hidden) closeDlg(); });
   G.on(() => { if (!$('mgrCard').hidden && !draft) header(); });
   renderPane();
+  // al abrir el juego, si hay recompensa diaria pendiente, se enseña
+  let dailyShown = false;
+  const dg = setInterval(() => {
+    if (dailyShown) return clearInterval(dg);
+    const s = G.S; if (!s || s.fired) return;
+    const busy = $('panel').hidden || !$('splash').hidden || !$('acct').hidden || !$('mgrDlg').hidden || (window.PARTIDO && PARTIDO.active) || draft;
+    if (busy) return;
+    dailyShown = true; clearInterval(dg);
+    if (G.dailyState().ready) dailyDlg();
+  }, 1000);
+  const shopTab = document.querySelector('.hubtabs [data-tab="tienda"]');
+  if (shopTab) shopTab.addEventListener('click', () => { renderShopPane(); });
   const tabBtn = document.querySelector('.hubtabs [data-tab="cuenta"]'); if (tabBtn) tabBtn.addEventListener('click', renderAccount);
   const mb = document.querySelector('.hubtabs [data-tab="manager"]'); if (mb) mb.addEventListener('click', renderPane);
 }
-window.MGRUI = { show: showMgr, hide: hideMgr, renderPane, avatar, newCareer };
+window.MGRUI = { show: showMgr, hide: hideMgr, renderPane, avatar, newCareer, openCoach, syncAccount, openShop: () => { if (!S()) return false; tab = 'tienda'; showMgr(); return true; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

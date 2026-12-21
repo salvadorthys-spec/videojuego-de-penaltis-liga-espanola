@@ -798,3 +798,39 @@ body.light #panel,body.light .mgrdlg,body.light #acct,body.light #notif,body.lig
 body.light #panel img,body.light #panel canvas,body.light #panel video,body.light #panel .crest,body.light #panel .kitsw,body.light #panel .rkb i,body.light #panel .ctlprev,
 body.light #panel svg.coach,body.light #panel .pitch,body.light #panel .wheelw,body.light #panel .tok img,
 body.light .mgrdlg img,body.light .mgrdlg canvas,body.light .mgrdlg svg.coach,body.light #acct img,body.light #notif img,body.light #ppause img{filter:invert(1) hue-rotate(180deg)}
+/* ---- armario de cuerpo entero */
+.coachav.full{position:sticky;top:0;align-self:start;background:radial-gradient(circle at 50% 70%,#1f3550,#0c1522 70%);border-radius:18px;padding:14px;border:1px solid #ffffff1a}
+.coachav.full .coachfull{max-width:100%;height:auto;filter:drop-shadow(0 8px 14px #0008)}
+.clotabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.clotabs button{padding:6px 12px;border-radius:999px;font-size:13px}
+.clotabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.clo button:disabled{opacity:.4}
+@media (max-width:700px){.coachav.full{position:static}.coachav.full .coachfull{width:150px}}
+body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgintro svg,body.light .mgrdlg .coachfull{filter:invert(1) hue-rotate(180deg)}
+/* ---- monedero, recompensas diarias y ofertas */
+.wallet{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:10px}
+.wallet>div{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column}
+.wallet span{font-size:12px;opacity:.7}.wallet b{font-size:22px}
+.wallet .exch{flex-direction:row;gap:6px;align-items:center}
+.daily h3 small{color:var(--lime);font-weight:600}
+.dcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0}
+.dday{position:relative;border-radius:10px;padding:8px 4px;text-align:center;background:#ffffff0c;border:2px solid #ffffff18;display:flex;flex-direction:column;gap:2px;min-height:70px;justify-content:center}
+.dday small{opacity:.7;font-size:11px}.dday b{font-size:12px;line-height:1.15}
+.dday.done{opacity:.55}.dday.done i{position:absolute;top:2px;right:6px;color:var(--lime);font-style:normal;font-weight:800}
+.dday.now{border-color:var(--lime);background:#c8f5601f;animation:dpulse 1.4s ease-in-out infinite}
+.dday:last-child{background:linear-gradient(160deg,#5a3d0a55,#ffffff0c);border-color:#e2b33c88}
+@keyframes dpulse{50%{box-shadow:0 0 0 4px #c8f56033}}
+@media (max-width:600px){.dcal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.deals h3{color:#ffb43d}.deals .off{color:#ff6b6b;font-size:13px}
+.dailyd{text-align:center}.dailyd .daily{text-align:left;margin:8px 0}
+.shoppane .shoptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.shoppane .tile{min-height:120px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:inherit;cursor:pointer}
+.shoppane .tile b{font-size:20px}.shoppane .tile small{opacity:.8}
+/* con 9 pestañas: en pantallas medianas las pestañas van en su propia fila y se pueden deslizar */
+.hubtabs{min-width:0}
+@media(max-width:1500px){
+  .hubtop{grid-template-columns:1fr auto auto;gap:10px}
+  .hubtop .hubclub{grid-row:1;grid-column:2}.hubtop .hubme{grid-row:1;grid-column:3}
+  .hubtabs{grid-column:1/-1;grid-row:2;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+  .hubtabs button{font-size:18px;padding:6px 12px;flex:none}
+}

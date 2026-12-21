@@ -5,7 +5,9 @@
 (() => {
 'use strict';
 const C = window.PARADA_CORE, $ = id => document.getElementById(id), esc = C.esc;
-const TEAMS = C.D.teams, TEAM = id => TEAMS.find(t => t.id === id) || TEAMS[0];
+const TEAMS = C.D.teams, TEAM = id => TEAMS.find(t => t.id === id) || (acc && acc.club === id && acc.clubT) || TEAMS[0];
+// club propio del modo manager: se manda a los amigos para que vean su escudo y sus colores
+const cleanClub = t => { try { if (!t || typeof t !== 'object' || !t.kit) return undefined; const k = t.kit, col = v => /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : '#888888'; return { id: 'usr', name: String(t.name || 'Club').slice(0, 26), short: String(t.short || 'CLB').slice(0, 3), kit: { p: col(k.p), s: col(k.s), pat: String(k.pat || 'plain').slice(0, 10), shorts: col(k.shorts || k.s), socks: col(k.socks || k.p), num: col(k.num || '#ffffff') }, crest: t.crest && typeof t.crest === 'object' ? JSON.parse(JSON.stringify(t.crest).slice(0, 400)) : undefined }; } catch (e) { return undefined; } };
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const K_ACC = 'parada-cuenta', K_FR = 'parada-amigos', K_NT = 'parada-notif', K_OUT = 'parada-salida';
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -70,14 +72,14 @@ function readPhoto(file) {
 }
 
 // ---------------------------------------------------------------- perfil público y tarjeta
-const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}), trophies: (acc.trophies || []).slice(-50), rk: window.RANKED ? { rp: RANKED.R.rp } : undefined, mg: (() => { try { const m = window.MGR && MGR.S && MGR.S.club && MGR.teamObj(MGR.S.club); return m ? { club: m.name, div: m.div, y: MGR.S.year } : undefined; } catch (e) { return undefined; } })() };
+const pub = () => acc && { id: acc.id, user: acc.user, club: acc.club, num: acc.num, photo: acc.photo || null, created: acc.created, xp: acc.xp, stats: acc.stats, ach: Object.keys(acc.ach || {}), trophies: (acc.trophies || []).slice(-50), coach: !!acc.coach, clubT: acc.clubT || undefined, rk: window.RANKED ? { rp: RANKED.R.rp } : undefined, mg: (() => { try { const m = window.MGR && MGR.S && MGR.S.club && MGR.teamObj(MGR.S.club); return m ? { club: m.name, div: m.div, y: MGR.S.year } : undefined; } catch (e) { return undefined; } })() };
 function cardHTML(p, opts = {}) {
-  const t = TEAM(p.club), s = p.stats || blankStats(), lv = lvlOf(p.xp), nx = lvlXp(lv + 1), cur = lvlXp(lv), pct = lv >= 99 ? 100 : Math.round(((p.xp || 0) - cur) / (nx - cur) * 100);
+  const t = (p.clubT && p.club === 'usr' ? p.clubT : null) || TEAM(p.club), s = p.stats || blankStats(), lv = lvlOf(p.xp), nx = lvlXp(lv + 1), cur = lvlXp(lv), pct = lv >= 99 ? 100 : Math.round(((p.xp || 0) - cur) / (nx - cur) * 100);
   return `<div class="pcard" style="--k1:${t.kit.p};--k2:${t.kit.s}">
     <div class="pc-top"><div class="pc-med"><b>${mediaOf(p)}</b><span>MED</span><img src="${C.ART.crestURL(t, 64)}" alt="${esc(t.name)}" width="34" height="34"></div>
     <img class="pc-av" src="${avOf(p)}" alt="" width="120" height="120"></div>
     <div class="pc-name">${esc(p.user)}${opts.online != null ? `<i class="dot ${opts.online ? 'on' : ''}" title="${opts.online ? 'Conectado' : 'Sin conexión'}"></i>` : ''}</div>
-    <div class="pc-club">${esc(t.name)} · #${esc(p.num || 1)}</div>
+    <div class="pc-club">${p.coach ? `Entrenador del ${esc(t.name)}` : `${esc(t.name)} · #${esc(p.num || 1)}`}</div>
     <div class="pc-lv"><span>Nivel ${lv}</span><i><em style="width:${pct}%"></em></i></div>
     <div class="pc-st"><div><b>${s.pj}</b>PJ</div><div><b>${s.w}</b>VIC</div><div><b>${s.gf}</b>GOL</div><div><b>${s.saves}</b>PAR</div><div><b>${s.titles}</b>TIT</div><div><b>${s.modes.online.pj}</b>ONL</div></div>
     <div class="pc-id">Código ${esc(p.id)}${p.created ? ' · desde ' + fmtDate(p.created) : ''}</div>
@@ -132,7 +134,7 @@ function title() { if (acc) { acc.stats.titles++; acc.xp = (acc.xp || 0) + 300; 
 function upsertFriend(p, how) {
   if (!p || !p.id || !acc || p.id === acc.id || !/^[A-Z0-9]{8}$/.test(p.id)) return null;
   const isNew = !friends[p.id], f = friends[p.id] || (friends[p.id] = { rec: { w: 0, d: 0, l: 0 }, added: now() });
-  Object.assign(f, { id: p.id, user: String(p.user || 'Jugador').slice(0, 16), club: p.club, num: p.num, photo: typeof p.photo === 'string' && p.photo.startsWith('data:image/') && p.photo.length < 60000 ? p.photo : null, created: p.created, xp: +p.xp || 0, stats: p.stats && p.stats.modes ? p.stats : blankStats(), ach: Array.isArray(p.ach) ? p.ach.slice(0, 40) : [], trophies: Array.isArray(p.trophies) ? p.trophies.slice(-50).map(t => ({ tid: String(t.tid || '').slice(0, 20), n: String(t.n || '').slice(0, 40), team: String(t.team || '').slice(0, 8), d: +t.d || 0 })) : [], seen: now() });
+  Object.assign(f, { id: p.id, user: String(p.user || 'Jugador').slice(0, 16), club: p.club, num: p.num, coach: !!p.coach, clubT: p.club === 'usr' ? cleanClub(p.clubT) : undefined, photo: typeof p.photo === 'string' && p.photo.startsWith('data:image/') && p.photo.length < 60000 ? p.photo : null, created: p.created, xp: +p.xp || 0, stats: p.stats && p.stats.modes ? p.stats : blankStats(), ach: Array.isArray(p.ach) ? p.ach.slice(0, 40) : [], trophies: Array.isArray(p.trophies) ? p.trophies.slice(-50).map(t => ({ tid: String(t.tid || '').slice(0, 20), n: String(t.n || '').slice(0, 40), team: String(t.team || '').slice(0, 8), d: +t.d || 0 })) : [], seen: now() });
   if (how === 'played') f.last = now();
   save(K_FR, friends); if (isNew) checkAch(); renderFriends();
   return { f, isNew };
@@ -268,7 +270,7 @@ const showTab = id => { const b = document.querySelector(`.hubtabs [data-tab="${
 function render() {
   if (!acc) return;
   $('meAv').src = avOf(acc); $('myCode').textContent = acc.id.slice(0, 4) + '-' + acc.id.slice(4);
-  $('acCard').innerHTML = cardHTML(pub()); $('acStats').innerHTML = statsHTML(acc.stats); $('acModes').innerHTML = modesHTML(acc.stats);
+  $('acCard').innerHTML = cardHTML(pub()); { const l = $('acPhoto') && $('acPhoto').closest('label'); if (l) l.style.display = acc.coach ? 'none' : ''; if ($('acEdit')) $('acEdit').textContent = acc.coach ? 'Editar entrenador' : 'Editar perfil'; } $('acStats').innerHTML = statsHTML(acc.stats); $('acModes').innerHTML = modesHTML(acc.stats);
   $('acAch').innerHTML = achHTML(acc.ach); $('acAchN').textContent = `${Object.keys(acc.ach || {}).length} de ${ACH.length}`;
   const tr = (acc.trophies || []).slice().reverse();
   $('acTro').innerHTML = tr.length ? tr.map(t => `<div class="tro"><img src="${C.ART.crestURL(TEAM(t.team), 48)}" alt="" width="36" height="36"><span><b>${esc(t.n)}</b><small>${esc(TEAM(t.team).name)} · ${fmtDate(t.d)}</small></span><i>🏆</i></div>`).join('') : '<p class="hint">Aún no has ganado ningún torneo con amigos. Organiza uno en la pestaña Online.</p>';
@@ -342,6 +344,17 @@ function submitAcct(ev) {
   if (!editing) { C.toast(`¡Bienvenido, ${acc.user}! Tu cuenta está lista.`); presence(); }
 }
 
+// ---------------------------------------------------------------- la cuenta es la del entrenador del modo manager
+function coachAccount(o) {
+  const isNew = !acc;
+  if (isNew) { const id = Array.from({ length: 8 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join(''); acc = { id, user: o.user, club: o.club, num: 1, photo: o.photo, created: now(), xp: 0, stats: blankStats(), ach: {} }; }
+  Object.assign(acc, { user: o.user, club: o.club, photo: o.photo || acc.photo, coach: true, clubT: o.clubT ? cleanClub(o.clubT) : undefined });
+  if (!save(K_ACC, acc)) { acc.photo = null; save(K_ACC, acc); }
+  checkAch(); render(); renderFriends(); renderBell();
+  if (isNew) { C.toast(`¡Bienvenido, míster ${acc.user}!`); presence(); }
+}
+const validUser = u => u.length >= 3 && /^[A-Za-z0-9_.\- ÁÉÍÓÚÜÑáéíóúüñ]+$/.test(u);
+
 // ---------------------------------------------------------------- arranque
 function init() {
   $('acctForm').addEventListener('submit', submitAcct);
@@ -350,7 +363,7 @@ function init() {
   $('acctNoPh').onclick = () => { draftPhoto = null; acctPreview(); };
   $('acctCancel').onclick = () => { $('acct').hidden = true; };
   $('acPhoto').addEventListener('change', e => readPhoto(e.target.files[0]).then(u => { acc.photo = u; if (!save(K_ACC, acc)) { acc.photo = null; C.toast('La foto es demasiado grande.'); } checkAch(); render(); }).catch(er => C.toast(er.message)).finally(() => { e.target.value = ''; }));
-  $('acEdit').onclick = () => openAcct(true);
+  $('acEdit').onclick = () => { if (acc && acc.coach && window.MGRUI && MGRUI.openCoach()) return; openAcct(true); };
   $('meBtn').onclick = () => showTab('cuenta');
   $('bell').onclick = openNotifs; $('notifClose').onclick = () => { $('notif').hidden = true; };
   $('notif').addEventListener('click', e => { if (e.target === $('notif')) $('notif').hidden = true; });
@@ -380,8 +393,13 @@ function init() {
   // cuentas creadas antes: completar campos que falten
   if (acc) { acc.stats = Object.assign(blankStats(), acc.stats || {}); acc.stats.modes = Object.assign(blankStats().modes, acc.stats.modes || {}); checkAch(true); render(); renderFriends(); renderBell(); presence(); }
   // la primera vez, al llegar al menú (después de la intro) hay que crear la cuenta
-  const gate = setInterval(() => { if (acc) return clearInterval(gate); if (!$('panel').hidden && !$('menuCard').hidden && $('acct').hidden && $('splash').hidden) openAcct(false); }, 400);
+  const gate = setInterval(() => {
+    const ready = !$('panel').hidden && !$('menuCard').hidden && $('acct').hidden && $('splash').hidden;
+    if (acc && (acc.coach || !window.MGRUI || localStorage.getItem('parada-mgr-asked'))) return clearInterval(gate);
+    if (!ready) return;
+    if (window.MGRUI) { try { localStorage.setItem('parada-mgr-asked', '1'); } catch (e) { } clearInterval(gate); MGRUI.newCareer({ first: !acc }); } else openAcct(false);
+  }, 400);
 }
 init();
-window.CUENTA = { record, title, trophy, met, pub, addFriend: p => upsertFriend(p), get friendsObj() { return friends; }, esc, TEAM, fmtDate, ago, on: (t, fn) => { EXT[t] = fn; }, ntype: (t, o) => { NT[t] = o; }, send, queue, notify, challenge, showTab, avOf, mediaOf, lvlOf, cardHTML, openNotifs, get online() { return online; }, saveNotifs: () => { save(K_NT, notifs); renderNotifs(); renderBell(); }, openFriend, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
+window.CUENTA = { coachAccount, validUser, record, title, trophy, met, pub, addFriend: p => upsertFriend(p), get friendsObj() { return friends; }, esc, TEAM, fmtDate, ago, on: (t, fn) => { EXT[t] = fn; }, ntype: (t, o) => { NT[t] = o; }, send, queue, notify, challenge, showTab, avOf, mediaOf, lvlOf, cardHTML, openNotifs, get online() { return online; }, saveNotifs: () => { save(K_NT, notifs); renderNotifs(); renderBell(); }, openFriend, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
 })();
