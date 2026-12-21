@@ -8,7 +8,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=mgr10">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1324">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADA">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js">
+<link rel="stylesheet" href="style.css?v=mgr11">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -187,7 +197,11 @@
       </div>
       <p id="netMsg" class="olmsg" aria-live="polite">Partido 11 contra 11 por internet, cada uno en su dispositivo y desde su casa.</p>
       <section class="box rkbox"><h3>Competitivo</h3><p class="hint">Partidos online contra gente de tu nivel, con rangos de Bronce a Leyenda. Pulsa Buscar partida y el juego te empareja solo.</p><div id="rkBox"></div></section>
+      <section class="box"><h3>📅 Reto diario</h3><div id="retoBox"></div></section>
+      <section class="box"><h3>🏆 Torneo semanal</h3><div id="semBox"></div></section>
       <section class="box"><h3>🌍 Clasificación mundial</h3><div id="mundoBox"></div></section>
+      <section class="box"><h3>🧤 Récord mundial de porteros</h3><div id="gkBox"></div></section>
+      <section class="box"><h3>🤝 Ligas entre amigos</h3><div id="ligaBox"></div></section>
       <section class="box tnbox">
         <div class="tnhead"><div><h3>Torneos con amigos</h3><p class="hint">Organiza un torneo con la gente con la que has jugado: cada uno elige un equipo distinto y los resultados llegan solos al organizador.</p></div><button id="tnNew" type="button" class="go">Organizar torneo</button></div>
         <div id="tnList" class="tnlist"></div>
@@ -224,6 +238,8 @@
           <button data-d="0" role="radio">Fácil</button><button data-d="1" role="radio">Normal</button><button data-d="2" role="radio">Leyenda</button>
         </div>
       </section>
+      <section class="box"><h3>📲 Instalar como app</h3><div id="appBox"></div></section>
+      <section class="box a11y"><h3>♿ Accesibilidad</h3><div id="a11yBox"></div></section>
       <section class="box">
         <h3>Ayuda</h3>
         <p class="hint">¿Te pierdes? Vuelve a ver la guía rápida del modo manager.</p>
@@ -305,6 +321,7 @@
   </div>
 </div>
 
+<div id="perfDlg" class="mgrdlg" hidden role="dialog" aria-modal="true" aria-label="Perfil del jugador"><div class="mgrdlgin"><button type="button" id="perfX" class="mini dlgx" aria-label="Cerrar">✕</button><div id="perfIn"></div></div></div>
 <div id="mgrDlg" class="mgrdlg" hidden role="dialog" aria-modal="true"><div class="mgrdlgin"><button type="button" id="mgrDlgClose" class="x" aria-label="Cerrar">✕</button><div id="mgrDlgBody"></div></div></div>
 <div id="cineui" hidden><span class="rec"></span><span id="cinelbl">REPETICIÓN</span><button id="skip">Saltar ⏭</button></div>
 <div id="fade"></div>
@@ -330,18 +347,20 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=mgr10"></script>
-<script src="art.js?v=mgr10"></script>
-<script src="season.js?v=mgr10"></script>
-<script src="game.js?v=mgr10"></script>
-<script src="controles.js?v=mgr10"></script>
-<script src="partido.js?v=mgr10"></script>
-<script src="cuenta.js?v=mgr10"></script>
-<script src="torneo.js?v=mgr10"></script>
-<script src="mgr-db.js?v=mgr10"></script>
-<script src="mgr-core.js?v=mgr10"></script>
-<script src="mgr-ui.js?v=mgr10"></script>
-<script src="ranked.js?v=mgr10"></script>
-<script src="nube.js?v=mgr10"></script>
+<script src="data.js?v=mgr11"></script>
+<script src="art.js?v=mgr11"></script>
+<script src="season.js?v=mgr11"></script>
+<script src="game.js?v=mgr11"></script>
+<script src="controles.js?v=mgr11"></script>
+<script src="partido.js?v=mgr11"></script>
+<script src="cuenta.js?v=mgr11"></script>
+<script src="torneo.js?v=mgr11"></script>
+<script src="mgr-db.js?v=mgr11"></script>
+<script src="mgr-core.js?v=mgr11"></script>
+<script src="mgr-ui.js?v=mgr11"></script>
+<script src="ranked.js?v=mgr11"></script>
+<script src="nube.js?v=mgr11"></script>
+<script src="app.js?v=mgr11"></script>
+<script src="online.js?v=mgr11"></script>
 </body>
 </html>

@@ -45,6 +45,18 @@
   }
   const setDoc = (path, o) => api('PATCH', '/' + path, { fields: encF(o) });
   const getDoc = async path => { const j = await api('GET', '/' + path); return j && j.fields ? decF(j.fields) : null; };
+  // consulta en una subcolección (p. ej. retos/2026-12-21/r) ordenada por un campo
+  async function topIn(parent, coll, field, n) {
+    const t = await token(); const r = await fetch(`${FS}/${parent}:runQuery`, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit: n } }) });
+    const j = await r.json().catch(() => []); if (!r.ok) throw new Error(r.status === 403 ? 'La base de datos no deja hacer esto (revisa las reglas).' : 'Error de la nube');
+    return (j || []).filter(x => x.document).map(x => Object.assign(decF(x.document.fields || {}), { id: x.document.name.split('/').pop() }));
+  }
+  // cambia solo algunos campos (también dentro de mapas: 'm.`uid`'); exists: el documento tiene que existir ya
+  const fp = f => f.split('.').map(x => /^[A-Za-z_][A-Za-z_0-9]*$/.test(x) ? x : '`' + x + '`').join('.');
+  async function patch(path, o, fields, exists) {
+    const q = fields.map(f => 'updateMask.fieldPaths=' + encodeURIComponent(fp(f))).join('&') + (exists ? '&currentDocument.exists=true' : '');
+    return api('PATCH', '/' + path + '?' + q, { fields: encF(o) });
+  }
   async function top(coll, field, n) {
     const j = await api('POST', ':runQuery', { structuredQuery: { from: [{ collectionId: coll }], orderBy: [{ field: { fieldPath: field }, direction: 'DESCENDING' }], limit: n } });
     return (j || []).filter(x => x.document).map(x => Object.assign(decF(x.document.fields || {}), { id: x.document.name.split('/').pop() }));
@@ -85,7 +97,7 @@
       for (let i = 0; i < parts.length; i++) await setDoc(`saves/${N.key}/p/${i}`, { d: parts[i] });
       const who = (window.CUENTA && CUENTA.acc && CUENTA.acc.user) || '';
       await setDoc(`saves/${N.key}`, { n: parts.length, z: p.z, at: Date.now(), v: 1, who: String(who).slice(0, 20) });
-      N.hash = h; N.at = Date.now(); N.err = ''; saveN();
+      N.hash = h; N.at = Date.now(); N.err = ''; saveN(); if (window.CUENTA && CUENTA.hit && !N.achd) { N.achd = 1; saveN(); CUENTA.hit('nube'); }
       if (manual) toast('☁️ Partida guardada en la nube');
       pushBoards().catch(() => { });
     } catch (e) { N.err = e.message; saveN(); if (manual) toast('☁️ ' + e.message); }
@@ -124,7 +136,7 @@
   let board = 'rank', boardData = {}, boardErr = '';
   async function loadBoard(k) {
     board = k || board; boardErr = ''; renderWorld();
-    try { await pushBoards().catch(() => { }); boardData[board] = await top(board, board === 'rank' ? 'rp' : 'pts', 50); }
+    try { await pushBoards().catch(() => { }); boardData[board] = await top(board, board === 'rank' ? 'rp' : 'pts', 50); if (uid && boardData[board].some(x => x.id === uid) && window.CUENTA && CUENTA.hit && !N.topd) { N.topd = 1; saveN(); CUENTA.hit('top50'); } }
     catch (e) { boardErr = e.message; }
     renderWorld();
   }
@@ -154,8 +166,8 @@
     const el = $('mundoBox'); if (!el) return;
     const me = uid || (load(K_AUTH, {}) || {}).uid, list = boardData[board];
     const row = (x, i) => board === 'rank'
-      ? `<tr class="${x.id === me ? 'me' : ''}"><td>${i + 1}</td><td><b>${esc(x.n)}</b><small>${esc(x.c || '')}</small></td><td>${window.RANKED ? RANKED.badge(x.rp) : x.rp}</td><td>${x.w}-${x.d}-${x.l}</td></tr>`
-      : `<tr class="${x.id === me ? 'me' : ''}"><td>${i + 1}</td><td><b>${esc(x.n)}</b><small>${esc(x.c)} · ${x.div === 1 ? 'Primera' : 'Segunda'} · temporada ${x.temp}</small></td><td>🏆 ${x.tit}</td><td><b>${x.pts}</b></td></tr>`;
+      ? `<tr data-uid="${esc(x.id)}" class="${x.id === me ? 'me' : ''}"><td>${i + 1}</td><td><b>${esc(x.n)}</b><small>${esc(x.c || '')}</small></td><td>${window.RANKED ? RANKED.badge(x.rp) : x.rp}</td><td>${x.w}-${x.d}-${x.l}</td></tr>`
+      : `<tr data-uid="${esc(x.id)}" class="${x.id === me ? 'me' : ''}"><td>${i + 1}</td><td><b>${esc(x.n)}</b><small>${esc(x.c)} · ${x.div === 1 ? 'Primera' : 'Segunda'} · temporada ${x.temp}</small></td><td>🏆 ${x.tit}</td><td><b>${x.pts}</b></td></tr>`;
     el.innerHTML = `<div class="seg3 wtabs"><button type="button" data-w="rank" class="${board === 'rank' ? 'on' : ''}">Competitivo</button><button type="button" data-w="mgr" class="${board === 'mgr' ? 'on' : ''}">Managers</button></div>
       ${boardErr ? `<p class="bad">${esc(boardErr)}</p>` : !list ? '<p class="hint">Cargando la clasificación…</p>' : !list.length ? '<p class="hint">Todavía no hay nadie. ¡Sé el primero!</p>'
         : `<div class="tscroll"><table class="mt wtab"><tr><th>#</th><th>${board === 'rank' ? 'Jugador' : 'Manager'}</th><th>${board === 'rank' ? 'Rango' : 'Títulos'}</th><th>${board === 'rank' ? 'G-E-P' : 'Puntos'}</th></tr>${list.map(row).join('')}</table></div>`}
@@ -173,6 +185,6 @@
     // el competitivo sube tu puntuación al acabar cada partida
     if (window.RANKED && RANKED.result) { const r0 = RANKED.result; RANKED.result = function () { const v = r0.apply(this, arguments); setTimeout(() => pushBoards().catch(() => { }), 500); return v; }; }
   }
-  window.NUBE = { upload, download, pushBoards, top, token, get key() { return N.key; }, get uid() { return uid; }, render, loadBoard };
+  window.NUBE = { api, setDoc, getDoc, topIn, patch, name: () => name(), clubName: () => clubName(), boardRows: () => boardData, upload, download, pushBoards, top, token, get key() { return N.key; }, get uid() { return uid; }, render, loadBoard };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

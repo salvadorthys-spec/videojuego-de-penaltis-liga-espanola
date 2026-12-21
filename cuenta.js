@@ -24,6 +24,8 @@ const blankStats = () => ({ pj: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, saves: 0, tit
 const lvlOf = xp => Math.min(99, Math.floor(Math.sqrt((xp || 0) / 60)) + 1);
 const lvlXp = l => (l - 1) * (l - 1) * 60;
 function mediaOf(p) { const s = p.stats || blankStats(), wr = s.pj ? s.w / s.pj : 0; return Math.max(50, Math.min(99, Math.round(52 + lvlOf(p.xp) * 1.6 + wr * 18 + Math.min(s.titles, 8) * 1.5))); }
+let LX = (() => { try { return JSON.parse(localStorage.getItem('parada-logx')) || {}; } catch (e) { return {}; } })();
+const mg = () => window.MGR && MGR.S, mgT = re => { const s = mg(); return !!s && (s.mgr.trophies || []).some(t => re.test(t.t)); };
 const ACH = [
   ['debut', 'Debut', 'Juega tu primer partido', s => s.pj >= 1],
   ['win1', 'Primera victoria', 'Gana un partido', s => s.w >= 1],
@@ -40,15 +42,36 @@ const ACH = [
   ['veterano', 'Veterano', 'Juega 25 partidos', s => s.pj >= 25],
   ['cara', 'Con cara', 'Pon una foto de perfil', (s, a) => !!a.photo],
   ['copa', 'Campeón con amigos', 'Gana un torneo online con tus amigos', (s, a) => (a.trophies || []).length >= 1],
-  ['dinastia', 'Dinastía', 'Gana 3 torneos online con amigos', (s, a) => (a.trophies || []).length >= 3]
+  ['dinastia', 'Dinastía', 'Gana 3 torneos online con amigos', (s, a) => (a.trophies || []).length >= 3],
+  ['bici', 'Acróbata', 'Remata de chilena en un partido', (s, a, n, x) => (x.bici || 0) >= 1],
+  ['chip', 'Sombrero', 'Tira una vaselina por encima del portero', (s, a, n, x) => (x.chip || 0) >= 1],
+  ['rosca', 'Con efecto', 'Tira 5 disparos con rosca', (s, a, n, x) => (x.rosca || 0) >= 5],
+  ['lluvia', 'Bajo la tormenta', 'Gana un partido 3D con lluvia o nieve', (s, a, n, x) => (x.lluvia || 0) >= 1],
+  ['manos', 'Manos de acero', 'Para 50 penaltis', s => s.saves >= 50],
+  ['canon', 'Cañonero', 'Marca 100 goles', s => s.gf >= 100],
+  ['ascenso', 'Ascenso', 'Sube a Primera en el modo manager', () => mgT(/Ascenso/)],
+  ['ligam', 'Campeón de Liga', 'Gana la Liga de Primera como manager', () => mgT(/Liga de Primera/)],
+  ['europa', 'Noche europea', 'Gana una copa europea como manager', () => mgT(/Champions|Europa League|Conference/)],
+  ['banq', 'Banquillo eterno', 'Completa 5 temporadas como manager', () => !!mg() && (mg().mgr.hist || []).length >= 5],
+  ['fichador', 'Fichador', 'Ficha 10 jugadores en el modo manager', (s, a, n, x) => (x.m_sign || 0) >= 10],
+  ['sobres', 'Coleccionista', 'Abre 10 sobres en la tienda', (s, a, n, x) => (x.m_pack || 0) >= 10],
+  ['psico', 'Psicólogo', 'Habla 20 veces con tus jugadores', (s, a, n, x) => (x.m_talk || 0) >= 20],
+  ['oro', 'Rango Oro', 'Llega a Oro en el modo competitivo', () => !!window.RANKED && RANKED.R.best >= 700],
+  ['diamante', 'Diamante', 'Llega a Diamante en el modo competitivo', () => !!window.RANKED && RANKED.R.best >= 1800],
+  ['nube', 'En la nube', 'Guarda tu partida en la nube', (s, a, n, x) => (x.nube || 0) >= 1],
+  ['mundial', 'Top mundial', 'Sal en la clasificación mundial', (s, a, n, x) => (x.top50 || 0) >= 1],
+  ['reto', 'Reto cumplido', 'Juega un reto diario', (s, a, n, x) => (x.reto || 0) >= 1],
+  ['reto7', 'Constante', 'Juega 7 retos diarios', (s, a, n, x) => (x.reto || 0) >= 7],
+  ['ligaam', 'Liga de amigos', 'Juega un partido de una liga entre amigos', (s, a, n, x) => (x.liga || 0) >= 1],
+  ['app', 'Instalada', 'Instala PARADA como app en tu móvil u ordenador', (s, a, n, x) => (x.app || 0) >= 1]
 ];
-const ACH_ICON = { debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸', copa: '🏆', dinastia: '👑' };
+const ACH_ICON = { bici: '🤸', chip: '🎩', rosca: '🌀', lluvia: '🌧️', manos: '🧤', canon: '💥', ascenso: '📈', ligam: '🏆', europa: '🌍', banq: '🪑', fichador: '✍️', sobres: '🃏', psico: '🗣️', oro: '🥇', diamante: '💎', nube: '☁️', mundial: '🌐', reto: '📅', reto7: '🗓️', ligaam: '🤝', app: '📲', debut: '⚽', win1: '🏅', racha: '🔥', gol25: '🎯', hat: '🎩', muro: '🧤', cero: '🛡️', campeon: '🏆', leyenda: '👑', online: '📡', rey: '🥇', amigos: '🤝', veterano: '⭐', cara: '📸', copa: '🏆', dinastia: '👑' };
 function checkAch(silent) {
   if (!acc) return;
   acc.ach = acc.ach || {}; const nf = Object.keys(friends).length;
-  for (const [id, name, desc, f] of ACH) if (!acc.ach[id] && f(acc.stats, acc, nf)) {
+  for (const [id, name, desc, f] of ACH) if (!acc.ach[id] && (() => { try { return f(acc.stats, acc, nf, LX); } catch (e) { return false; } })()) {
     acc.ach[id] = now();
-    if (!silent) { C.toast(`Logro desbloqueado: ${ACH_ICON[id]} ${name}`); notify({ type: 'ach', ach: id }); }
+    if (!silent) { const s = mg(); if (s) { s.cr += 50; if (MGR.save) MGR.save(); } C.toast(`Logro desbloqueado: ${ACH_ICON[id]} ${name}${s ? ' · +50 🪙' : ''}`); notify({ type: 'ach', ach: id }); if (window.VIB) VIB(40); }
   }
   save(K_ACC, acc);
 }
@@ -401,5 +424,6 @@ function init() {
   }, 400);
 }
 init();
-window.CUENTA = { coachAccount, validUser, record, title, trophy, met, pub, addFriend: p => upsertFriend(p), get friendsObj() { return friends; }, esc, TEAM, fmtDate, ago, on: (t, fn) => { EXT[t] = fn; }, ntype: (t, o) => { NT[t] = o; }, send, queue, notify, challenge, showTab, avOf, mediaOf, lvlOf, cardHTML, openNotifs, get online() { return online; }, saveNotifs: () => { save(K_NT, notifs); renderNotifs(); renderBell(); }, openFriend, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
+function hit(k, n) { LX[k] = (LX[k] || 0) + (n == null ? 1 : n); try { localStorage.setItem('parada-logx', JSON.stringify(LX)); } catch (e) { } checkAch(); }
+window.CUENTA = { hit, get ACH() { return ACH; }, coachAccount, validUser, record, title, trophy, met, pub, addFriend: p => upsertFriend(p), get friendsObj() { return friends; }, esc, TEAM, fmtDate, ago, on: (t, fn) => { EXT[t] = fn; }, ntype: (t, o) => { NT[t] = o; }, send, queue, notify, challenge, showTab, avOf, mediaOf, lvlOf, cardHTML, openNotifs, get online() { return online; }, saveNotifs: () => { save(K_NT, notifs); renderNotifs(); renderBell(); }, openFriend, get acc() { return acc; }, get friends() { return friends; }, get notifs() { return notifs; }, presence, _onMsg: onMsg, _send: send };
 })();

@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function mine(uid) { return signed() && request.auth.uid == uid; }
+    function nm(d) { return d.n is string && d.n.size() <= 20 && d.c is string && d.c.size() <= 30; }
+    match /saves/{key} {
+      allow get: if signed() && key.size() >= 16;
+      allow create, update: if signed() && key.size() >= 16 && request.resource.data.n is int && request.resource.data.n <= 8;
+      allow list, delete: if false;
+      match /p/{part} {
+        allow get: if signed();
+        allow create, update: if signed() && request.resource.data.d is string && request.resource.data.d.size() <= 800000;
+        allow list, delete: if false;
+      }
+    }
+    match /rank/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','rp','w','d','l','t']) && nm(request.resource.data) && request.resource.data.rp is int && request.resource.data.rp >= 0 && request.resource.data.rp <= 9999;
+    }
+    match /mgr/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','div','temp','rep','tit','pts','t']) && nm(request.resource.data) && request.resource.data.pts is int && request.resource.data.pts <= 100000;
+    }
+    match /gk/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','s','t']) && nm(request.resource.data) && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 500;
+    }
+    match /perfil/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','kp','ks','tro','tl','ach','rp','gk','lvl','t']) && nm(request.resource.data) && request.resource.data.tl is string && request.resource.data.tl.size() <= 200;
+    }
+    match /retos/{day}/r/{uid} {
+      allow read: if true;
+      allow create: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','s','t']) && nm(request.resource.data) && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 500;
+      allow update, delete: if false;
+    }
+    match /semana/{week}/r/{uid} {
+      allow read: if true;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['n','c','s','dd','t']) && nm(request.resource.data) && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 3500;
+    }
+    match /ligas/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signed() && code.size() == 6 && request.resource.data.owner == request.auth.uid && request.resource.data.m.size() == 1;
+      allow update: if signed() && request.resource.data.owner == resource.data.owner && request.resource.data.m.size() <= 8 && request.auth.uid in request.resource.data.m && request.resource.data.name == resource.data.name;
+      allow delete: if signed() && resource.data.owner == request.auth.uid;
+    }
+  }
+}

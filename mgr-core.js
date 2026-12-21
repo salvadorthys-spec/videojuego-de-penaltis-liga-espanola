@@ -667,7 +667,7 @@ function missions() {
   }
   return S.mis;
 }
-function misHit(k, n) { const m = missions(); if (!m) return; for (const x of m.list) if (x.k === k && !x.claimed) x.have = Math.min(MISSIONS[k].need, x.have + (n == null ? 1 : n)); }
+function misHit(k, n) { if (window.CUENTA && CUENTA.hit && /^(sign|pack|talk)$/.test(k)) CUENTA.hit('m_' + k, n); const m = missions(); if (!m) return; for (const x of m.list) if (x.k === k && !x.claimed) x.have = Math.min(MISSIONS[k].need, x.have + (n == null ? 1 : n)); }
 function misClaim(i) {
   const m = missions(), x = m.list[i]; if (!x) return { ok: false, why: 'Esa misión no existe.' };
   if (x.claimed) return { ok: false, why: 'Ya la has cobrado.' };

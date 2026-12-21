@@ -1,0 +1,18 @@
+{
+  "name": "PARADA · fútbol y penaltis",
+  "short_name": "PARADA",
+  "description": "Juego de fútbol en 3D: para penaltis, juega partidos 11 contra 11 y dirige tu club en el modo manager.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#060b16",
+  "theme_color": "#0b1324",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
