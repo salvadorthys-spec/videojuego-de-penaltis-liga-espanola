@@ -130,6 +130,11 @@ En la pestaña **Online**, **Organizar torneo** crea un torneo entre amigos:
 
 El torneo vive en el dispositivo del organizador: los mensajes llegan cuando los dos dispositivos tienen el juego abierto (se reintentan durante horas mientras el que envía lo tenga abierto).
 
+## Nube y clasificación mundial (Firebase, gratis)
+- **Partida en la nube** (Ajustes): tu partida se guarda en Firebase con un **código** propio. Escríbelo en otro móvil u ordenador y sigues donde lo dejaste. Se guarda sola cada pocos minutos.
+- **Clasificación mundial** (Online): los mejores jugadores del modo competitivo y los mejores managers.
+- Usa el plan gratuito Spark de Firebase (inicio de sesión anónimo + Firestore). Los datos de conexión de `nube.js` son públicos por diseño; la seguridad está en las reglas de Firestore.
+
 ## Cuenta, amigos y notificaciones
 
 - **Cuenta:** la primera vez que abres el juego, después de la intro, creas tu cuenta: nombre de usuario, equipo favorito, dorsal y, si quieres, foto de perfil. Se guarda en el propio dispositivo (no hay correo ni contraseña). En la pestaña **Cuenta** ves tu tarjeta de jugador con media y nivel, tus estadísticas (partidos, victorias, goles, paradas, títulos, rachas, online…), las de cada modo y tus logros.
