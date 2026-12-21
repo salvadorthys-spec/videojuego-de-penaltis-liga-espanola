@@ -152,12 +152,25 @@ function sorted(list) {
   const k = sort.k, d = sort.d, f = { num: p => p.num, n: p => p.n, pos: p => PORD[p.pos] * 100 - ovr(p), age: p => p.age, ovr: p => -ovr(p), pot: p => -p.pot, fit: p => -p.fit, mor: p => -p.mor, val: p => -DB.valueOf(p), w: p => -p.w, c: p => p.c }[k] || (p => 0);
   return list.slice().sort((a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * d; });
 }
-function dlg(html, cls) { const d = $('mgrDlg'); d.className = 'mgrdlg ' + (cls || ''); $('mgrDlgBody').innerHTML = html; d.hidden = false; $('mgrDlgBody').scrollTop = 0; }
+function dlg(html, cls) { armBack(); const d = $('mgrDlg'); d.className = 'mgrdlg ' + (cls || ''); $('mgrDlgBody').innerHTML = html; d.hidden = false; $('mgrDlgBody').scrollTop = 0; }
 const closeDlg = () => { $('mgrDlg').hidden = true; };
 function say(msg, bad) { const el = $('mgrMsg'); if (!el) return C.toast(msg); el.textContent = msg; el.className = 'mgrmsg ' + (bad ? 'bad' : 'ok'); el.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { el.hidden = true; }, 4200); }
 
 // ---------------------------------------------------------------- pantallas
-const TABS = [['inicio', 'Inicio'], ['plantilla', 'Plantilla'], ['tactica', 'Táctica'], ['comp', 'Competiciones'], ['mercado', 'Mercado'], ['tienda', 'Tienda'], ['club', 'Club'], ['cantera', 'Cantera y ojeadores'], ['historia', 'Historia'], ['entrenador', 'Entrenador'], ['buzon', 'Buzón']];
+const TABS = [['inicio', '🏠 Inicio'], ['plantilla', '👥 Plantilla'], ['tactica', '📋 Táctica'], ['comp', '🏆 Competiciones'], ['mercado', '💸 Fichajes'], ['tienda', '🛒 Tienda'], ['club', '🏟️ Club'], ['cantera', '🌱 Cantera'], ['historia', '📜 Historia'], ['entrenador', '👔 Entrenador'], ['buzon', '✉️ Buzón']];
+const TABHELP = {
+  inicio: 'Tu resumen: el próximo partido, lo que pide la directiva y cómo vas en la liga.',
+  plantilla: 'Tus jugadores. Toca uno para ver su ficha, renovarle o venderle.',
+  tactica: 'Elige el sistema, quién juega y cómo juega tu equipo. Arrastra las fichas para colocar a los jugadores.',
+  comp: 'Clasificaciones, calendario y goleadores de la liga, la copa y Europa.',
+  mercado: 'Busca y ficha jugadores de otros equipos con el dinero del club (💶). Solo con el mercado abierto.',
+  tienda: 'Gasta monedas (🪙): recompensa diaria, ruleta, ofertas y jugadores en cualquier momento.',
+  club: 'Dinero, instalaciones, objetivos de la directiva y dificultad.',
+  cantera: 'Tus canteranos y los ojeadores que buscan talentos.',
+  historia: 'Títulos, premios de cada temporada y el Salón de la Fama.',
+  entrenador: 'Tu entrenador y su armario: cámbiale el aspecto y la ropa.',
+  buzon: 'Mensajes del club: ofertas por tus jugadores, noticias y avisos.',
+};
 function header() {
   const s = S(), t = G.T(s.club), ev = s.cal[s.ci], unread = s.inbox.filter(m => !m.read).length;
   $('mgrHead').innerHTML = `<img src="${crest(s.club, 72)}" alt="" width="60" height="60"><div class="mh1"><h2>${esc(t.name)}</h2><p>${t.div === 1 ? 'Primera División' : t.div === 2 ? 'Segunda División' : 'Primera Federación'} · Temporada ${s.year}/${String(s.year + 1).slice(2)} · ${s.pre ? 'Pretemporada' : esc(G.evName(ev))}${G.windowOpen() ? ' · <b class="open">Mercado abierto</b>' : ''}</p></div>
@@ -169,7 +182,8 @@ function render() {
   if (s.fired) return renderFired();
   header();
   const f = { inicio: vInicio, plantilla: vPlantilla, tactica: vTactica, comp: vComp, mercado: vMercado, tienda: vTienda, club: vClub, cantera: vCantera, historia: vHistoria, entrenador: vEntrenador, buzon: vBuzon }[tab] || vInicio;
-  $('mgrBody').innerHTML = f();
+  if (!s.tips) s.tips = {}; if (!s.tips[tab]) { s.tips[tab] = 1; G.save(); }
+  $('mgrBody').innerHTML = `<p class="tabhelp">${TABHELP[tab] || ''}</p>` + f();
   if (tab === 'tactica') wirePitch();
   if (tab === 'tienda') drawWheel();
   const nx = G.myFixture();
@@ -184,12 +198,43 @@ function nextCard() {
     <div class="vsrow"><div><img src="${crest(f.h, 72)}" alt="" width="64" height="64"><b>${esc(tname(f.h))}</b><small>Media ${G.teamRating(f.h)}</small></div><span class="vsx">VS</span><div><img src="${crest(f.a, 72)}" alt="" width="64" height="64"><b>${esc(tname(f.a))}</b><small>Media ${G.teamRating(f.a)}</small></div></div>
     <p class="hint">${esc(comp)} · ${f.neutral ? 'Campo neutral' : home ? 'En casa' : 'Fuera de casa'}${f.ko ? ' · Eliminatoria: si hay empate, prórroga o penaltis' : ''}. Puedes jugarlo tú en 3D o simularlo.</p></section>`;
 }
+// primeros pasos: una lista sencilla de qué hacer, que se va marcando sola
+function stepsCard() {
+  const s = S(), t = s.tips || {}, st = G.dailyState();
+  const steps = [
+    { ok: !st.ready, txt: 'Recoge tu recompensa diaria', btn: 'Recoger', act: 'daily' },
+    { ok: !G.spinFree(), txt: 'Gira la ruleta (una vez al día)', btn: 'Ir a la ruleta', act: 'tab', t: 'tienda' },
+    { ok: !!t.tactica, txt: 'Mira tu once y tu táctica', btn: 'Ver táctica', act: 'tab', t: 'tactica' },
+    { ok: !!(t.mercado || t.tienda), txt: 'Echa un vistazo a los fichajes', btn: 'Ver fichajes', act: 'tab', t: 'mercado' },
+    { ok: s.mgr.pj > 0, txt: 'Juega tu primer partido: simúlalo o juégalo tú en 3D', btn: s.pre ? 'Empezar la temporada' : 'Jugar', act: 'go' },
+  ];
+  if (t.hideSteps || steps.every(x => x.ok)) return '';
+  const done = steps.filter(x => x.ok).length;
+  return `<section class="box steps"><div class="stphead"><h3>👋 Primeros pasos <small>${done}/${steps.length}</small></h3><div><button type="button" class="mini" data-act="tour">Ver la guía</button> <button type="button" class="mini" data-act="hidesteps">Ocultar</button></div></div>
+    <ol>${steps.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${x.ok ? '✅' : '⬜'} ${esc(x.txt)}</span>${x.ok ? '' : `<button type="button" class="mini go2" data-act="${x.act}"${x.t ? ` data-t="${x.t}"` : ''}>${esc(x.btn)}</button>`}</li>`).join('')}</ol></section>`;
+}
+// guía rápida por pasos (sale al empezar la carrera y se puede volver a ver)
+const TOUR = [
+  ['👋', '¡Bienvenido, míster!', 'Eres el manager de tu club. Tu objetivo: subir de Segunda a Primera y ganar títulos. Esta guía dura 30 segundos.'],
+  ['🏠', 'Inicio', 'Aquí ves tu próximo partido, lo que te pide la directiva y cómo vas en la liga. Si te pierdes, vuelve a Inicio.'],
+  ['⚽', 'Jugar los partidos', 'Abajo tienes dos botones: «Simular partido» lo juega solo en un momento, y «Jugar el partido en 3D» te deja jugarlo tú con tu equipo y tu táctica.'],
+  ['📋', 'Táctica', 'Elige el sistema y quién juega. Arrastra las fichas para mover a los jugadores. Si no sabes qué poner, pulsa «Mejor once».'],
+  ['💸', 'Fichajes y tienda', 'En Fichajes compras con el dinero del club (💶). En la Tienda gastas monedas (🪙): ofertas, jugadores, la recompensa diaria y la ruleta (una vez al día).'],
+  ['🎁', 'Cada día', 'Entra cada día para recoger la recompensa diaria (racha de 7 días) y girar la ruleta. Las monedas también se ganan jugando.'],
+  ['❓', '¿Dudas?', 'Debajo de cada pestaña hay una frase que explica para qué sirve. Puedes volver a ver esta guía desde Inicio o desde Ajustes. ¡Suerte!'],
+];
+let tourI = 0;
+function tourDlg(i) {
+  tourI = i == null ? 0 : i; const [ic, h, p] = TOUR[tourI], last = tourI === TOUR.length - 1;
+  dlg(`<div class="tourd"><div class="tic">${ic}</div><h3>${esc(h)}</h3><p>${esc(p)}</p><div class="tdots">${TOUR.map((_, j) => `<i class="${j === tourI ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="row end">${last ? '' : '<button type="button" data-act="tourend">Saltar</button>'}${tourI ? '<button type="button" data-act="tourgo" data-i="' + (tourI - 1) + '">Atrás</button>' : ''}<button type="button" class="go" data-act="${last ? 'tourend' : 'tourgo'}" data-i="${tourI + 1}">${last ? '¡A jugar!' : 'Siguiente'}</button></div></div>`, 'tour');
+}
 function vInicio() {
   const s = S(), b = s.board, div = G.T(s.club).div, lg = s.L[div], tb = lg ? G.table(lg) : [], me = tb.findIndex(r => r.id === s.club);
   const around = tb.slice(Math.max(0, me - 3), Math.max(0, me - 3) + 7);
   const last = [];
   for (let i = s.ci - 1; i >= 0 && last.length < 5; i--) { const fx = G.eventMatches(s.cal[i]).find(f => f.r && (f.h === s.club || f.a === s.club)); if (fx) last.push(fx); }
-  return `<div class="mgrid2">${nextCard()}
+  return `${stepsCard()}<div class="mgrid2">${nextCard()}
     <section class="box"><h3>Directiva</h3><p class="conf">Confianza ${bar(b.conf, 100, b.conf < 30 ? 'low' : b.conf > 70 ? 'hi' : '')} <b>${Math.round(b.conf)}%</b></p>
       <ul class="objs"><li>🏆 ${esc(b.league.txt)} ${b.league.pos < 99 ? `<span class="hint">(ahora ${me + 1}.º)</span>` : ''}</li><li>🥇 ${esc(b.cup.txt)}</li><li>💶 ${esc(b.money.txt)}</li></ul></section>
     <section class="box"><h3>Clasificación</h3><table class="mt">${around.map(r => `<tr class="${r.id === s.club ? 'me' : ''}"><td>${tb.indexOf(r) + 1}</td><td><img src="${crest(r.id, 32)}" alt="" width="18" height="18"> ${esc(tshort(r.id))}</td><td>${r.pj}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></section>
@@ -318,7 +363,7 @@ function vTienda() {
     <section class="box"><h3>Jugadores en venta <button type="button" class="mini" data-act="shopref">Nuevos (50 🪙)</button></h3><div class="shopl">${s.shop.items.map(x => G.P(x.pid)).filter(p => p && p.t !== s.club).map(p => card(p, s.shop.items.find(x => x.pid === p.id).cr)).join('')}</div></section>
     <section class="box"><h3>Especiales</h3><div class="spec">${Object.entries(G.SPECIAL).map(([k, v]) => `<div class="specc"><b>${esc(v.n)}</b><small>${esc(v.d)}</small>${k === 'boost' ? `<select id="boostSel" aria-label="Jugador a mejorar">${G.squad(s.club).sort((a, b) => ovr(b) - ovr(a)).map(p => `<option value="${p.id}">${esc(p.n)} (${ovr(p)})</option>`).join('')}</select>` : ''}<button type="button" class="buy" data-act="special" data-k="${k}">${v.cr} 🪙</button></div>`).join('')}</div></section></div>
     <section class="box wheelbox"><h3>Ruleta de recompensas</h3><div class="wheelw"><canvas id="wheel" width="300" height="300" aria-label="Ruleta"></canvas><i class="wptr"></i></div>
-      <button type="button" class="go" data-act="spin">${G.spinFree() ? 'Girar gratis' : 'Girar (100 🪙)'}</button><p class="hint">Una tirada gratis cada día. Premios: dinero, créditos, jugador misterioso, mejoras, moral, curar lesiones… ¡y un bote de 20 M€!</p><p id="wheelRes" class="wres" aria-live="polite"></p></section></div>`;
+      ${G.spinFree() ? '<button type="button" class="go" data-act="spin">Girar la ruleta</button>' : `<button type="button" class="go" disabled>Ya has girado hoy</button><p class="hint">Vuelve en ${untilTomorrow()} para tu próxima tirada.</p>`}<p class="hint">Se puede girar una vez al día, gratis. Premios: dinero, créditos, jugador misterioso, mejoras, moral, curar lesiones… ¡y un bote de 20 M€!</p><p id="wheelRes" class="wres" aria-live="polite"></p></section></div>`;
 }
 // recompensas diarias: calendario de 7 días con racha
 function dailyHTML() {
@@ -326,11 +371,12 @@ function dailyHTML() {
   return `<section class="box daily"><h3>🎁 Recompensas diarias <small>${st.streak ? `racha: ${st.streak} ${st.streak === 1 ? 'día' : 'días'}` : ''}</small></h3>
     <div class="dcal">${G.DAILY.map((r, i) => { const d = i + 1, done = st.ready ? d < st.day : d <= st.day, now = st.ready && d === st.day; return `<div class="dday ${done ? 'done' : ''} ${now ? 'now' : ''}"><small>Día ${d}</small><b>${esc(r.n)}</b>${done ? '<i>✓</i>' : ''}</div>`; }).join('')}</div>
     ${st.ready ? `<button type="button" class="go" data-act="daily">Recoger recompensa del día ${st.day}</button>${st.lost ? '<p class="hint">Perdiste la racha: vuelve cada día para llegar al premio del día 7.</p>' : ''}` : '<p class="hint">Ya has recogido la de hoy. Vuelve mañana para seguir la racha (si fallas un día, vuelve a empezar).</p>'}
-    <p class="hint">Además tienes una tirada gratis de la ruleta cada día.</p></section>`;
+    <p class="hint">Además puedes girar la ruleta una vez al día.</p></section>`;
 }
 function dailyDlg() {
   dlg(`<div class="dailyd"><h3>🎁 Recompensa diaria</h3>${dailyHTML()}<button type="button" data-act="openshop">Ir a la tienda y la ruleta</button></div>`);
 }
+const untilTomorrow = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const min = Math.ceil((m - n) / 60000); return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`; };
 let wheelRot = 0;
 function drawWheel(rot) {
   const cv = $('wheel'); if (!cv) return; const g = cv.getContext('2d'), W = G.WHEEL, n = W.length, R = 146;
@@ -342,6 +388,7 @@ function drawWheel(rot) {
 }
 function spinWheel() {
   const r = G.spin(); if (!r.ok) return say(r.why, true);
+  const sb = document.querySelector('#mgrBody [data-act=spin]'); if (sb) { sb.disabled = true; sb.removeAttribute('data-act'); sb.textContent = 'Ya has girado hoy'; }
   const n = G.WHEEL.length, target = -((r.i + 0.5) / n) * Math.PI * 2 - Math.PI / 2, from = wheelRot, to = target - Math.PI * 2 * 6 - ((target - from) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + (target - from) % (Math.PI * 2);
   const t0 = performance.now(), T = 3600, end = from - Math.PI * 12 + ((target - from) % (Math.PI * 2));
   C.sfx.kick && C.sfx.kick();
@@ -436,6 +483,10 @@ function side(id) {
   const rating = G.teamRating(id), mor = l.xi.reduce((a, pid) => a + (G.P(pid) ? G.P(pid).mor : 60), 0) / 11;
   const tk = k => { const v = id === s.club && s.tac[k]; return v && G.P(v) && G.P(v).t === id ? G.P(v).n : null; };
   return { gk, xi: field, spots, bench, tac, rating, mor, pen: tk('pen'), fk: tk('fk'), cor: tk('cor'), cap: tk('cap') };
+}
+// para el principiante: pregunta si quiere jugarlo o simularlo
+function play3DOrSim() {
+  dlg(`<div class="tourd"><div class="tic">⚽</div><h3>¿Cómo quieres jugar el partido?</h3><p>Puedes jugarlo tú en 3D o simularlo y ver el resultado al momento.</p><div class="row end"><button type="button" data-act="simnow">Simular</button><button type="button" class="go" data-act="play3dnow">Jugar en 3D</button></div></div>`, 'tour');
 }
 function play3D() {
   const s = S(), f = G.myFixture(); if (!f) return;
@@ -546,6 +597,7 @@ function startCareer() {
   const crestO = Object.assign({}, c.crest); delete crestO.txtSet;
   G.create({ mgr: { name: d.mgr.name.trim() || 'Míster', look: d.mgr.look }, diff: d.diff, len: d.len, custom: d.mode === 'custom' ? { name: c.name.trim(), short: c.short.trim().toUpperCase().slice(0, 3), kit: c.kit, crest: crestO, stadium: c.stadium } : null, real: d.mode === 'real' ? d.real : null });
   draft = null; tab = 'inicio'; $('mgrSim').hidden = false; $('mgrMenu').hidden = false; render(); renderPane(); syncAccount();
+  tourDlg(0);
 }
 
 // ---------------------------------------------------------------- eventos
@@ -591,6 +643,13 @@ function act(el, e) {
   if (a === 'shopref') { if (s.cr < 50) return say('Te faltan créditos.', true); s.cr -= 50; G.shopRefresh(); G.save(); return render(); }
   if (a === 'special') { const r = G.special(el.dataset.k, el.dataset.k === 'boost' ? +$('boostSel').value : null); r.ok ? say(r.msg) : say(r.why, true); return render(); }
   if (a === 'spin') return spinWheel();
+  if (a === 'tour') return tourDlg(0);
+  if (a === 'simnow') { closeDlg(); return simulate(); }
+  if (a === 'play3dnow') { closeDlg(); return play3D(); }
+  if (a === 'tourgo') return tourDlg(+el.dataset.i);
+  if (a === 'tourend') { closeDlg(); if (s) { s.tips = s.tips || {}; s.tips.tour = 1; G.save(); } if (s && G.dailyState().ready) dailyDlg(); return; }
+  if (a === 'hidesteps') { s.tips.hideSteps = 1; G.save(); return render(); }
+  if (a === 'go') { closeDlg(); return G.myFixture() ? play3DOrSim() : simulate(); }
   if (a === 'daily') { const r = G.claimDaily(); if (!r.ok) return say(r.why, true); const m = `¡Día ${r.day}: ${r.prize}!${r.extra ? ' ' + r.extra + '.' : ''}`; if (!$('mgrDlg').hidden) { dailyDlg(); const b = $('mgrDlgBody').querySelector('.daily h3'); if (b) b.insertAdjacentHTML('afterend', `<p class="good">${esc(m)}</p>`); } say(m); if (C.sfx && C.sfx.coin) C.sfx.coin(); render(); renderPane(); return; }
   if (a === 'openshop') { closeDlg(); tab = 'tienda'; showMgr(); return; }
   if (a === 'exch') { const r = G.exchange(el.dataset.v); r.ok ? say(r.msg) : say(r.why, true); return render(); }
@@ -622,7 +681,15 @@ function onInput(e) {
 }
 
 // ---------------------------------------------------------------- mostrar / ocultar y pestaña del menú
+let backArmed = false;
+function armBack() { if (backArmed) return; backArmed = true; try { history.pushState({ parada: 'mgr' }, ''); } catch (e) { } }
+addEventListener('popstate', () => {
+  if (!backArmed) return; backArmed = false;
+  if (!$('mgrDlg').hidden) { closeDlg(); if (!$('mgrCard').hidden) armBack(); return; }
+  if (!$('mgrCard').hidden) { if (draft && draft.first) { armBack(); return; } if (tab !== 'inicio' && !draft) { tab = 'inicio'; render(); armBack(); return; } draft = null; hideMgr(); }
+});
 function showMgr(newOne) {
+  armBack();
   $('menuCard').hidden = true; $('tourCard').hidden = true; $('endCard').hidden = true; $('mgrCard').hidden = false; $('panel').hidden = false; document.body.classList.add('menu');
   $('mgrSim').hidden = false;
   if (!newOne) render();
@@ -647,7 +714,7 @@ function renderShopPane() {
   const st = G.dailyState();
   el.innerHTML = `<div class="shoppane"><div class="wallet"><div><span>Monedas PARADA</span><b>🪙 ${s.cr}</b></div><div><span>Dinero del club</span><b>💶 ${money(s.money)}</b></div></div>
     <div class="shoptiles"><button type="button" class="tile" id="spDaily"><b>🎁 Recompensa diaria</b><small>${st.ready ? `¡Disponible! Día ${st.day}: ${esc(G.DAILY[st.day - 1].n)}` : 'Recogida. Vuelve mañana'}</small></button>
-    <button type="button" class="tile" id="spWheel"><b>🎡 Ruleta</b><small>${G.spinFree() ? '¡Tirada gratis disponible!' : 'Otra tirada: 100 🪙'}</small></button>
+    <button type="button" class="tile" id="spWheel"><b>🎡 Ruleta</b><small>${G.spinFree() ? '¡Tu tirada de hoy está disponible!' : `Ya has girado hoy. Vuelve en ${untilTomorrow()}`}</small></button>
     <button type="button" class="tile" id="spShop"><b>🛒 Jugadores y ofertas</b><small>Ofertas del día, oferta relámpago y especiales</small></button>
     <button type="button" class="tile" id="spCloset"><b>👔 Armario</b><small>Ropa y complementos para tu entrenador</small></button></div></div>`;
   $('spDaily').onclick = () => { showMgr(); tab = 'tienda'; render(); dailyDlg(); };
@@ -686,8 +753,10 @@ function init() {
     const busy = $('panel').hidden || !$('splash').hidden || !$('acct').hidden || !$('mgrDlg').hidden || (window.PARTIDO && PARTIDO.active) || draft;
     if (busy) return;
     dailyShown = true; clearInterval(dg);
+    if (!s.tips || !s.tips.tour) { if ($('mgrCard').hidden) showMgr(); return tourDlg(0); }
     if (G.dailyState().ready) dailyDlg();
   }, 1000);
+  const ht = $('helpTour'); if (ht) ht.onclick = () => { if (!S()) return newCareer(); showMgr(); tab = 'inicio'; render(); tourDlg(0); };
   const shopTab = document.querySelector('.hubtabs [data-tab="tienda"]');
   if (shopTab) shopTab.addEventListener('click', () => { renderShopPane(); });
   const tabBtn = document.querySelector('.hubtabs [data-tab="cuenta"]'); if (tabBtn) tabBtn.addEventListener('click', renderAccount);

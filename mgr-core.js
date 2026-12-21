@@ -44,9 +44,12 @@ const INJ = ['Esguince de tobillo', 'Rotura fibrilar', 'Sobrecarga muscular', 'G
 let S = null;
 const listeners = new Set();
 const emit = () => listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
-function save() { if (!S) return; S.nid = DB.next; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('No se pudo guardar la carrera', e); } }
+function saveNow() { clearTimeout(save.t); save.t = 0; if (!S) return; S.nid = DB.next; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('No se pudo guardar la carrera', e); } }
+// la carrera ocupa ~1 MB: se guarda una vez cuando dejas de tocar cosas (y siempre al salir o cambiar de app)
+function save() { if (!S) return; clearTimeout(save.t); save.t = setTimeout(saveNow, 600); }
+addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden && save.t) saveNow(); });
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { S = s; DB.setNext(S.nid); } } catch (e) { S = null; } return S; }
-function wipe() { S = null; try { localStorage.removeItem(KEY); } catch (e) { } emit(); }
+function wipe() { clearTimeout(save.t); save.t = 0; S = null; try { localStorage.removeItem(KEY); } catch (e) { } emit(); }
 
 // ---------------------------------------------------------------- utilidades
 const P = id => S.P[id];
@@ -524,10 +527,10 @@ const WHEEL = [
   { n: '¡Bote! +20 M€', w: 1.5, f: () => { S.money += 20; } }, { n: '+50 🪙', w: 12, f: () => { S.cr += 50; } },
 ];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const spinFree = () => S.roulette.last !== today() || (S.roulette.extra || 0) > 0;
+const spinFree = () => S.roulette.last !== today();
 function spin() {
-  const free = spinFree(); if (!free && S.cr < 100) return { ok: false, why: 'Hoy ya has usado tu tirada gratis. Otra cuesta 100 🪙 (o vuelve mañana).' };
-  if (free) { if (S.roulette.last !== today()) S.roulette.last = today(); else S.roulette.extra--; } else S.cr -= 100;
+  if (!spinFree()) return { ok: false, why: 'La ruleta solo se puede girar una vez al día. ¡Vuelve mañana!' };
+  S.roulette.last = today();
   const i = WHEEL.indexOf(pickW(WHEEL, x => x.w)), extra = WHEEL[i].f() || '';
   addNews('Ruleta de recompensas', `Premio: ${WHEEL[i].n}${extra ? ' · ' + extra : ''}`, { kind: 'shop' }); save(); emit();
   return { ok: true, i, prize: WHEEL[i].n, extra };
@@ -535,7 +538,7 @@ function spin() {
 // ---------------------------------------------------------------- recompensas diarias (racha de 7 días)
 const DAILY = [
   { n: '100 🪙', f: () => { S.cr += 100; } }, { n: '1 M€', f: () => { S.money += 1; } }, { n: '150 🪙', f: () => { S.cr += 150; } },
-  { n: 'Tirada extra en la ruleta', f: () => { S.roulette.extra = (S.roulette.extra || 0) + 1; } }, { n: '250 🪙', f: () => { S.cr += 250; } },
+  { n: '200 🪙', f: () => { S.cr += 200; } }, { n: '250 🪙', f: () => { S.cr += 250; } },
   { n: 'Jugador misterioso', f: () => { const p = mysteryPlayer(); return p ? `${p.n} (${ovr(p)}) se une a tu equipo` : (S.cr += 300, '+300 🪙'); } },
   { n: '500 🪙 + 3 M€', f: () => { S.cr += 500; S.money += 3; } },
 ];
@@ -718,7 +721,7 @@ function create(o) { // o: {mgr, diff, len, custom?: {name, short, kit, crest, s
 }
 
 window.MGR = {
-  get S() { return S; }, load, save, wipe, create, on: f => listeners.add(f), off: f => listeners.delete(f), emit,
+  get S() { return S; }, load, save, saveNow, wipe, create, on: f => listeners.add(f), off: f => listeners.delete(f), emit,
   DAILY, dailyState, claimDaily, dayDeals, exchange, today,
   FORMS, SPOTS, DIFFS, FAC, COMPN, SPECIAL, WHEEL, P, T, squad, youth, ovr, money, potTxt, known, teamObj, table, posOf, uclTable, avail,
   bestXI, lineFor, fixXI, strength, teamRating, simMatch, winnerOf, eventMatches, myFixture, evName, advance, windowOpen, recordFixture,

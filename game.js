@@ -2506,9 +2506,17 @@ function frame() {
   confetti.update(dt, gt); fireworks.update(dt);
   if (trophy && trophy.parent === trophySpot) trophy.rotation.y += dt * 0.3;
   if (!window.__paradaCam) updateCamera(dt); else { camera.position.copy(window.__paradaCam.p); camera.lookAt(window.__paradaCam.l); }
+  // en los menús el estadio es solo un fondo: se dibuja a menos fotogramas para ahorrar batería
+  if (phase === 'menu' && !window.__paradaCam) {
+    const mc = document.getElementById('mgrCard'), cov = (mc && !mc.hidden) || document.hidden;
+    menuAcc += dt; const step = cov ? 0.12 : 1 / 30;
+    if (menuAcc < step) { requestAnimationFrame(frame); return; }
+    menuAcc = 0;
+  }
   if (POST && !window.__paradaNoPost) POST.render(scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   requestAnimationFrame(frame);
 }
+let menuAcc = 0;
 
 // ---------------------------------------------------------------- boot
 function boot() {

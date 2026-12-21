@@ -834,3 +834,26 @@ body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgint
   .hubtabs{grid-column:1/-1;grid-row:2;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
   .hubtabs button{font-size:18px;padding:6px 12px;flex:none}
 }
+/* ayuda para principiantes */
+.tabhelp{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--lime);background:#ffffff0a;border-radius:0 10px 10px 0;font-size:14px;color:#cfe3d6}
+.tabhelp:empty{display:none}
+.steps{border-color:var(--lime)}
+.stphead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.stphead h3{margin:0}.stphead small{opacity:.7;font-weight:400}
+.steps ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.steps li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;background:#ffffff08;border-radius:10px}
+.steps li.ok{opacity:.55}.steps li.ok span{text-decoration:line-through}
+.steps .go2{background:var(--lime);border-color:var(--lime);color:#0b1610;flex:none}
+.mgrdlg.tour .mgrdlgin{max-width:440px;text-align:center}
+.tourd .tic{font-size:56px;line-height:1.1;margin-top:6px}
+.tourd h3{margin:8px 0 6px;font-size:22px}
+.tourd p{font-size:16px;line-height:1.45;min-height:4.4em}
+.tdots{display:flex;justify-content:center;gap:6px;margin:10px 0 14px}
+.tdots i{width:8px;height:8px;border-radius:50%;background:#ffffff35}
+.tdots i.on{background:var(--lime);width:22px;border-radius:5px}
+.tourd .row.end{justify-content:center}
+@media (max-width:700px){
+  .mgrtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .mgrtabs::-webkit-scrollbar{display:none}
+  .steps li{flex-direction:column;align-items:stretch}
+}
