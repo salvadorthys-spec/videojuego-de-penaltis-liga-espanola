@@ -443,7 +443,38 @@ const PLAYERS = Object.assign(PLAYERS0, PLAYERS2);
 function rng(seed) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
 // jugadores de campo ordenados para la alineación: 4 defensas, 3 medios y 3 delanteros, y después el resto del banquillo.
 // La valoración (para acertar el penalti) es aproximada según la categoría y la posición.
+// el club del manager: siempre es «tu equipo» en los modos rápidos
+let userClub = null;
+function setUserClub(t) {
+  for (let i = teams.length - 1; i >= 0; i--) if (teams[i].mgrUser) teams.splice(i, 1);
+  userClub = t ? t.id : null;
+  if (t) { const ex = teams.find(x => x.id === t.id); if (ex) { if (t.kit) ex.kit = t.kit; if (t.crest) ex.crest = t.crest; } else teams.push(Object.assign({ div: 2 }, t, { mgrUser: true })); if (t.rating) STRENGTH[t.id] = t.rating; }
+  try { localStorage.setItem('parada-userclub', t ? JSON.stringify(t) : ''); } catch (e) { }
+}
+try { const t = JSON.parse(localStorage.getItem('parada-userclub') || 'null'); if (t && t.id && t.name) setUserClub(t); } catch (e) { }
+const getUserClub = () => (userClub && teams.find(x => x.id === userClub)) || null;
+// plantilla real de tu carrera de manager (alineación de tu táctica)
+function mgrLine(team) {
+  const G = window.MGR, DBm = window.MGRDB; if (!G || !DBm || !G.S || G.S.club !== team.id) return null;
+  try { const l = G.lineFor(team.id), slots = G.FORMS[l.form]; return { l, slots, G, DBm }; } catch (e) { return null; }
+}
+function mgrSquad(team) {
+  const m = mgrLine(team); if (!m) return null; const { l, slots, G, DBm } = m, ord = { DEF: 0, MED: 1, DEL: 2 };
+  const one = (p, pos) => ({ name: p.n, num: p.num || 99, pos: DBm.GROUP[pos], skill: Math.max(50, Math.min(95, Math.round(DBm.fitAt(p, pos)))) });
+  const xi = l.xi.map((pid, i) => [G.P(pid), slots[i]]).filter(x => x[0] && x[1] !== 'POR').map(x => one(x[0], x[1])).sort((a, b) => ord[a.pos] - ord[b.pos]);
+  const bench = l.subs.map(pid => G.P(pid)).filter(p => p && DBm.GROUP[p.pos] !== 'POR').map(p => one(p, p.pos));
+  const all = xi.concat(bench).slice(0, 18);
+  return all.length >= 10 ? all : null;
+}
 function squad(team) {
+  if (team && team.id === userClub) { const ms = mgrSquad(team); if (ms) return ms; }
+  if (team && Array.isArray(team.sq) && team.sq.length >= 10) return team.sq;
+  const sq = squad0(team);
+  // nunca una plantilla vacía (equipos creados por el usuario o datos incompletos)
+  if (sq.length < 10) { const pos = ['DEF', 'DEF', 'DEF', 'DEF', 'MED', 'MED', 'MED', 'DEL', 'DEL', 'DEL', 'DEF', 'MED', 'DEL', 'MED', 'DEF', 'DEL'], base = STRENGTH[team.id] || 70; for (let i = sq.length; i < 16; i++) sq.push({ name: 'Jugador ' + (i + 2), num: i + 2, pos: pos[i], skill: base }); }
+  return sq;
+}
+function squad0(team) {
   const r = rng(team.id), list = (PLAYERS[team.id] || []).filter(p => p[2] !== 'POR');
   const used = new Set(list.map(p => p[1]).filter(Boolean)); used.add(1);
   const base = STRENGTH[team.id] - 3 || { 1: 79, 2: 73, 3: 67 }[team.div] || 70, bonus = { DEL: 6, MED: 3, DEF: 0 };
@@ -455,10 +486,12 @@ function squad(team) {
   const first = [...pick('DEF', 4), ...pick('MED', 3), ...pick('DEL', 3)];
   return first.concat(all.filter(p => !first.includes(p))).slice(0, 18);
 }
-const keeper = team => { const k = (PLAYERS[team.id] || []).filter(p => p[2] === 'POR'), g = k.find(p => p[1] === 1) || k[0]; return g ? g[0] : null; };
+const keeper = team => { const m = team && team.id === userClub && mgrLine(team); if (m) { const gk = m.l.xi.map((pid, i) => m.slots[i] === 'POR' && m.G.P(pid)).find(Boolean); if (gk) return gk.n; }
+  if (team && team.gkName) return team.gkName; return keeper0(team); };
+const keeper0 = team => { const k = (PLAYERS[team.id] || []).filter(p => p[2] === 'POR'), g = k.find(p => p[1] === 1) || k[0]; return g ? g[0] : null; };
 const SKINS = ['#f1c9a5', '#e0b08a', '#c58b62', '#8d5a3b', '#6b4028', '#e8c09a', '#a8714a', '#d9a47c'];
 const HAIRS = ['#2a1a10', '#111111', '#d9b25a', '#1d120b', '#0e0e0e', '#5a3a1c', '#1a1a1a', '#3b2412', '#7a4a22'];
 const FORMATIONS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2'];
-const tourTeams = t => t && t.pool ? t.pool.map(id => teams.find(x => x.id === id)).filter(Boolean) : teams.filter(x => x.div <= 3);
-window.PARADA_DATA = { tourTeams, STRENGTH, teams, DIVS, tournaments, squad, keeper, rng, SKINS, HAIRS, FORMATIONS, PLAYERS, POOLS };
+const tourTeams = t => { const l = t && t.pool ? t.pool.map(id => teams.find(x => x.id === id)).filter(Boolean) : teams.filter(x => x.div <= 3); const u = getUserClub(); if (u && !l.includes(u)) l.push(u); return l; };
+window.PARADA_DATA = { setUserClub, getUserClub, tourTeams, STRENGTH, teams, DIVS, tournaments, squad, keeper, rng, SKINS, HAIRS, FORMATIONS, PLAYERS, POOLS };
 })();

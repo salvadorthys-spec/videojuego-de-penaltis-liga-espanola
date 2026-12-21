@@ -1780,7 +1780,7 @@ function startCine(w) {
   cineUI(true, 'DRON 1');
 }
 function startCeremony() {
-  $('panel').hidden = true; document.body.classList.remove('menu');
+  $('panel').hidden = true; document.body.classList.remove('menu'); { const md = $('mgrDlg'); if (md) md.hidden = true; }
   fade();
   phase = 'cere'; CINE.kind = 'cere'; CINE.t = 0; CINE.rt = 0;
   const win = match.winner === 'home', W = win ? HT : AT;
@@ -1989,6 +1989,8 @@ function applyTeams() {
     TOUR = D.tournaments.find(t => t.id === CFG.tour) || D.tournaments[0];
     const pool = D.tourTeams(TOUR).filter(t => t.id !== HT.id);
     AT = CFG.rival === 'rand' || CFG.rival === HT.id ? pool[(Math.random() * pool.length) | 0] : TEAM(CFG.rival);
+    // online: el rival juega con su propio club
+    const op = window.__paradaOpp; if (op && window.PARTIDO && PARTIDO.netRole && PARTIDO.netRole() === 'host') AT = op.id === HT.id ? Object.assign({}, op, { id: op.id + '2' }) : op;
   }
   HSQ = mySquad(HT, CFG.num); ASQ = D.squad(AT);
   const takers = (CFG.takers && CFG.takers.length === 5 && CFG.team === HT.id) ? CFG.takers : defaultTakers(HSQ);
@@ -2033,7 +2035,7 @@ function startMatch(opts) {
   U.on = false; U.go = false; U.charging = false; $('diveBtn').textContent = 'Estirarse';
   applyTeams();
   match.home = []; match.away = []; match.saves = 0; match.rs = 0; match.winner = null;
-  $('panel').hidden = true; document.body.classList.remove('menu');
+  $('panel').hidden = true; document.body.classList.remove('menu'); { const md = $('mgrDlg'); if (md) md.hidden = true; }
   phase = 'intro'; pt = 0; introFrom.copy(camera.position);
   if (opts && opts.pens) INTRO = 2.8; else { INTRO = 6.2; introFrom.set(-17, 13, -33); wipe(); present({ top: `${TOUR.name} · ${MX.label}`, a: HT, b: AT, sub: PMODE === 'tanda' ? 'Tanda completa · paras y lanzas' : 'Tanda de penaltis · tú eres el portero', ms: 5200 }); }
   setupShooter(); S.fresh = true; renderScore();
@@ -2072,8 +2074,10 @@ const menu = (() => {
   const fillTeams = () => {
     const tour = D.tournaments.find(x => x.id === selTour.value), pool = D.tourTeams(tour), my = selMy.value, rv = selRival.value;
     const groups = Object.entries(D.DIVS).map(([d, name]) => { const l = pool.filter(t => t.div === +d).sort((a, b) => a.name.localeCompare(b.name, 'es')); return l.length ? `<optgroup label="${esc(name)}">${l.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
-    selMy.innerHTML = groups; selRival.innerHTML = '<option value="rand">Rival aleatorio</option>' + groups;
-    selMy.value = pool.some(t => t.id === my) ? my : (pool.find(t => t.id === tour.def) || pool[0]).id;
+    const uc = D.getUserClub();
+    selRival.innerHTML = '<option value="rand">Rival aleatorio</option>' + (uc ? groups.replace(`<option value="${uc.id}">${esc(uc.name)}</option>`, '') : groups);
+    if (uc) { selMy.innerHTML = `<option value="${uc.id}">${esc(uc.name)} · tu club</option>`; selMy.value = uc.id; selMy.disabled = true; $('myHint').hidden = false; }
+    else { selMy.disabled = false; $('myHint').hidden = true; selMy.innerHTML = groups; selMy.value = pool.some(t => t.id === my) ? my : (pool.find(t => t.id === tour.def) || pool[0]).id; }
     selRival.value = rv !== selMy.value && pool.some(t => t.id === rv) ? rv : 'rand';
   };
   const tg = (label, l) => `<optgroup label="${label}">${l.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`;
@@ -2541,5 +2545,5 @@ addEventListener('keydown', e => { if (SPLASH && !$('splash').hidden && (e.key =
 window.PARADA_CORE = { T, renderer, get POST() { return window.__paradaNoPost ? null : POST; }, get size() { return { W, H }; }, makePlayer, dress, keeperKit, lookOf, pose, mix, mirror, apply, gait, STAND, READY, DIVE, JUMP, K0, K1, K2, CHEER, KNEE, SAD, LIE, celPose, pickCel, CELS,
   sfx, CHANTS, fans, music, A, AU, audioInit, ART, D, canvasTex, std, lam, glowTex, ballMat: ballMesh.material, show, toast, ticker, esc, clamp, lerp, rand, smooth, easeOut, axes, ANISO, BR,
   get diff() { return diff; }, setPhase(p) { phase = p; }, present, hidePresent, wipe, get TOUR() { return TOUR; }, onEnd: res => partidoEnd(res), toMenu: () => toMenu() };
-window.__parada = { get actors() { return actors; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
+window.__parada = { get actors() { return actors; }, get HT() { return HT; }, get AT() { return AT; }, get SEA() { return SEA; }, CINE, K, S, B, match, CFG, V: T.Vector3, get phase() { return phase; }, get TR() { return TR; }, startTrailer, endTrailer, U, get pt() { return pt; }, startMatch, requestDive, endMatch, startCeremony, skip, menu, finishShot, toMenu };
 })();
