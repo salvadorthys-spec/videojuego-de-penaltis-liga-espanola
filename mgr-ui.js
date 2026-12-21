@@ -215,6 +215,16 @@ function stepsCard() {
   return `<section class="box steps"><div class="stphead"><h3>👋 Primeros pasos <small>${done}/${steps.length}</small></h3><div><button type="button" class="mini" data-act="tour">Ver la guía</button> <button type="button" class="mini" data-act="hidesteps">Ocultar</button></div></div>
     <ol>${steps.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${x.ok ? '✅' : '⬜'} ${esc(x.txt)}</span>${x.ok ? '' : `<button type="button" class="mini go2" data-act="${x.act}"${x.t ? ` data-t="${x.t}"` : ''}>${esc(x.btn)}</button>`}</li>`).join('')}</ol></section>`;
 }
+// avisos importantes para no olvidarse de nada
+function alertsCard() {
+  const s = S(), sq = G.squad(s.club), out = [];
+  if (sq.length < 18) out.push(`⚠️ Solo tienes <b>${sq.length} jugadores</b>. Necesitas al menos 18 para aguantar lesiones y sanciones: ficha en <a href="#" data-act="tab" data-t="mercado">Fichajes</a>, en la <a href="#" data-act="tab" data-t="tienda">Tienda</a> o sube canteranos en <a href="#" data-act="tab" data-t="cantera">Cantera</a>.`);
+  const gk = sq.filter(p => p.pos === 'POR').length; if (gk < 2) out.push(`🧤 Tienes ${gk} portero${gk === 1 ? '' : 's'}. Ficha otro por si se lesiona.`);
+  const exp = sq.filter(p => p.c <= s.year && !p.loan); if (exp.length) out.push(`📝 Acaba el contrato de <b>${exp.length}</b> jugador${exp.length === 1 ? '' : 'es'} este verano: ${exp.slice(0, 6).map(p => `<a href="#" data-act="player" data-pid="${p.id}">${esc(p.n)}</a>`).join(', ')}${exp.length > 6 ? '…' : ''}. Renuévalos o se irán gratis.`);
+  if (s.money < 0) out.push('💶 Estás en números rojos. Vende jugadores o reduce sueldos, o la directiva perderá la paciencia.');
+  const inj = sq.filter(p => p.inj).length; if (inj >= 4) out.push(`🩹 Tienes ${inj} lesionados. Baja la intensidad del <a href="#" data-act="tab" data-t="entreno">entrenamiento</a> o contrata un fisio.`);
+  return out.length ? `<section class="box alerts"><h3>Avisos</h3><ul>${out.map(x => `<li>${x}</li>`).join('')}</ul></section>` : '';
+}
 // guía rápida por pasos (sale al empezar la carrera y se puede volver a ver)
 const TOUR = [
   ['👋', '¡Bienvenido, míster!', 'Eres el manager de tu club. Tu objetivo: subir de Segunda a Primera y ganar títulos. Esta guía dura 30 segundos.'],
@@ -237,7 +247,7 @@ function vInicio() {
   const around = tb.slice(Math.max(0, me - 3), Math.max(0, me - 3) + 7);
   const last = [];
   for (let i = s.ci - 1; i >= 0 && last.length < 5; i--) { const fx = G.eventMatches(s.cal[i]).find(f => f.r && (f.h === s.club || f.a === s.club)); if (fx) last.push(fx); }
-  return `${stepsCard()}<div class="mgrid2">${nextCard()}
+  return `${stepsCard()}${alertsCard()}<div class="mgrid2">${nextCard()}
     <section class="box"><h3>Directiva</h3><p class="conf">Confianza ${bar(b.conf, 100, b.conf < 30 ? 'low' : b.conf > 70 ? 'hi' : '')} <b>${Math.round(b.conf)}%</b></p>
       <ul class="objs"><li>🏆 ${esc(b.league.txt)} ${b.league.pos < 99 ? `<span class="hint">(ahora ${me + 1}.º)</span>` : ''}</li><li>🥇 ${esc(b.cup.txt)}</li><li>💶 ${esc(b.money.txt)}</li></ul></section>
     <section class="box"><h3>Clasificación</h3><table class="mt">${around.map(r => `<tr class="${r.id === s.club ? 'me' : ''}"><td>${tb.indexOf(r) + 1}</td><td><img src="${crest(r.id, 32)}" alt="" width="18" height="18"> ${esc(tshort(r.id))}</td><td>${r.pj}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table></section>
@@ -617,7 +627,18 @@ function renderNew() {
   bind('ncReal', v => { c.crest.real = v; }); bind('ncShape', v => { c.crest.shape = +v; }); bind('ncSym', v => { c.crest.sym = v; }); bind('ncTxt', v => { c.crest.txt = v.toUpperCase(); c.crest.txtSet = true; }); bind('ncC3', v => { c.crest.c3 = v; });
   bind('ncRealClub', v => { d.real = v; });
 }
+// tu club es siempre «tu equipo» en los modos rápidos y online
+let clubKey = '';
+function registerClub() {
+  const D = window.PARADA_DATA, s = S(); if (!D || !D.setUserClub) return;
+  let t = null;
+  if (s && !s.fired) { const o = G.teamObj(s.club); t = { id: o.id, name: o.name, short: o.short, div: o.div, kit: o.kit, crest: o.crest, rating: G.teamRating(s.club) }; D.setUserClub(t); t.sq = D.squad(t); t.gkName = D.keeper(t) || undefined; }
+  const k = t ? JSON.stringify([t.id, t.name, t.short, t.kit, t.crest]) : '';
+  D.setUserClub(t);
+  if (k !== clubKey) { clubKey = k; const P = window.__parada; try { if (P && P.menu && P.phase === 'menu') P.menu.refresh(); } catch (e) { console.warn(e); } }
+}
 function syncAccount() {
+  registerClub();
   const s = S(); if (!s || !window.CUENTA || !CUENTA.coachAccount) return;
   const t = G.T(s.club), user = (s.mgr.name || '').trim().slice(0, 16);
   if (!CUENTA.validUser(user)) return;
@@ -639,7 +660,7 @@ function startCareer() {
 // ---------------------------------------------------------------- eventos
 function act(el, e) {
   const a = el.dataset.act, s = S();
-  if (a === 'tab') { tab = el.dataset.t; return render(); }
+  if (a === 'tab') { if (e && e.preventDefault) e.preventDefault(); closeDlg(); tab = el.dataset.t; return render(); }
   if (a === 'sub') { sub[el.dataset.k] = el.dataset.v; return render(); }
   if (a === 'closedlg') { closeDlg(); render(); if (pendSeason && S().last) { pendSeason = false; seasonDlg(S().last); } return; }
   if (a === 'player') { if (e && e.preventDefault) e.preventDefault(); return playerDlg(+el.dataset.pid); }
@@ -744,6 +765,7 @@ function showMgr(newOne) {
 function hideMgr() { $('mgrCard').hidden = true; $('mgrDlg').hidden = true; $('menuCard').hidden = false; renderPane(); }
 function renderPane() {
   const el = $('mgrPane'); if (!el) return; const s = G.S || G.load();
+  registerClub();
   if (!s) { el.innerHTML = `<div class="mgintro"><div><h3>Carrera de manager</h3><p>Crea tu club (nombre, escudo y equipación) o coge uno real, y empieza en <b>Segunda División</b>. Ficha jugadores, gestiona el dinero, los sueldos y las instalaciones, cumple los objetivos de la directiva y asciende a Primera para jugar la Copa, la Champions y la Europa League. Las temporadas se encadenan: los jugadores envejecen, se retiran y salen nuevos talentos de la cantera.</p>
     <ul class="mglist"><li>Jugadores con POR, DEF, MED y DEL, edad, nacionalidad, potencial, valor, pierna buena, altura y posición</li><li>Mercado con IA que también ficha, ojeadores, cantera, contratos y despidos</li><li>Tácticas con fichas que arrastras, tácticas guardadas y lanzadores</li><li>Tienda con ofertas, ruleta de recompensas y armario del entrenador</li><li>Premios anuales, Salón de la Fama e historia</li></ul>
     <button type="button" class="go" id="mgrNewBtn">Nueva carrera</button></div>${avatar(defLook(), 160)}</div>`; $('mgrNewBtn').onclick = newCareer; return; }

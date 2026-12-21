@@ -6,6 +6,8 @@ Juego de fútbol en 3D con tres modos: portero en una tanda de penaltis, partido
 
 ## Carrera de manager
 
+**Siempre juegas con tu club.** En Partido rápido (portero, partido 11 contra 11 y tanda), en los torneos y online juegas con el club de tu carrera de manager, con tus jugadores y tu táctica. En la final y el partido rápido eliges el rival; en los torneos los rivales son los del torneo; online, cada uno juega con su propio club.
+
 Para principiantes: al empezar sale una guía rápida (se puede volver a ver en Inicio o en Ajustes), una lista de «Primeros pasos» que se marca sola y una frase de ayuda debajo de cada pestaña. El botón «atrás» del móvil cierra ventanas y vuelve a Inicio.
 
 Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cuenta es la del manager. En la pestaña **Manager** diriges a ese club, que empieza en **Segunda División**.
@@ -27,6 +29,7 @@ Al abrir el juego por primera vez creas a tu **entrenador** y tu **club**: tu cu
 - **Entrenamiento:** cada semana eliges el enfoque (equilibrado, ataque, defensa, táctica, físico o descanso) y la intensidad (suave, normal o intensa). Los jóvenes mejoran poco a poco durante la temporada, y puedes darles un entrenamiento individual. Entrenar fuerte tiene riesgo de lesión.
 - **Cuerpo técnico:** segundo entrenador, preparador físico, fisioterapeuta, entrenador de jóvenes, analista y ojeador jefe, con niveles de 1 a 5 y sueldo. Cuanta más reputación, mejores candidatos.
 - **Química del equipo:** sube con las semanas y baja con cada fichaje. Influye en el rendimiento.
+- **Avisos en Inicio:** plantilla corta, pocos porteros, contratos que acaban, números rojos o muchos lesionados. Si al acabar la temporada te quedas con menos de 18 jugadores, el club ficha jugadores libres para completar la plantilla.
 - **Previa del partido:** informe del rival (sistema, punto fuerte, últimos resultados, jugadores peligrosos y un consejo táctico) y charla en el vestuario.
 - **Rueda de prensa** después de cada partido, que afecta a la moral, a la directiva o a tu reputación.
 - **Conversaciones con jugadores:** elogiar, criticar, prometer minutos (si no cumples, se enfada) o preguntarle cómo está.

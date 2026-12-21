@@ -105,8 +105,27 @@ function lineFor(id) {
   const t = S.TM[id]; t.form = t.form || D.FORMATIONS[(id.charCodeAt(0) + id.length) % 3];
   const l = bestXI(id, t.form); l.tac = { ment: 0, press: 0, line: 0 }; return l;
 }
+// si tu plantilla se queda corta (contratos que acaban), el club completa hasta 18 con jugadores libres baratos
+function autoFill() {
+  const sq = squad(S.club); if (sq.length >= 18) return;
+  const need = { POR: 2, DEF: 6, MED: 6, DEL: 4 }, have = g => squad(S.club).filter(p => DB.GROUP[p.pos] === g).length, lvl = teamRating(S.club), got = [];
+  while (squad(S.club).length < 18) {
+    const g = Object.keys(need).sort((a, b) => have(a) / need[a] - have(b) / need[b])[0];
+    let p = Object.values(S.P).filter(x => !x.t && !x.ret && DB.GROUP[x.pos] === g && x.age < 33 && ovr(x) <= lvl + 2).sort((a, b) => ovr(b) - ovr(a))[0];
+    if (!p) { p = DB.newgen({ team: null, year: S.year, q: Math.max(55, lvl - 6), pos: g, age: ri(20, 28), nat: Math.random() < 0.8 ? 'ESP' : null, gem: 0.02 }); S.P[p.id] = p; }
+    p.t = S.club; p.w = Math.max(2, Math.round(DB.wageOf(p) * 0.8)); p.c = S.year + 1; p.num = 0; p.mor = clamp(p.mor + 10, 0, 100); got.push(p);
+  }
+  if (got.length) addNews('Plantilla completada', `Te habías quedado con menos de 18 jugadores, así que el club ha fichado gratis a ${got.map(p => `${p.n} (${p.pos}, ${ovr(p)})`).join(', ')} con contrato de 1 año. Puedes buscar mejores jugadores en Fichajes.`, { kind: 'mkt' });
+}
+// dorsales: ninguno vacío ni repetido en tu plantilla
+function fixNums() {
+  const sq = squad(S.club), cnt = {}; sq.forEach(p => { cnt[p.num] = (cnt[p.num] || 0) + 1; });
+  const used = new Set(sq.map(p => p.num));
+  for (const p of sq) if (!p.num || cnt[p.num] > 1) { cnt[p.num]--; let n = 2; while (used.has(n)) n++; used.add(n); p.num = n; }
+}
 // si falta alguien (lesión, sanción, venta) se cubre el hueco con el mejor disponible
 function fixXI() {
+  fixNums();
   const t = S.tac, slots = FORMS[t.form], used = new Set();
   const ok = pid => pid && S.P[pid] && S.P[pid].t === S.club && avail(S.P[pid]);
   t.xi = t.xi.map(pid => ok(pid) && !used.has(pid) ? (used.add(pid), pid) : null);
@@ -642,7 +661,7 @@ function endSeason() {
   S.last = summary;
   if (S.TM[S.club].div === 3) { fired = true; relegated = true; }
   if (fired) { fire(relegated ? 'El equipo ha descendido y la directiva ha decidido cambiar de entrenador.' : 'No has cumplido los objetivos de la temporada.'); }
-  newSeason(false); youthIntake(); shopRefresh(); fixXI();
+  newSeason(false); youthIntake(); shopRefresh(); autoFill(); fixXI();
   S.mgr.seasons++;
   save(); emit();
   return summary;

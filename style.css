@@ -871,3 +871,4 @@ body.light #panel .coachfull,body.light #panel .mav svg,body.light #panel .mgint
 .frm{display:inline-block;width:22px;text-align:center;border-radius:5px;font-weight:700;font-size:12px;color:#0b1610}
 .frm.fV{background:#5ad17a}.frm.fE{background:#c9c9c9}.frm.fD{background:#ef6b6b}
 .resd .press{margin:12px 0;text-align:left}
+.alerts{border-color:#f0b84a}.alerts ul{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}.alerts a{color:var(--lime)}

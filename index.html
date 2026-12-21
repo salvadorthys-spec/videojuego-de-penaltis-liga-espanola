@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=mgr6">
+<link rel="stylesheet" href="style.css?v=mgr7">
 </head>
 <body>
 <div id="stage" aria-label="Estadio en 3D: portería vista desde detrás, con el lanzador rival y las dos aficiones al fondo"></div>
@@ -143,7 +143,8 @@
         <section class="box vs">
         <h3>Tu equipo</h3>
         <div class="pick"><canvas id="kitMine" width="84" height="98" aria-hidden="true"></canvas><select id="selMy" aria-label="Tu equipo"></select></div>
-        <h3>Rival <span class="hint">(solo en la final rápida)</span></h3>
+        <p class="hint" id="myHint" hidden>Siempre juegas con el club de tu carrera de manager, con tus jugadores y tu táctica. Solo eliges el rival.</p>
+        <h3>Rival <span class="hint">(en la final y el partido rápido; en los torneos los rivales son los del torneo)</span></h3>
         <div class="pick"><canvas id="kitRival" width="84" height="98" aria-hidden="true"></canvas><select id="selRival" aria-label="Equipo rival"></select></div>
         </section>
       </div>
@@ -323,17 +324,17 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=mgr6"></script>
-<script src="art.js?v=mgr6"></script>
-<script src="season.js?v=mgr6"></script>
-<script src="game.js?v=mgr6"></script>
-<script src="controles.js?v=mgr6"></script>
-<script src="partido.js?v=mgr6"></script>
-<script src="cuenta.js?v=mgr6"></script>
-<script src="torneo.js?v=mgr6"></script>
-<script src="mgr-db.js?v=mgr6"></script>
-<script src="mgr-core.js?v=mgr6"></script>
-<script src="mgr-ui.js?v=mgr6"></script>
-<script src="ranked.js?v=mgr6"></script>
+<script src="data.js?v=mgr7"></script>
+<script src="art.js?v=mgr7"></script>
+<script src="season.js?v=mgr7"></script>
+<script src="game.js?v=mgr7"></script>
+<script src="controles.js?v=mgr7"></script>
+<script src="partido.js?v=mgr7"></script>
+<script src="cuenta.js?v=mgr7"></script>
+<script src="torneo.js?v=mgr7"></script>
+<script src="mgr-db.js?v=mgr7"></script>
+<script src="mgr-core.js?v=mgr7"></script>
+<script src="mgr-ui.js?v=mgr7"></script>
+<script src="ranked.js?v=mgr7"></script>
 </body>
 </html>

@@ -334,7 +334,7 @@ function start(m) {
   setupTeams(); drawLeds(M); paintCrowd(M);
   score = [0, 0]; scorers = []; M.reds = [0, 0]; M.diveT = 0; M.goalVar = null; pend = null; V = null; gone = []; ball.off = ball.offDoubt = null; shots = [0, 0]; posT = [0, 0]; clock = 0; half = 1;
   lineup();
-  $('panel').hidden = true; document.body.classList.remove('menu'); document.body.classList.add('partido');
+  $('panel').hidden = true; document.body.classList.remove('menu'); document.body.classList.add('partido'); { const md = document.getElementById('mgrDlg'); if (md) md.hidden = true; }
   $('psb').hidden = false; $('pbtns').hidden = false; $('pPause').hidden = false; paused = false; $('ppause').hidden = true; hud();
   $('psbCh').style.backgroundImage = `url(${C.ART.crestURL(M.HT, 48)})`; $('psbCa').style.backgroundImage = `url(${C.ART.crestURL(M.AT, 48)})`;
   C.wipe(); C.present({ top: `${M.TOUR.name} · ${M.MX.label}`, a: M.HT, b: M.AT, sub: `Partido · ${M.CFG.dur || 4} minutos por partido`, ms: 4200 });
@@ -1220,7 +1220,7 @@ $('skip').addEventListener('click', () => { if (M.active) { if (st === 'replay')
 // y recibe el estado del partido 20 veces por segundo. La conexión es directa entre los dos (WebRTC con PeerJS).
 const NET = { role: null, conn: null, peer: null, snap: null, snapT: 0, sendT: 0, axT: 0, ov: '', hooked: null,
   send(o) { if (this.conn && this.conn.open) try { this.conn.send(o); } catch (e) { } },
-  close() { this.unhook(); try { this.conn && this.conn.close(); } catch (e) { } try { this.peer && this.peer.destroy(); } catch (e) { } this.conn = this.peer = null; this.role = null; this.snap = null; },
+  close() { window.__paradaOpp = null; this.unhook(); try { this.conn && this.conn.close(); } catch (e) { } try { this.peer && this.peer.destroy(); } catch (e) { } this.conn = this.peer = null; this.role = null; this.snap = null; },
   hook() { // el anfitrión reenvía sonidos y rótulos al invitado
     if (this.hooked) return; const H = this.hooked = [];
     const wrap = (obj, k, tag) => { const f = obj[k]; if (typeof f !== 'function') return; H.push([obj, k, f]); obj[k] = (...a) => { NET.send({ t: 'fx', g: tag, n: k, a: JSON.parse(JSON.stringify(a, (kk, v) => v instanceof T.Object3D ? undefined : v)) }); return f.apply(obj, a); }; };
@@ -1255,7 +1255,9 @@ function hostTick(dt) {
 }
 function onNet(d) {
   if (!d || !d.t) return;
-  if (d.t === 'hello') { NET.opp = d.p && d.p.id || null; if (window.CUENTA) CUENTA.met(d.p); return; }
+  if (d.t === 'hello') { NET.opp = d.p && d.p.id || null; if (window.CUENTA) CUENTA.met(d.p); const p = d.p || {}, tm = p.clubT && p.clubT.kit ? p.clubT : C.D.teams.find(x => x.id === p.club && !x.mgrUser);
+    const sq = Array.isArray(d.sq) ? d.sq.slice(0, 18).map(x => ({ name: String(x && x.name || 'Jugador').slice(0, 30), num: Math.max(1, Math.min(99, +(x && x.num) || 99)), pos: ['DEF', 'MED', 'DEL'].includes(x && x.pos) ? x.pos : 'MED', skill: Math.max(50, Math.min(95, +(x && x.skill) || 70)) })) : null;
+    window.__paradaOpp = tm ? Object.assign({ div: 2 }, tm, sq && sq.length >= 10 ? { sq, gkName: String(d.gk || '').slice(0, 30) || undefined } : {}) : null; return; }
   if (NET.role === 'host') {
     if (!H2) return;
     if (d.t === 'in') useHuman(H2, () => press(d.k, d.d));
@@ -1356,7 +1358,7 @@ function netTimer(peer, what) { const id = setTimeout(() => { if (NET.peer === p
 function netUI(msg, hide) { const el = $('netMsg'); if (!el || hide) return; el.textContent = msg || ''; }
 function netWire(conn) {
   NET.conn = conn; NET.opp = null;
-  if (window.CUENTA && CUENTA.pub) try { conn.send({ t: 'hello', p: CUENTA.pub() }); } catch (e) { }
+  if (window.CUENTA && CUENTA.pub) try { const uc = C.D.getUserClub && C.D.getUserClub(); conn.send({ t: 'hello', p: CUENTA.pub(), sq: uc ? C.D.squad(uc) : undefined, gk: uc ? C.D.keeper(uc) : undefined }); } catch (e) { }
   conn.on('data', onNet);
   conn.on('close', () => { if (!NET.role) return; const was = NET.role; if (M.active && was === 'host') { H2 = null; NET.unhook(); NET.role = null; C.toast('Tu amigo se ha desconectado. Sigues contra la máquina.'); } else if (M.active) { stop(); NET.close(); C.toMenu(); C.toast('Se ha perdido la conexión con tu amigo.'); } else { NET.close(); netUI('Se ha cortado la conexión. Vuelve a intentarlo.'); } });
   conn.on('error', () => {});
@@ -1400,5 +1402,5 @@ function netInit() {
   $('netIn').onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { NET.ctx = null; netJoin(); } };
 }
 netInit();
-window.PARTIDO = { get active() { return M.active; }, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); if (paused) { render(); return; } frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, press, stop, get paused() { return paused; }, net: { get ctx() { return NET.ctx || null; }, set ctx(v) { NET.ctx = v || null; }, loadPeer, PEER_OPT, host: netHost, join(code) { $('netIn').value = code; return netJoin(); }, get busy() { return !!NET.role || !!NET.peer; } }, pauseOpen, pauseClose, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { injureOut, doSub, get M() { return M; }, commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
+window.PARTIDO = { get active() { return M.active; }, netRole: () => NET.role, start, frame: dt => { if (NET.role === 'guest') return guestFrame(dt); if (paused) { render(); return; } frame(dt); if (NET.role === 'host' && M.active) hostTick(dt); }, key, pad, press, stop, get paused() { return paused; }, net: { get ctx() { return NET.ctx || null; }, set ctx(v) { NET.ctx = v || null; }, loadPeer, PEER_OPT, host: netHost, join(code) { $('netIn').value = code; return netJoin(); }, get busy() { return !!NET.role || !!NET.peer; } }, pauseOpen, pauseClose, get state() { return { st, stT, score, clock, ctrl, ball, ents, setp }; }, debug: { injureOut, doSub, get M() { return M; }, commitFoul, simDive, startVAR, get pend() { return pend; }, offGoal(t, m) { ball.offDoubt = { team: t, name: 'Prueba', margin: m, ax: dirOf(t) * 30, az: 5, lx: dirOf(t) * (30 - m), t: clock, n: ents.length, snap: ents.map(o => [o.x, o.z, o.face]), b: [ball.p.x, ball.p.y, ball.p.z] }; goal(t); }, goal, setPiece, finish, shoot, takeSet, give(e) { st = 'live'; setp = null; ball.owner = e; ball.shot = null; if (e.team === 0) ctrl = e; } } };
 })();
